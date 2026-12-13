@@ -1,0 +1,3412 @@
+[
+ {
+  "id": "g01",
+  "lvl": 5,
+  "title": "Word order: the verb goes last",
+  "pattern": "[Topic]は [Object]を [Verb]",
+  "summary": "Japanese is Subject-Object-Verb: the verb always closes the sentence.",
+  "en": "English is Subject-Verb-Object: 'I eat sushi.' The verb sits in the middle and word order tells you who does what.",
+  "ja": "Japanese is Subject-Object-Verb: 私は寿司を食べます. Particles (は, を, で...) tag each word's role, and the verb comes at the very end.",
+  "explain": "In English, swapping words changes the meaning ('the dog bit the man' vs 'the man bit the dog'). In Japanese, the little particles after each noun carry that job, so the order of the noun phrases is fairly flexible. The one fixed rule: the verb (or です) comes last. Get used to holding the meaning in suspense until the end of the sentence.",
+  "compare": [
+   {
+    "en": "I eat sushi.",
+    "enOrder": [
+     "I",
+     "eat",
+     "sushi"
+    ],
+    "ja": "私は寿司を食べます。",
+    "jaOrder": [
+     "私は",
+     "寿司を",
+     "食べます"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "Tanaka reads a book in the library.",
+    "enOrder": [
+     "Tanaka",
+     "reads",
+     "a book",
+     "in the library"
+    ],
+    "ja": "田中さんは図書館で本を読みます。",
+    "jaOrder": [
+     "田中さんは",
+     "図書館で",
+     "本を",
+     "読みます"
+    ],
+    "map": [
+     0,
+     3,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "毎日コーヒーを飲みます。",
+    "kana": "まいにち コーヒーを のみます。",
+    "en": "I drink coffee every day."
+   },
+   {
+    "jp": "私は日本語を勉強します。",
+    "kana": "わたしは にほんごを べんきょうします。",
+    "en": "I study Japanese."
+   },
+   {
+    "jp": "姉は毎朝新聞を読みます。",
+    "kana": "あねは まいあさ しんぶんを よみます。",
+    "en": "My older sister reads the newspaper every morning."
+   }
+  ],
+  "pitfall": "Putting the verb in the middle like English (×私は食べます寿司を). Keep the verb at the end."
+ },
+ {
+  "id": "g02",
+  "lvl": 5,
+  "title": "The copula です: 'A is B'",
+  "pattern": "[A]は [B]です / [A]は [B]ではありません",
+  "summary": "です ends a sentence the way 'is/am/are' links things in English, and ではありません negates it.",
+  "en": "English puts 'to be' in the middle and changes it for person and number: I am, you are, she is. Negation adds 'not'.",
+  "ja": "Japanese puts です at the end and it never changes for person or number. Negative: ではありません (formal) or じゃないです (conversational). Past: でした.",
+  "explain": "Think of です as an '= sign' that comes at the end: 私は学生です = 'me = student'. It is the same for I, you, he, she and they. To deny, swap です for ではありません (written/formal) or じゃありません / じゃないです (spoken). Past is でした, past negative ではありませんでした. です links nouns and adjectives; actions use verbs instead.",
+  "compare": [
+   {
+    "en": "I am a student.",
+    "enOrder": [
+     "I",
+     "am",
+     "a student"
+    ],
+    "ja": "私は学生です。",
+    "jaOrder": [
+     "私は",
+     "学生",
+     "です"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "Mr. Tanaka is not a teacher.",
+    "enOrder": [
+     "Mr. Tanaka",
+     "is not",
+     "a teacher"
+    ],
+    "ja": "田中さんは先生ではありません。",
+    "jaOrder": [
+     "田中さんは",
+     "先生",
+     "ではありません"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "私は学生です。",
+    "kana": "わたしは がくせいです。",
+    "en": "I am a student."
+   },
+   {
+    "jp": "これは水ではありません。",
+    "kana": "これは みずでは ありません。",
+    "en": "This is not water."
+   },
+   {
+    "jp": "昨日は雨でした。",
+    "kana": "きのうは あめでした。",
+    "en": "It was rainy yesterday."
+   }
+  ],
+  "pitfall": "Adding です to an action verb (×食べますです) or hunting for separate forms of 'am/is/are'. です never changes for the subject."
+ },
+ {
+  "id": "g03",
+  "lvl": 5,
+  "title": "は: the topic marker ('as for...')",
+  "pattern": "[Topic]は [Comment]",
+  "summary": "は (pronounced 'wa') announces what the sentence is about; the rest comments on it.",
+  "en": "English has no word for 'what we're talking about'. The subject is simply the first noun, and 'as for...' is rare and heavy.",
+  "ja": "Japanese flags the topic with は: 'As for X, ...'. The topic is often the subject, but it can be a time, place or object too: 今日は暑いです 'As for today, (it's) hot.'",
+  "explain": "は sets the stage: 'Speaking of X...' and everything after it is new information about X. The topic doesn't have to be the doer: 今日は暑い has no real 'subject' in the English sense. Once a topic is set, Japanese speakers rarely repeat it. Although it is written with the hiragana for 'ha', the particle は is always read 'wa'.",
+  "compare": [
+   {
+    "en": "Today is hot.",
+    "enOrder": [
+     "Today",
+     "is hot"
+    ],
+    "ja": "今日は暑いです。",
+    "jaOrder": [
+     "今日は",
+     "暑いです"
+    ],
+    "map": [
+     0,
+     1
+    ]
+   },
+   {
+    "en": "My name is Tanaka.",
+    "enOrder": [
+     "My name",
+     "is",
+     "Tanaka"
+    ],
+    "ja": "私の名前は田中です。",
+    "jaOrder": [
+     "私の名前は",
+     "田中",
+     "です"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "今日は暑いです。",
+    "kana": "きょうは あついです。",
+    "en": "It's hot today."
+   },
+   {
+    "jp": "私はアメリカ人です。",
+    "kana": "わたしは アメリカじんです。",
+    "en": "I'm American."
+   },
+   {
+    "jp": "日曜日は休みです。",
+    "kana": "にちようびは やすみです。",
+    "en": "Sunday is my day off."
+   }
+  ],
+  "pitfall": "Reading the particle は as 'ha', or assuming は always marks the grammatical subject. It marks the topic, which may be a time, place or object."
+ },
+ {
+  "id": "g04",
+  "lvl": 5,
+  "title": "No articles, no plurals",
+  "pattern": "[Noun] (no a/the, no -s)",
+  "summary": "Japanese nouns have no 'a/the' and usually no plural form; context does that work.",
+  "en": "English must choose 'a', 'the' or nothing, and must mark plurals: a cat, the cat, cats, the cats.",
+  "ja": "Japanese 猫 covers all of 'a cat', 'the cat', 'cats' and 'the cats'. Numbers and counters, words like たくさん, or この/その show quantity and definiteness when needed.",
+  "explain": "Japanese simply doesn't grammatically mark 'a' vs 'the' or singular vs plural. If it matters, add a number with a counter (猫が三匹 'three cats') or a word like たくさん 'many'. Some words for people can take たち (私たち 'we', 子供たち 'the children'), but it's optional and is not used for things. The known/new difference that 'the/a' expresses is partly carried by は (known) vs が (new).",
+  "compare": [
+   {
+    "en": "There are cats in the garden.",
+    "enOrder": [
+     "There are",
+     "cats",
+     "in the garden"
+    ],
+    "ja": "庭に猫がいます。",
+    "jaOrder": [
+     "庭に",
+     "猫が",
+     "います"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "I bought three books.",
+    "enOrder": [
+     "I bought",
+     "three",
+     "books"
+    ],
+    "ja": "本を三冊買いました。",
+    "jaOrder": [
+     "本を",
+     "三冊",
+     "買いました"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "本を読みました。",
+    "kana": "ほんを よみました。",
+    "en": "I read a book / the book / some books."
+   },
+   {
+    "jp": "子供たちが公園で遊んでいます。",
+    "kana": "こどもたちが こうえんで あそんで います。",
+    "en": "The children are playing in the park."
+   },
+   {
+    "jp": "猫がたくさんいます。",
+    "kana": "ねこが たくさん います。",
+    "en": "There are lots of cats."
+   }
+  ],
+  "pitfall": "Adding たち to objects (×本たち) or searching for a Japanese word for 'the'. Leave the noun bare and let context decide."
+ },
+ {
+  "id": "g05",
+  "lvl": 5,
+  "title": "を: marking the object",
+  "pattern": "[Object]を [Verb]",
+  "summary": "を (pronounced 'o') marks the thing the action is done to.",
+  "en": "English shows the object by putting it right after the verb: 'I watch anime.'",
+  "ja": "Japanese tags the object with を and puts it before the verb: アニメを見ます. を is also used for the space you move through: 公園を散歩します 'walk through the park'.",
+  "explain": "Because を labels the object, you could even move it to the front and the meaning stays clear. を is written with the old hiragana 'wo' but pronounced 'o'. Not every English object takes を: likes, dislikes, ability and understanding (好き, 嫌い, できる, わかる) take が instead. In casual speech を is often dropped.",
+  "compare": [
+   {
+    "en": "I watch anime.",
+    "enOrder": [
+     "I",
+     "watch",
+     "anime"
+    ],
+    "ja": "私はアニメを見ます。",
+    "jaOrder": [
+     "私は",
+     "アニメを",
+     "見ます"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "She drinks tea.",
+    "enOrder": [
+     "She",
+     "drinks",
+     "tea"
+    ],
+    "ja": "彼女はお茶を飲みます。",
+    "jaOrder": [
+     "彼女は",
+     "お茶を",
+     "飲みます"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "水を飲みます。",
+    "kana": "みずを のみます。",
+    "en": "I drink water."
+   },
+   {
+    "jp": "手紙を書きました。",
+    "kana": "てがみを かきました。",
+    "en": "I wrote a letter."
+   },
+   {
+    "jp": "毎晩音楽を聞きます。",
+    "kana": "まいばん おんがくを ききます。",
+    "en": "I listen to music every night."
+   }
+  ],
+  "pitfall": "Using を with 好き or わかる (×寿司を好きです). Say 寿司が好きです, 日本語がわかります."
+ },
+ {
+  "id": "g06",
+  "lvl": 5,
+  "title": "の: possession and 'of'",
+  "pattern": "[A]の [B]  =  A's B / B of A",
+  "summary": "A の B means 'A's B': the owner or describer always comes first.",
+  "en": "English uses 's (Tom's book) or 'of', and with 'of' the order flips: 'the capital of Japan'.",
+  "ja": "Japanese always uses A の B with the owner or modifier first: 日本の首都 'Japan's capital'. の can chain: 私の友達の車 'my friend's car'.",
+  "explain": "の links two nouns so that the first one describes the second. It covers possession (私の本), origin (日本の車 'a Japanese car'), and category (日本語の先生 'a Japanese teacher'). When translating an English 'of' phrase, flip it: 'the B of A' → A の B. の is only for nouns; adjectives attach directly.",
+  "compare": [
+   {
+    "en": "the capital of Japan",
+    "enOrder": [
+     "the capital",
+     "of Japan"
+    ],
+    "ja": "日本の首都",
+    "jaOrder": [
+     "日本の",
+     "首都"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   },
+   {
+    "en": "a teacher of Japanese",
+    "enOrder": [
+     "a teacher",
+     "of Japanese"
+    ],
+    "ja": "日本語の先生",
+    "jaOrder": [
+     "日本語の",
+     "先生"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "これは私の傘です。",
+    "kana": "これは わたしの かさです。",
+    "en": "This is my umbrella."
+   },
+   {
+    "jp": "友達の車は赤いです。",
+    "kana": "ともだちの くるまは あかいです。",
+    "en": "My friend's car is red."
+   },
+   {
+    "jp": "日本の首都は東京です。",
+    "kana": "にほんの しゅとは とうきょうです。",
+    "en": "The capital of Japan is Tokyo."
+   }
+  ],
+  "pitfall": "Copying English 'of' order (×首都の日本) or putting の after an い-adjective (×高いの山). Say 日本の首都 and 高い山."
+ },
+ {
+  "id": "g07",
+  "lvl": 5,
+  "title": "か: questions and question words",
+  "pattern": "[Statement]か。 / [Question word] ... ですか",
+  "summary": "Add か to the end of a statement to make a question; question words stay where the answer would go.",
+  "en": "English changes word order (You are → Are you?), adds do-support (Do you eat?), and moves question words to the front (What do you eat?).",
+  "ja": "Japanese keeps the statement exactly as it is and adds か at the end. Question words (何 what, 誰 who, どこ where, いつ when) sit in the same slot as the answer.",
+  "explain": "To ask 'Are you a student?', take あなたは学生です and add か: あなたは学生ですか. No inversion, no 'do'. For wh-questions, put the question word where the answer would be: 駅はどこですか → 駅はあそこです. A question mark is not required in formal writing; か does the job. Question words take が, not は (誰が来ましたか).",
+  "compare": [
+   {
+    "en": "Are you a student?",
+    "enOrder": [
+     "Are",
+     "you",
+     "a student"
+    ],
+    "ja": "あなたは学生ですか。",
+    "jaOrder": [
+     "あなたは",
+     "学生",
+     "ですか"
+    ],
+    "map": [
+     1,
+     2,
+     0
+    ]
+   },
+   {
+    "en": "Where is the station?",
+    "enOrder": [
+     "Where",
+     "is",
+     "the station"
+    ],
+    "ja": "駅はどこですか。",
+    "jaOrder": [
+     "駅は",
+     "どこ",
+     "ですか"
+    ],
+    "map": [
+     2,
+     0,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "これは何ですか。",
+    "kana": "これは なんですか。",
+    "en": "What is this?"
+   },
+   {
+    "jp": "誰が来ましたか。",
+    "kana": "だれが きましたか。",
+    "en": "Who came?"
+   },
+   {
+    "jp": "いつ日本に行きますか。",
+    "kana": "いつ にほんに いきますか。",
+    "en": "When are you going to Japan?"
+   }
+  ],
+  "pitfall": "Moving the question word to the front, or putting は after it (×誰は来ましたか). Question words take が."
+ },
+ {
+  "id": "g08",
+  "lvl": 5,
+  "title": "これ・それ・あれ・どれ: this, that, that over there",
+  "pattern": "これ/それ/あれ/どれ  ·  この/その/あの/どの + [Noun]",
+  "summary": "Japanese pointing words have three distances (near me, near you, far from both) plus a question form.",
+  "en": "English has two: 'this' (near me) and 'that' (not near me), and 'which' for questions. 'This' works alone or before a noun.",
+  "ja": "Japanese has こ (near speaker), そ (near listener), あ (far from both), ど (which?). これ stands alone ('this one'); この must be followed by a noun ('this book'). Places: ここ, そこ, あそこ, どこ.",
+  "explain": "Pick the prefix by distance: こ-words for things by you, そ-words for things by the listener (or something just mentioned), あ-words for things far from both of you. Then pick the ending: -れ is a stand-alone pronoun, -の needs a noun after it, -こ means a place. So 'this book' is この本, never ×これ本.",
+  "compare": [
+   {
+    "en": "That (over there) is a hospital.",
+    "enOrder": [
+     "That over there",
+     "is",
+     "a hospital"
+    ],
+    "ja": "あれは病院です。",
+    "jaOrder": [
+     "あれは",
+     "病院",
+     "です"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "Which one is yours?",
+    "enOrder": [
+     "Which one",
+     "is",
+     "yours"
+    ],
+    "ja": "どれがあなたのですか。",
+    "jaOrder": [
+     "どれが",
+     "あなたの",
+     "ですか"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "これは私の本です。",
+    "kana": "これは わたしの ほんです。",
+    "en": "This is my book."
+   },
+   {
+    "jp": "その傘は誰のですか。",
+    "kana": "その かさは だれのですか。",
+    "en": "Whose umbrella is that (by you)?"
+   },
+   {
+    "jp": "トイレはあそこです。",
+    "kana": "トイレは あそこです。",
+    "en": "The restroom is over there."
+   }
+  ],
+  "pitfall": "Using これ directly before a noun (×これ本) or あれ for something right next to the listener. Use この本, and それ for things near the listener."
+ },
+ {
+  "id": "g09",
+  "lvl": 5,
+  "title": "も: also, too",
+  "pattern": "[Noun]も  (replaces は / が / を)",
+  "summary": "も means 'also' and attaches right after the noun it's about, replacing は, が or を.",
+  "en": "English 'too/also' floats, often at the end of the sentence: 'I'm a student too.'",
+  "ja": "Japanese puts も immediately after the noun: 私も学生です. It replaces は, が and を (other particles like に stay: 東京にも). With a negative verb, question word + も means 'nothing / nobody / nowhere'.",
+  "explain": "Decide which noun 'also' belongs to and stick も right after it. 私も行きます = 'I'm going too', 寿司も食べます = 'I eat sushi too'. A も B も = 'both A and B'. With a negative: 何も食べません 'I don't eat anything', 誰もいません 'nobody is here'.",
+  "compare": [
+   {
+    "en": "I am a student too.",
+    "enOrder": [
+     "I",
+     "am",
+     "a student",
+     "too"
+    ],
+    "ja": "私も学生です。",
+    "jaOrder": [
+     "私",
+     "も",
+     "学生",
+     "です"
+    ],
+    "map": [
+     0,
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I don't eat anything.",
+    "enOrder": [
+     "I",
+     "don't eat",
+     "anything"
+    ],
+    "ja": "何も食べません。",
+    "jaOrder": [
+     "何も",
+     "食べません"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "私も行きます。",
+    "kana": "わたしも いきます。",
+    "en": "I'm going too."
+   },
+   {
+    "jp": "犬も猫も好きです。",
+    "kana": "いぬも ねこも すきです。",
+    "en": "I like both dogs and cats."
+   },
+   {
+    "jp": "今日は何も食べませんでした。",
+    "kana": "きょうは なにも たべませんでした。",
+    "en": "I didn't eat anything today."
+   }
+  ],
+  "pitfall": "Stacking particles (×私はも, ×寿司をも) or putting も at the end like 'too'. も replaces は/が/を."
+ },
+ {
+  "id": "g10",
+  "lvl": 5,
+  "title": "に and へ: direction and time",
+  "pattern": "[Place]に/へ 行きます  ·  [Time]に [Verb]",
+  "summary": "に marks destinations and specific points in time; へ (read 'e') stresses direction.",
+  "en": "English uses prepositions BEFORE the noun: 'to Tokyo', 'at seven', 'on Monday'.",
+  "ja": "Japanese puts the particle AFTER the noun: 東京に, 七時に, 月曜日に. へ is an alternative for direction (東京へ). Relative times like 今日, 明日, 毎日 take no に.",
+  "explain": "に is the 'target point' particle: where you arrive (学校に行く), where you enter (部屋に入る), and the specific clock or calendar time something happens (七時に起きる). へ (written with 'he', read 'e') means 'toward' and can replace に with motion verbs. Do not add に to relative time words: 明日行きます, not ×明日に行きます.",
+  "compare": [
+   {
+    "en": "I go to Tokyo on Monday.",
+    "enOrder": [
+     "I",
+     "go",
+     "to Tokyo",
+     "on Monday"
+    ],
+    "ja": "月曜日に東京へ行きます。",
+    "jaOrder": [
+     "月曜日に",
+     "東京へ",
+     "行きます"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I wake up at seven.",
+    "enOrder": [
+     "I",
+     "wake up",
+     "at seven"
+    ],
+    "ja": "七時に起きます。",
+    "jaOrder": [
+     "七時に",
+     "起きます"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "学校に行きます。",
+    "kana": "がっこうに いきます。",
+    "en": "I go to school."
+   },
+   {
+    "jp": "毎朝六時に起きます。",
+    "kana": "まいあさ ろくじに おきます。",
+    "en": "I get up at six every morning."
+   },
+   {
+    "jp": "部屋に入ります。",
+    "kana": "へやに はいります。",
+    "en": "I enter the room."
+   }
+  ],
+  "pitfall": "Adding に to relative times (×明日に, ×毎日に) or reading へ as 'he'."
+ },
+ {
+  "id": "g11",
+  "lvl": 5,
+  "title": "で: place of action and means",
+  "pattern": "[Place]で [Action]  ·  [Tool/Means]で [Verb]",
+  "summary": "で marks where an action happens and the tool or means used.",
+  "en": "English uses 'at/in' for the place and 'by/with/in' for means: 'at the cafeteria', 'by bus', 'with chopsticks', 'in Japanese'.",
+  "ja": "Japanese uses で after the noun for both: 食堂で食べます, バスで行きます, 箸で食べます, 日本語で話します.",
+  "explain": "Ask 'where does the action take place?' → で. Ask 'how / with what?' → also で. Contrast with に: に marks where something exists or arrives (部屋に猫がいます, 学校に行きます), while で marks where an activity happens (学校で勉強します).",
+  "compare": [
+   {
+    "en": "I eat lunch at the cafeteria.",
+    "enOrder": [
+     "I",
+     "eat",
+     "lunch",
+     "at the cafeteria"
+    ],
+    "ja": "食堂で昼ご飯を食べます。",
+    "jaOrder": [
+     "食堂で",
+     "昼ご飯を",
+     "食べます"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I go to school by bus.",
+    "enOrder": [
+     "I",
+     "go",
+     "to school",
+     "by bus"
+    ],
+    "ja": "バスで学校に行きます。",
+    "jaOrder": [
+     "バスで",
+     "学校に",
+     "行きます"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "図書館で勉強します。",
+    "kana": "としょかんで べんきょうします。",
+    "en": "I study at the library."
+   },
+   {
+    "jp": "箸で食べます。",
+    "kana": "はしで たべます。",
+    "en": "I eat with chopsticks."
+   },
+   {
+    "jp": "日本語で話します。",
+    "kana": "にほんごで はなします。",
+    "en": "I speak in Japanese."
+   }
+  ],
+  "pitfall": "Using に for the place of an action (×図書館に勉強します). に = destination/existence, で = where an action happens."
+ },
+ {
+  "id": "g12",
+  "lvl": 5,
+  "title": "Postpositions vs prepositions",
+  "pattern": "[Noun] + particle  (not preposition + noun)",
+  "summary": "Japanese 'prepositions' come after the noun, so they are called postpositions.",
+  "en": "English prepositions come before the noun: in the box, from Tokyo, with my friend.",
+  "ja": "Japanese particles follow the noun: 東京から 'from Tokyo', 友達と 'with a friend'. Locations like 'on, in, in front of' use a position noun: 箱の中に 'in the box', 机の上に 'on the desk'.",
+  "explain": "Read Japanese noun phrases backwards from English: 'from Tokyo to Osaka' = 東京から大阪まで. For spatial words, Japanese uses nouns meaning 'top', 'inside', 'front' (上, 中, 前, 後ろ, 横) linked with の and followed by a particle: 机の上に 'at the desk's top' = on the desk.",
+  "compare": [
+   {
+    "en": "from Tokyo to Osaka",
+    "enOrder": [
+     "from",
+     "Tokyo",
+     "to",
+     "Osaka"
+    ],
+    "ja": "東京から大阪まで",
+    "jaOrder": [
+     "東京",
+     "から",
+     "大阪",
+     "まで"
+    ],
+    "map": [
+     1,
+     0,
+     3,
+     2
+    ]
+   },
+   {
+    "en": "in the box",
+    "enOrder": [
+     "in",
+     "the box"
+    ],
+    "ja": "箱の中に",
+    "jaOrder": [
+     "箱の",
+     "中に"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "机の上に本があります。",
+    "kana": "つくえの うえに ほんが あります。",
+    "en": "There is a book on the desk."
+   },
+   {
+    "jp": "九時から五時まで働きます。",
+    "kana": "くじから ごじまで はたらきます。",
+    "en": "I work from nine to five."
+   },
+   {
+    "jp": "友達と映画を見ました。",
+    "kana": "ともだちと えいがを みました。",
+    "en": "I watched a movie with a friend."
+   }
+  ],
+  "pitfall": "Putting the particle first (×から東京) or treating 上/中 as particles (×机上に). Use Noun + の + position + に."
+ },
+ {
+  "id": "g13",
+  "lvl": 5,
+  "title": "Dropping the subject (zero pronouns)",
+  "pattern": "([Subject]は) ... [Verb]",
+  "summary": "Japanese leaves out 'I', 'you', 'it' whenever context makes them clear.",
+  "en": "English almost always needs a subject, even an empty one: 'It's raining', 'I went', 'Did you eat?'",
+  "ja": "Japanese happily omits subjects and objects that are obvious: 昨日、京都に行きました ('[I] went to Kyoto yesterday'). Repeating 私は or あなたは sounds unnatural.",
+  "explain": "In a statement, the default missing subject is usually 'I'; in a question, it is usually 'you'. Verb endings don't show person, so context does the work. あなた ('you') is rarely used; Japanese speakers use the person's name + さん, or nothing at all. Only add 私は when you need contrast ('I, on the other hand...').",
+  "compare": [
+   {
+    "en": "I went to Kyoto yesterday.",
+    "enOrder": [
+     "I",
+     "went",
+     "to Kyoto",
+     "yesterday"
+    ],
+    "ja": "昨日、京都に行きました。",
+    "jaOrder": [
+     "昨日",
+     "京都に",
+     "行きました"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "Do you like coffee?",
+    "enOrder": [
+     "Do you",
+     "like",
+     "coffee"
+    ],
+    "ja": "コーヒーが好きですか。",
+    "jaOrder": [
+     "コーヒーが",
+     "好きですか"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "行きますか。—はい、行きます。",
+    "kana": "いきますか。— はい、いきます。",
+    "en": "Are you going? — Yes, I'm going."
+   },
+   {
+    "jp": "昨日、映画を見ました。",
+    "kana": "きのう、えいがを みました。",
+    "en": "I watched a movie yesterday."
+   },
+   {
+    "jp": "お腹が空きました。",
+    "kana": "おなかが すきました。",
+    "en": "I'm hungry."
+   }
+  ],
+  "pitfall": "Starting every sentence with 私は and calling people あなた. Drop what is obvious and use names instead of 'you'."
+ },
+ {
+  "id": "g14",
+  "lvl": 5,
+  "title": "Verb groups and the polite ます form",
+  "pattern": "ru-verb: 食べる→食べます · u-verb: 飲む→飲みます · する→します · 来る→来ます",
+  "summary": "Every verb belongs to one of three groups, which decides how it conjugates; ます makes it polite.",
+  "en": "English verbs mostly just add -s or -ed, with a list of irregulars (go/went).",
+  "ja": "Japanese dictionary forms all end in an -u sound. Ru-verbs drop る and add ます; u-verbs change the final -u to -i and add ます; する and 来る are the only two truly irregular verbs.",
+  "explain": "Ru-verbs end in -iru or -eru (食べる, 見る) → 食べます, 見ます. U-verbs: 書く→書きます, 飲む→飲みます, 話す→話します, 待つ→待ちます, 買う→買います. Irregular: する→します, 来る(くる)→来ます(きます). Careful: some -iru/-eru verbs are u-verbs anyway: 帰る, 入る, 走る, 知る, 切る → 帰ります, 入ります...",
+  "compare": [
+   {
+    "en": "I write a letter.",
+    "enOrder": [
+     "I",
+     "write",
+     "a letter"
+    ],
+    "ja": "手紙を書きます。",
+    "jaOrder": [
+     "手紙を",
+     "書きます"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I go to bed at eleven.",
+    "enOrder": [
+     "I",
+     "go to bed",
+     "at eleven"
+    ],
+    "ja": "十一時に寝ます。",
+    "jaOrder": [
+     "十一時に",
+     "寝ます"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "七時に家に帰ります。",
+    "kana": "しちじに いえに かえります。",
+    "en": "I go home at seven. (帰る is a u-verb!)"
+   },
+   {
+    "jp": "友達が来ます。",
+    "kana": "ともだちが きます。",
+    "en": "A friend is coming."
+   },
+   {
+    "jp": "毎晩テレビを見ます。",
+    "kana": "まいばん テレビを みます。",
+    "en": "I watch TV every night."
+   }
+  ],
+  "pitfall": "Treating 帰る/入る/走る as ru-verbs (×帰ます). They are u-verbs: 帰ります."
+ },
+ {
+  "id": "g15",
+  "lvl": 5,
+  "title": "Polite past and negative",
+  "pattern": "~ます · ~ません · ~ました · ~ませんでした",
+  "summary": "Tense and negation are endings on the verb, not helper words like 'did', 'didn't' or 'will'.",
+  "en": "English uses auxiliaries: do, did, didn't, will, won't. It has a separate future.",
+  "ja": "Japanese has only past and non-past. ます covers present and future; ません = negative; ました = past; ませんでした = past negative. Time words like 明日 show future.",
+  "explain": "Take the ます stem and swap the ending: 行きます (go / will go), 行きません (don't / won't go), 行きました (went), 行きませんでした (didn't go). There is no 'will' — 明日行きます is simply 'I'll go tomorrow'. The negative and past always ride at the very end of the sentence.",
+  "compare": [
+   {
+    "en": "I didn't go to school yesterday.",
+    "enOrder": [
+     "I",
+     "didn't go",
+     "to school",
+     "yesterday"
+    ],
+    "ja": "昨日は学校に行きませんでした。",
+    "jaOrder": [
+     "昨日は",
+     "学校に",
+     "行きませんでした"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I will go tomorrow.",
+    "enOrder": [
+     "I",
+     "will go",
+     "tomorrow"
+    ],
+    "ja": "明日行きます。",
+    "jaOrder": [
+     "明日",
+     "行きます"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "昨日、本を読みました。",
+    "kana": "きのう、ほんを よみました。",
+    "en": "I read a book yesterday."
+   },
+   {
+    "jp": "お酒は飲みません。",
+    "kana": "おさけは のみません。",
+    "en": "I don't drink alcohol."
+   },
+   {
+    "jp": "宿題をしませんでした。",
+    "kana": "しゅくだいを しませんでした。",
+    "en": "I didn't do my homework."
+   }
+  ],
+  "pitfall": "Looking for a future tense, or saying ×行きませんでしたです. ます already covers the future; never add です after a verb."
+ },
+ {
+  "id": "g16",
+  "lvl": 5,
+  "title": "Adjectives: い-adjectives vs な-adjectives",
+  "pattern": "い-adj: 高い本 · な-adj: 静かな町",
+  "summary": "Japanese adjectives come in two types that attach to nouns differently.",
+  "en": "English adjectives are one type and never change: 'an expensive watch', 'the watch is expensive'.",
+  "ja": "い-adjectives end in い and attach directly: 高い時計. な-adjectives need な before a noun: 静かな町, but drop it before です: 町は静かです.",
+  "explain": "Learn each adjective with its type. い-adjectives (高い, 新しい, おいしい) go straight before a noun and before です. な-adjectives (静か, 元気, 有名, 好き) take な before a noun and です at the end. Tricky ones: きれい and 嫌い end in い but are な-adjectives (きれいな花).",
+  "compare": [
+   {
+    "en": "an expensive watch",
+    "enOrder": [
+     "an expensive",
+     "watch"
+    ],
+    "ja": "高い時計",
+    "jaOrder": [
+     "高い",
+     "時計"
+    ],
+    "map": [
+     0,
+     1
+    ]
+   },
+   {
+    "en": "This town is quiet.",
+    "enOrder": [
+     "This town",
+     "is",
+     "quiet"
+    ],
+    "ja": "この町は静かです。",
+    "jaOrder": [
+     "この町は",
+     "静か",
+     "です"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "富士山は高いです。",
+    "kana": "ふじさんは たかいです。",
+    "en": "Mt. Fuji is tall."
+   },
+   {
+    "jp": "きれいな花です。",
+    "kana": "きれいな はなです。",
+    "en": "It's a pretty flower."
+   },
+   {
+    "jp": "静かな部屋がいいです。",
+    "kana": "しずかな へやが いいです。",
+    "en": "A quiet room would be good."
+   }
+  ],
+  "pitfall": "Mixing the types: ×高いな時計, ×静か町, ×きれい花. Remember きれい takes な."
+ },
+ {
+  "id": "g17",
+  "lvl": 5,
+  "title": "Adjective conjugation: past and negative",
+  "pattern": "高い→高くない→高かった→高くなかった · 静かです→静かではありません→静かでした",
+  "summary": "い-adjectives conjugate themselves like verbs; な-adjectives use です/でした.",
+  "en": "English adjectives never change; the past and negative go on 'be': was, wasn't, isn't.",
+  "ja": "い-adjectives change their own ending: 寒い → 寒くない (not cold) → 寒かった (was cold) → 寒くなかった. Add です for politeness. な-adjectives keep the stem and change です: 静かでした, 静かではありません.",
+  "explain": "For い-adjectives, drop い and add くない (negative), かった (past), くなかった (past negative). です at the end only adds politeness, never tense. いい is irregular: よくない, よかった. な-adjectives behave like nouns: きれいです / きれいではありません / きれいでした.",
+  "compare": [
+   {
+    "en": "The movie was interesting.",
+    "enOrder": [
+     "The movie",
+     "was",
+     "interesting"
+    ],
+    "ja": "映画は面白かったです。",
+    "jaOrder": [
+     "映画は",
+     "面白かったです"
+    ],
+    "map": [
+     0,
+     2
+    ]
+   },
+   {
+    "en": "The room was not clean.",
+    "enOrder": [
+     "The room",
+     "was not",
+     "clean"
+    ],
+    "ja": "部屋はきれいではありませんでした。",
+    "jaOrder": [
+     "部屋は",
+     "きれい",
+     "ではありませんでした"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "昨日は寒かったです。",
+    "kana": "きのうは さむかったです。",
+    "en": "It was cold yesterday."
+   },
+   {
+    "jp": "このラーメンはおいしくないです。",
+    "kana": "この ラーメンは おいしく ないです。",
+    "en": "This ramen isn't good."
+   },
+   {
+    "jp": "天気はよくなかったです。",
+    "kana": "てんきは よく なかったです。",
+    "en": "The weather wasn't good."
+   }
+  ],
+  "pitfall": "Putting the past on です (×寒いでした) or conjugating いい regularly (×いかった). Say 寒かったです and よかったです."
+ },
+ {
+  "id": "g18",
+  "lvl": 5,
+  "title": "Existence: いる vs ある",
+  "pattern": "[Place]に [Thing]が あります / [Place]に [Living thing]が います",
+  "summary": "'There is / I have' uses いる for living things and ある for objects and events.",
+  "en": "English uses 'there is/are' for everything, and 'have' for possession.",
+  "ja": "Japanese chooses the verb by animacy: people and animals → いる (います); objects, plants, events → ある (あります). Possession is also usually expressed with ある: 車があります 'I have a car'.",
+  "explain": "The pattern is [Place]に [Thing]が ある/いる. The place comes first, the thing is marked with が, and the verb is last. Ask: 'Can it move by itself?' If yes, いる. Scheduled events also 'exist' with ある: 明日テストがあります. The negative of ある is ない, not ×あらない.",
+  "compare": [
+   {
+    "en": "There is a cat under the table.",
+    "enOrder": [
+     "There is",
+     "a cat",
+     "under the table"
+    ],
+    "ja": "テーブルの下に猫がいます。",
+    "jaOrder": [
+     "テーブルの下に",
+     "猫が",
+     "います"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "I have a car.",
+    "enOrder": [
+     "I",
+     "have",
+     "a car"
+    ],
+    "ja": "車があります。",
+    "jaOrder": [
+     "車が",
+     "あります"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "公園に子供がいます。",
+    "kana": "こうえんに こどもが います。",
+    "en": "There are children in the park."
+   },
+   {
+    "jp": "駅の前に銀行があります。",
+    "kana": "えきの まえに ぎんこうが あります。",
+    "en": "There is a bank in front of the station."
+   },
+   {
+    "jp": "明日、テストがあります。",
+    "kana": "あした、テストが あります。",
+    "en": "I have a test tomorrow."
+   }
+  ],
+  "pitfall": "Using ある for people or animals (×猫があります), or using です for existence. Use 猫がいます."
+ },
+ {
+  "id": "g19",
+  "lvl": 5,
+  "title": "は vs が: topic vs subject",
+  "pattern": "[Topic]は ...  /  [Subject]が [Predicate]",
+  "summary": "は marks the known topic or a contrast; が picks out the subject, often as new or focused information.",
+  "en": "English signals new vs known information with stress and 'a/the': 'JOHN came' (answering 'who?') vs 'John came' (talking about John).",
+  "ja": "Japanese uses particles: 田中さんは来ました 'As for Tanaka, he came' vs 田中さんが来ました 'It was Tanaka who came'. が is also required with 好き, 嫌い, 上手, わかる, ある/いる, and for the subject inside a modifying clause.",
+  "explain": "Use は to talk about something already on the table, or to contrast. Use が to answer 'who/what?', to introduce something new, or to describe an event you see (雨が降っています). Question words always take が, and so do their answers. Both can appear in one sentence: 象は鼻が長い 'As for elephants, their noses are long'.",
+  "compare": [
+   {
+    "en": "Tanaka came. (answering 'Who came?')",
+    "enOrder": [
+     "Tanaka",
+     "came"
+    ],
+    "ja": "田中さんが来ました。",
+    "jaOrder": [
+     "田中さんが",
+     "来ました"
+    ],
+    "map": [
+     0,
+     1
+    ]
+   },
+   {
+    "en": "I like sushi.",
+    "enOrder": [
+     "I",
+     "like",
+     "sushi"
+    ],
+    "ja": "私は寿司が好きです。",
+    "jaOrder": [
+     "私は",
+     "寿司が",
+     "好きです"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "Elephants have long noses.",
+    "enOrder": [
+     "Elephants",
+     "have",
+     "long",
+     "noses"
+    ],
+    "ja": "象は鼻が長いです。",
+    "jaOrder": [
+     "象は",
+     "鼻が",
+     "長いです"
+    ],
+    "map": [
+     0,
+     3,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "誰が来ましたか。—田中さんが来ました。",
+    "kana": "だれが きましたか。— たなかさんが きました。",
+    "en": "Who came? — Tanaka came."
+   },
+   {
+    "jp": "私は寿司が好きです。",
+    "kana": "わたしは すしが すきです。",
+    "en": "I like sushi."
+   },
+   {
+    "jp": "象は鼻が長いです。",
+    "kana": "ぞうは はなが ながいです。",
+    "en": "Elephants have long noses."
+   }
+  ],
+  "pitfall": "Answering a 'who' question with は (×田中さんは来ました) or using を with 好き. Questions and answers about 'who/what' use が."
+ },
+ {
+  "id": "g20",
+  "lvl": 5,
+  "title": "Counters",
+  "pattern": "[Noun]を [Number+Counter] [Verb]",
+  "summary": "Counting things needs a counter word that depends on the shape or kind of thing.",
+  "en": "English puts the number straight before the noun: 'two pens', 'three students' (with a few exceptions like 'two sheets of paper').",
+  "ja": "Japanese attaches a counter to the number: 本 for long things, 枚 for flat things, 匹 for small animals, 人 for people, 冊 for books, 台 for machines, つ for general items. The number usually follows the noun + particle: ペンを二本買いました.",
+  "explain": "Think of every noun as needing 'sheets of', 'sticks of', 'heads of'. The number+counter usually goes right before the verb, after the noun and its particle. Watch sound changes: 一本 いっぽん, 三本 さんぼん, 六本 ろっぽん; 一人 ひとり, 二人 ふたり. When unsure, the native series ひとつ, ふたつ, みっつ works for most objects.",
+  "compare": [
+   {
+    "en": "I bought two pens.",
+    "enOrder": [
+     "I",
+     "bought",
+     "two",
+     "pens"
+    ],
+    "ja": "ペンを二本買いました。",
+    "jaOrder": [
+     "ペンを",
+     "二本",
+     "買いました"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "Three students came.",
+    "enOrder": [
+     "Three",
+     "students",
+     "came"
+    ],
+    "ja": "学生が三人来ました。",
+    "jaOrder": [
+     "学生が",
+     "三人",
+     "来ました"
+    ],
+    "map": [
+     1,
+     0,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "切手を五枚ください。",
+    "kana": "きってを ごまい ください。",
+    "en": "Five stamps, please."
+   },
+   {
+    "jp": "猫が二匹います。",
+    "kana": "ねこが にひき います。",
+    "en": "There are two cats."
+   },
+   {
+    "jp": "りんごを三つ買いました。",
+    "kana": "りんごを みっつ かいました。",
+    "en": "I bought three apples."
+   }
+  ],
+  "pitfall": "Using a bare number (×ペンを二買いました) or reading 一人 as いちにん. Use 二本 and ひとり."
+ },
+ {
+  "id": "g21",
+  "lvl": 5,
+  "title": "~たい: wanting to do",
+  "pattern": "[Verb stem]たいです",
+  "summary": "Add たい to a verb stem to say 'I want to...'. It then conjugates like an い-adjective.",
+  "en": "English uses a separate verb: 'I want to go', with 'to' + verb after it.",
+  "ja": "Japanese makes the verb itself 'wanting': 行く → 行きたい. Negative 行きたくない, past 行きたかった. The object can take が or を: ラーメンが/を食べたい.",
+  "explain": "Take the ます stem (行き, 食べ, し) and add たい. Add です for politeness. Because たい behaves like an い-adjective, it conjugates like one: 行きたくないです 'I don't want to go'. たい describes the speaker's own desire (or the listener's in a question); for a third person, use 行きたがっています or 行きたいそうです.",
+  "compare": [
+   {
+    "en": "I want to go to Japan.",
+    "enOrder": [
+     "I",
+     "want to",
+     "go",
+     "to Japan"
+    ],
+    "ja": "日本に行きたいです。",
+    "jaOrder": [
+     "日本に",
+     "行き",
+     "たいです"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I want to eat ramen.",
+    "enOrder": [
+     "I",
+     "want to eat",
+     "ramen"
+    ],
+    "ja": "ラーメンが食べたいです。",
+    "jaOrder": [
+     "ラーメンが",
+     "食べたいです"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "水が飲みたいです。",
+    "kana": "みずが のみたいです。",
+    "en": "I want to drink water."
+   },
+   {
+    "jp": "何がしたいですか。",
+    "kana": "なにが したいですか。",
+    "en": "What do you want to do?"
+   },
+   {
+    "jp": "今日はどこにも行きたくないです。",
+    "kana": "きょうは どこにも いきたく ないです。",
+    "en": "I don't want to go anywhere today."
+   }
+  ],
+  "pitfall": "Using たい for someone else's wishes (×田中さんは行きたいです) or asking a superior 行きたいですか. Use 行きたがっています, and invite with 行きませんか."
+ },
+ {
+  "id": "g22",
+  "lvl": 4,
+  "title": "The て-form: linking actions",
+  "pattern": "[Verb-て]、[Verb-て]、[Final verb]",
+  "summary": "The て-form joins verbs and clauses like 'and (then)', and is the base for many other patterns.",
+  "en": "English links actions with 'and' and marks tense on every verb: 'I got up, ate breakfast and went to school.'",
+  "ja": "Japanese puts the earlier verbs in て-form and marks tense only on the last verb: 起きて、朝ご飯を食べて、学校に行きました.",
+  "explain": "Formation: ru-verbs drop る + て (食べて). U-verbs by ending: う/つ/る → って (買って, 待って, 帰って); む/ぶ/ぬ → んで (飲んで, 遊んで, 死んで); く → いて (書いて); ぐ → いで (泳いで); す → して (話して). Exceptions: 行く → 行って, する → して, 来る → 来て. The final verb decides the tense and politeness of the whole chain.",
+  "compare": [
+   {
+    "en": "I got up, ate breakfast, and went to school.",
+    "enOrder": [
+     "I",
+     "got up",
+     "ate breakfast",
+     "and went to school"
+    ],
+    "ja": "起きて、朝ご飯を食べて、学校に行きました。",
+    "jaOrder": [
+     "起きて",
+     "朝ご飯を食べて",
+     "学校に行きました"
+    ],
+    "map": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "en": "I went to the store and bought milk.",
+    "enOrder": [
+     "I",
+     "went to the store",
+     "and bought",
+     "milk"
+    ],
+    "ja": "店に行って、牛乳を買いました。",
+    "jaOrder": [
+     "店に行って",
+     "牛乳を",
+     "買いました"
+    ],
+    "map": [
+     1,
+     3,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "手紙を書いて、出しました。",
+    "kana": "てがみを かいて、だしました。",
+    "en": "I wrote a letter and sent it."
+   },
+   {
+    "jp": "シャワーを浴びて、寝ました。",
+    "kana": "シャワーを あびて、ねました。",
+    "en": "I took a shower and went to bed."
+   },
+   {
+    "jp": "駅まで歩いて行きます。",
+    "kana": "えきまで あるいて いきます。",
+    "en": "I walk to the station."
+   }
+  ],
+  "pitfall": "Getting the exception wrong (×行いて) or putting past tense on every verb (×起きました、食べました). Use 行って and mark tense once at the end."
+ },
+ {
+  "id": "g23",
+  "lvl": 4,
+  "title": "~てください: polite requests",
+  "pattern": "[Verb-て]ください · [Verb-ない]でください",
+  "summary": "Verb-て + ください means 'please do...'; ない-form + でください means 'please don't...'.",
+  "en": "English puts 'please' at the start or end and uses the bare verb: 'Please wait.'",
+  "ja": "Japanese puts ください after the て-form, at the end: 待ってください. 'Please don't' is the ない-form + でください: 触らないでください.",
+  "explain": "Everything you want done goes first, and the request word ください closes the sentence. It is polite but still a request from a position of some authority, like a shop sign or a teacher. With a boss or customer, soften it: 待っていただけますか / お待ちいただけますか. To friends, just the て-form: ちょっと待って.",
+  "compare": [
+   {
+    "en": "Please wait a moment.",
+    "enOrder": [
+     "Please",
+     "wait",
+     "a moment"
+    ],
+    "ja": "ちょっと待ってください。",
+    "jaOrder": [
+     "ちょっと",
+     "待って",
+     "ください"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "Please speak slowly.",
+    "enOrder": [
+     "Please",
+     "speak",
+     "slowly"
+    ],
+    "ja": "ゆっくり話してください。",
+    "jaOrder": [
+     "ゆっくり",
+     "話して",
+     "ください"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "ここに名前を書いてください。",
+    "kana": "ここに なまえを かいて ください。",
+    "en": "Please write your name here."
+   },
+   {
+    "jp": "写真を撮らないでください。",
+    "kana": "しゃしんを とらないで ください。",
+    "en": "Please don't take photos."
+   },
+   {
+    "jp": "もう一度言ってください。",
+    "kana": "もう いちど いって ください。",
+    "en": "Please say it once more."
+   }
+  ],
+  "pitfall": "Using the ます stem (×待ちください, except in fixed honorific お待ちください) or assuming ~てください is polite enough for a client."
+ },
+ {
+  "id": "g24",
+  "lvl": 4,
+  "title": "~ている: ongoing actions and resulting states",
+  "pattern": "[Verb-て]いる / います",
+  "summary": "~ている shows an action in progress or a state that continues after a change.",
+  "en": "English uses '-ing' for ongoing actions and separate words for states: 'I'm reading', 'I live in Tokyo', 'He is married'.",
+  "ja": "Japanese uses ~ている for both. With action verbs it's 'is doing' (読んでいる); with change verbs it's the resulting state (結婚している 'is married', 窓が開いている 'the window is open').",
+  "explain": "Ask what kind of verb it is. Continuing actions (食べる, 読む, 走る) + ている = '-ing'. Instant changes (結婚する, 死ぬ, 開く, 行く, 知る) + ている = the state after the change: 行っている means 'has gone (and is there)', not 'is going'. Habits and long-term facts also use ている: 東京に住んでいます. In speech, い often drops: 読んでる.",
+  "compare": [
+   {
+    "en": "I am reading a book.",
+    "enOrder": [
+     "I",
+     "am reading",
+     "a book"
+    ],
+    "ja": "本を読んでいます。",
+    "jaOrder": [
+     "本を",
+     "読んでいます"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I live in Tokyo.",
+    "enOrder": [
+     "I",
+     "live",
+     "in Tokyo"
+    ],
+    "ja": "東京に住んでいます。",
+    "jaOrder": [
+     "東京に",
+     "住んでいます"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   },
+   {
+    "en": "He is married.",
+    "enOrder": [
+     "He",
+     "is married"
+    ],
+    "ja": "彼は結婚しています。",
+    "jaOrder": [
+     "彼は",
+     "結婚しています"
+    ],
+    "map": [
+     0,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "雨が降っています。",
+    "kana": "あめが ふって います。",
+    "en": "It's raining."
+   },
+   {
+    "jp": "窓が開いています。",
+    "kana": "まどが あいて います。",
+    "en": "The window is open."
+   },
+   {
+    "jp": "田中さんを知っていますか。",
+    "kana": "たなかさんを しって いますか。",
+    "en": "Do you know Mr. Tanaka?"
+   }
+  ],
+  "pitfall": "Saying 結婚します for 'I am married' (that means 'I will marry'), or ×知っていません. 'I don't know' is 知りません."
+ },
+ {
+  "id": "g25",
+  "lvl": 4,
+  "title": "Comparisons: より and 一番",
+  "pattern": "AはBより[Adj] · AとBとどちらが~ · [Group]で[X]が一番~",
+  "summary": "Japanese compares with より ('than') and 一番 ('most'); the adjective itself never changes.",
+  "en": "English changes the adjective: big → bigger → biggest, or adds more/most.",
+  "ja": "Japanese leaves the adjective alone and adds markers: 東京は大阪より大きい 'Tokyo is bigger than Osaka'. Superlative: 一番 before the adjective. 'Which is more...?' = AとBとどちらが~ですか; answer with ~のほうが.",
+  "explain": "より follows the thing being compared against (the 'than' part), and that phrase comes before the adjective. For 'the most', set the group with で or の中で and put 一番 before the adjective: 日本で一番高い山. Answer a 'which' question with のほう: コーヒーのほうが好きです.",
+  "compare": [
+   {
+    "en": "Tokyo is bigger than Osaka.",
+    "enOrder": [
+     "Tokyo",
+     "is bigger",
+     "than Osaka"
+    ],
+    "ja": "東京は大阪より大きいです。",
+    "jaOrder": [
+     "東京は",
+     "大阪より",
+     "大きいです"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "Of all Japanese food, I like sushi the most.",
+    "enOrder": [
+     "Of all Japanese food",
+     "I",
+     "like",
+     "sushi",
+     "the most"
+    ],
+    "ja": "日本料理の中で寿司が一番好きです。",
+    "jaOrder": [
+     "日本料理の中で",
+     "寿司が",
+     "一番",
+     "好きです"
+    ],
+    "map": [
+     0,
+     3,
+     4,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "今日は昨日より寒いです。",
+    "kana": "きょうは きのうより さむいです。",
+    "en": "Today is colder than yesterday."
+   },
+   {
+    "jp": "コーヒーと紅茶とどちらが好きですか。",
+    "kana": "コーヒーと こうちゃと どちらが すきですか。",
+    "en": "Which do you like better, coffee or tea?"
+   },
+   {
+    "jp": "富士山は日本で一番高い山です。",
+    "kana": "ふじさんは にほんで いちばん たかい やまです。",
+    "en": "Mt. Fuji is the highest mountain in Japan."
+   }
+  ],
+  "pitfall": "Trying to change the adjective (there is no -er/-est) or putting より after the wrong noun. より goes after the 'than' noun."
+ },
+ {
+  "id": "g26",
+  "lvl": 4,
+  "title": "Casual (plain) form vs polite form",
+  "pattern": "食べます ⇄ 食べる · 食べました ⇄ 食べた · です ⇄ だ",
+  "summary": "Every Japanese sentence picks a politeness level; the plain form is used with friends and inside complex sentences.",
+  "en": "English shows politeness with word choice ('Could you...?') but the grammar of 'I eat' never changes.",
+  "ja": "Japanese verbs have two full sets of endings. Polite: 食べます/食べません/食べました/食べませんでした. Plain: 食べる/食べない/食べた/食べなかった. です becomes だ (or disappears).",
+  "explain": "Use polite ます/です with strangers, customers, teachers and anyone senior; use plain form with friends and family. The plain form is also obligatory inside sentences: before nouns (食べた人), before と思う, before から/けど in casual speech. Casual questions usually drop か and だ and use rising intonation: 学生？ 行く？ Particles like を and は are often dropped too.",
+  "compare": [
+   {
+    "en": "Are you going tomorrow?",
+    "enOrder": [
+     "Are you going",
+     "tomorrow"
+    ],
+    "ja": "明日、行く？",
+    "jaOrder": [
+     "明日",
+     "行く"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   },
+   {
+    "en": "It's a holiday today.",
+    "enOrder": [
+     "It's",
+     "a holiday",
+     "today"
+    ],
+    "ja": "今日は休みだ。",
+    "jaOrder": [
+     "今日は",
+     "休み",
+     "だ"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "何食べる？—ラーメンにする。",
+    "kana": "なに たべる？— ラーメンに する。",
+    "en": "What are you going to eat? — I'll have ramen."
+   },
+   {
+    "jp": "昨日、映画見た？",
+    "kana": "きのう、えいが みた？",
+    "en": "Did you watch a movie yesterday?"
+   },
+   {
+    "jp": "今日は暇だ。",
+    "kana": "きょうは ひまだ。",
+    "en": "I'm free today."
+   }
+  ],
+  "pitfall": "Using plain form with a boss or stranger, or adding だ after an い-adjective (×高いだ). Just say 高い."
+ },
+ {
+  "id": "g27",
+  "lvl": 4,
+  "title": "The ない form (plain negative)",
+  "pattern": "ru: 食べる→食べない · u: 書く→書かない · する→しない · 来る→来ない",
+  "summary": "The ない form is the plain 'don't / doesn't' and conjugates like an い-adjective.",
+  "en": "English negates with 'not' and do-support: 'I don't eat meat.'",
+  "ja": "Japanese changes the verb ending: ru-verbs drop る + ない (食べない); u-verbs change -u to -a + ない (書く→書かない, 飲む→飲まない). Past: 食べなかった.",
+  "explain": "Ru-verbs: 見る→見ない. U-verbs: 話す→話さない, 待つ→待たない, 買う→買わない (う becomes わ, not あ). Irregular: する→しない, 来る→来ない(こない), and ある→ない. Because ない ends in い, it conjugates like an adjective: 行かなかった 'didn't go', 行かなくて 'not going, and...'.",
+  "compare": [
+   {
+    "en": "I don't eat meat.",
+    "enOrder": [
+     "I",
+     "don't eat",
+     "meat"
+    ],
+    "ja": "肉は食べない。",
+    "jaOrder": [
+     "肉は",
+     "食べない"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   },
+   {
+    "en": "There's no time.",
+    "enOrder": [
+     "There's no",
+     "time"
+    ],
+    "ja": "時間がない。",
+    "jaOrder": [
+     "時間が",
+     "ない"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "今日は学校に行かない。",
+    "kana": "きょうは がっこうに いかない。",
+    "en": "I'm not going to school today."
+   },
+   {
+    "jp": "お金がない。",
+    "kana": "おかねが ない。",
+    "en": "I don't have any money."
+   },
+   {
+    "jp": "彼は全然話さない。",
+    "kana": "かれは ぜんぜん はなさない。",
+    "en": "He doesn't talk at all."
+   }
+  ],
+  "pitfall": "Forming 買う wrongly (×買あない) or saying ×あらない. Correct: 買わない, ない."
+ },
+ {
+  "id": "g28",
+  "lvl": 4,
+  "title": "Giving reasons: から and ので",
+  "pattern": "[Reason]から / ので、[Result]",
+  "summary": "The reason always comes first, followed by から or ので ('because/so').",
+  "en": "English can put 'because' either first or second: 'I'm not going because I'm tired.'",
+  "ja": "Japanese always states the reason first and attaches から or ので to the end of it: 疲れたから、行きません. ので is softer and more objective; から is more direct.",
+  "explain": "Think 'Reason-so, result'. から attaches to plain or polite forms; ので usually follows plain form, and nouns and な-adjectives take な before it (試験なので, 静かなので). Use ので for polite explanations and excuses at work; から for casual talk and strong personal reasons. A short answer can end in から: 'Why?' — 'Because I was sick' = 病気だったから.",
+  "compare": [
+   {
+    "en": "I'm not going because I'm tired.",
+    "enOrder": [
+     "I'm not going",
+     "because",
+     "I'm tired"
+    ],
+    "ja": "疲れたから、行きません。",
+    "jaOrder": [
+     "疲れた",
+     "から",
+     "行きません"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "The train was late, so I was late for school.",
+    "enOrder": [
+     "The train was late",
+     "so",
+     "I was late for school"
+    ],
+    "ja": "電車が遅れたので、学校に遅刻しました。",
+    "jaOrder": [
+     "電車が遅れた",
+     "ので",
+     "学校に遅刻しました"
+    ],
+    "map": [
+     0,
+     1,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "暑いから、窓を開けてください。",
+    "kana": "あついから、まどを あけて ください。",
+    "en": "It's hot, so please open the window."
+   },
+   {
+    "jp": "明日は試験なので、今日は早く寝ます。",
+    "kana": "あしたは しけんなので、きょうは はやく ねます。",
+    "en": "I have an exam tomorrow, so I'll go to bed early today."
+   },
+   {
+    "jp": "どうして来なかったの？—病気だったから。",
+    "kana": "どうして こなかったの？— びょうきだったから。",
+    "en": "Why didn't you come? — Because I was sick."
+   }
+  ],
+  "pitfall": "Putting the result first like English, or forgetting な (×試験ので). Reason first, and 試験なので."
+ },
+ {
+  "id": "g29",
+  "lvl": 4,
+  "title": "But: けど and が",
+  "pattern": "[Clause]けど / が、[Clause]",
+  "summary": "けど (casual) and が (polite) join two clauses as 'but', and also soften requests.",
+  "en": "English 'but' starts the second clause: 'I like it, but it's expensive.'",
+  "ja": "Japanese attaches けど or が to the end of the first clause: 好きだけど、高い. They are also used as soft openers: すみませんが... 'Excuse me, but...', and to trail off politely.",
+  "explain": "Formal: ~ですが、~. Casual: ~けど、~ (or けれど/けれども). Beyond 'but', these particles set up background: 'I went to the shop, but it was closed' and 'I'm Tanaka, but... (what can I do for you?)'. Ending a sentence with けど leaves it hanging politely. To start a new sentence with 'But', use でも or しかし.",
+  "compare": [
+   {
+    "en": "I like it, but it's expensive.",
+    "enOrder": [
+     "I like it",
+     "but",
+     "it's expensive"
+    ],
+    "ja": "好きだけど、高い。",
+    "jaOrder": [
+     "好きだ",
+     "けど",
+     "高い"
+    ],
+    "map": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "en": "I went to the shop, but it was closed.",
+    "enOrder": [
+     "I went to the shop",
+     "but",
+     "it was closed"
+    ],
+    "ja": "店に行きましたが、閉まっていました。",
+    "jaOrder": [
+     "店に行きました",
+     "が",
+     "閉まっていました"
+    ],
+    "map": [
+     0,
+     1,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "日本語は難しいですが、面白いです。",
+    "kana": "にほんごは むずかしいですが、おもしろいです。",
+    "en": "Japanese is difficult, but interesting."
+   },
+   {
+    "jp": "すみませんが、駅はどこですか。",
+    "kana": "すみませんが、えきは どこですか。",
+    "en": "Excuse me, but where is the station?"
+   },
+   {
+    "jp": "行きたいんですけど…",
+    "kana": "いきたいんですけど…",
+    "en": "I'd like to go, but... (polite hesitation)"
+   }
+  ],
+  "pitfall": "Confusing clause-ending が ('but') with subject が, or starting a sentence with が. Start new sentences with でも."
+ },
+ {
+  "id": "g30",
+  "lvl": 4,
+  "title": "Permission and prohibition: ~てもいい / ~てはいけない",
+  "pattern": "[Verb-て]もいいです · [Verb-て]はいけません",
+  "summary": "~てもいい = 'it's OK to / may'; ~てはいけない = 'must not'.",
+  "en": "English uses modal verbs before the main verb: 'May I sit?', 'You must not smoke.'",
+  "ja": "Japanese builds it after the verb: 座ってもいいですか literally 'Even if I sit, is it good?'; 吸ってはいけません 'If you smoke, it won't do.'",
+  "explain": "Permission: て-form + もいい(です). Ask with か. Polite answers: どうぞ 'go ahead' / すみません、ちょっと… 'sorry, that's a bit...'. Prohibition: て-form + はいけません (rules), or ~てはだめ (casual). In speech, ては shrinks to ちゃ and では to じゃ: 触っちゃだめ.",
+  "compare": [
+   {
+    "en": "May I sit here?",
+    "enOrder": [
+     "May I",
+     "sit",
+     "here"
+    ],
+    "ja": "ここに座ってもいいですか。",
+    "jaOrder": [
+     "ここに",
+     "座っても",
+     "いいですか"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "You must not smoke here.",
+    "enOrder": [
+     "You",
+     "must not",
+     "smoke",
+     "here"
+    ],
+    "ja": "ここでタバコを吸ってはいけません。",
+    "jaOrder": [
+     "ここで",
+     "タバコを吸っては",
+     "いけません"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "写真を撮ってもいいですか。",
+    "kana": "しゃしんを とっても いいですか。",
+    "en": "May I take a photo?"
+   },
+   {
+    "jp": "授業中に寝てはいけません。",
+    "kana": "じゅぎょうちゅうに ねては いけません。",
+    "en": "You must not sleep during class."
+   },
+   {
+    "jp": "触っちゃだめ！",
+    "kana": "さわっちゃ だめ！",
+    "en": "Don't touch!"
+   }
+  ],
+  "pitfall": "Using the ます stem (×座りてもいい) or answering a permission question with いいです, which can mean 'no thanks'. Say どうぞ."
+ },
+ {
+  "id": "g31",
+  "lvl": 4,
+  "title": "Sentence-ending particles ね, よ, な",
+  "pattern": "[Sentence]ね / よ / よね / な",
+  "summary": "Small particles at the end add tone: ね seeks agreement, よ asserts new info, な is a musing or casual 'ne'.",
+  "en": "English uses tag questions and intonation: 'It's hot, isn't it?', 'It's good, you know!'",
+  "ja": "Japanese adds a particle at the end: 暑いですね 'It's hot, isn't it?', おいしいですよ 'It's delicious, I tell you'. よね checks shared knowledge; な (mostly casual/male or self-talk) is like a softer ね or 'I wonder'.",
+  "explain": "ね assumes the listener shares the feeling: use it for small talk and confirmation. よ tells the listener something they don't know yet; too much よ sounds pushy. よね = 'right?' when you're fairly sure. な in casual speech is like talking to yourself (いいな 'I wish', きれいだな 'how pretty').",
+  "compare": [
+   {
+    "en": "It's hot, isn't it?",
+    "enOrder": [
+     "It's hot",
+     "isn't it"
+    ],
+    "ja": "暑いですね。",
+    "jaOrder": [
+     "暑いです",
+     "ね"
+    ],
+    "map": [
+     0,
+     1
+    ]
+   },
+   {
+    "en": "It's delicious, you know!",
+    "enOrder": [
+     "It's delicious",
+     "you know"
+    ],
+    "ja": "おいしいですよ。",
+    "jaOrder": [
+     "おいしいです",
+     "よ"
+    ],
+    "map": [
+     0,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "いい天気ですね。",
+    "kana": "いい てんきですね。",
+    "en": "Nice weather, isn't it?"
+   },
+   {
+    "jp": "明日は休みですよ。",
+    "kana": "あしたは やすみですよ。",
+    "en": "Tomorrow is a holiday, you know."
+   },
+   {
+    "jp": "きれいだな。",
+    "kana": "きれいだな。",
+    "en": "Wow, that's pretty. (to oneself)"
+   }
+  ],
+  "pitfall": "Overusing よ (sounds bossy) or adding ね when the listener can't know the information. Use よ only for news to the listener."
+ },
+ {
+  "id": "g32",
+  "lvl": 4,
+  "title": "Quoting and thinking: ~と思う / ~と言う",
+  "pattern": "[Plain sentence]と思います · [Quote]と言いました",
+  "summary": "と marks a thought or quote, which comes BEFORE the verb 'think' or 'say'.",
+  "en": "English puts 'I think' or 'He said' first, then the content: 'I think (that) it will rain.'",
+  "ja": "Japanese puts the content first, then と, then 思う/言う: 雨が降ると思います. Use plain form before と. Nouns and な-adjectives need だ: 学生だと思います.",
+  "explain": "The quoted or thought clause is in plain form and ends with と. Direct quotes use 「 」: 先生は「明日は休みです」と言いました. English 'I don't think it's hard' becomes 'I think it's not hard': 難しくないと思います — Japanese negates the inner clause. ~と思っています is used for an ongoing opinion or plan, and for third persons.",
+  "compare": [
+   {
+    "en": "I think it will rain tomorrow.",
+    "enOrder": [
+     "I think",
+     "it will rain",
+     "tomorrow"
+    ],
+    "ja": "明日は雨が降ると思います。",
+    "jaOrder": [
+     "明日は",
+     "雨が降る",
+     "と思います"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "Tanaka said that he would come.",
+    "enOrder": [
+     "Tanaka",
+     "said",
+     "that he would come"
+    ],
+    "ja": "田中さんは来ると言いました。",
+    "jaOrder": [
+     "田中さんは",
+     "来ると",
+     "言いました"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "彼は学生だと思います。",
+    "kana": "かれは がくせいだと おもいます。",
+    "en": "I think he's a student."
+   },
+   {
+    "jp": "先生は「明日は休みです」と言いました。",
+    "kana": "せんせいは「あしたは やすみです」と いいました。",
+    "en": "The teacher said, 'Tomorrow is a holiday.'"
+   },
+   {
+    "jp": "日本語は難しくないと思います。",
+    "kana": "にほんごは むずかしく ないと おもいます。",
+    "en": "I don't think Japanese is difficult."
+   }
+  ],
+  "pitfall": "Dropping だ after nouns (×学生と思う) or negating 思う for 'I don't think' (×難しいと思いません sounds like strong denial). Negate the inner clause."
+ },
+ {
+  "id": "g33",
+  "lvl": 4,
+  "title": "Relative clauses: modifiers come BEFORE the noun",
+  "pattern": "[Plain-form clause] + [Noun]",
+  "summary": "Japanese puts whole descriptive clauses before the noun, with no 'who/which/that'.",
+  "en": "English puts relative clauses after the noun with a relative pronoun: 'the book that I read yesterday', 'the person who is wearing glasses'.",
+  "ja": "Japanese puts the clause in front of the noun, like a giant adjective, and uses no 'that/who/which': 昨日読んだ本 'yesterday-read book'. The clause uses plain form, and its subject takes が (or の), not は.",
+  "explain": "To build one, take a plain-form sentence (私が昨日読んだ) and attach the noun at the end (本). Everything before the noun describes it, so read Japanese noun phrases backwards. The polite ending of the whole sentence goes on the main verb only. This is one of the biggest structural differences from English: 'the city where I was born' is 私が生まれた町.",
+  "compare": [
+   {
+    "en": "the book that I read yesterday",
+    "enOrder": [
+     "the book",
+     "that I read",
+     "yesterday"
+    ],
+    "ja": "昨日読んだ本",
+    "jaOrder": [
+     "昨日",
+     "読んだ",
+     "本"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "The person who is wearing glasses is my teacher.",
+    "enOrder": [
+     "The person",
+     "who is wearing glasses",
+     "is",
+     "my teacher"
+    ],
+    "ja": "眼鏡をかけている人は私の先生です。",
+    "jaOrder": [
+     "眼鏡をかけている",
+     "人は",
+     "私の先生",
+     "です"
+    ],
+    "map": [
+     1,
+     0,
+     3,
+     2
+    ]
+   },
+   {
+    "en": "the city where I was born",
+    "enOrder": [
+     "the city",
+     "where I was born"
+    ],
+    "ja": "私が生まれた町",
+    "jaOrder": [
+     "私が生まれた",
+     "町"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "これは昨日買った本です。",
+    "kana": "これは きのう かった ほんです。",
+    "en": "This is the book I bought yesterday."
+   },
+   {
+    "jp": "私が好きな映画はトトロです。",
+    "kana": "わたしが すきな えいがは トトロです。",
+    "en": "The movie I like is Totoro."
+   },
+   {
+    "jp": "駅の前にある店で買いました。",
+    "kana": "えきの まえに ある みせで かいました。",
+    "en": "I bought it at the shop in front of the station."
+   }
+  ],
+  "pitfall": "Putting the clause after the noun, using polite form inside it (×買いました本), or using は inside (×私は生まれた町). Use plain form and が."
+ },
+ {
+  "id": "g34",
+  "lvl": 4,
+  "title": "Nominalizers: の and こと",
+  "pattern": "[Plain verb]の / こと + particle",
+  "summary": "の and こと turn a verb phrase into a noun, like English '-ing' or 'to...'.",
+  "en": "English uses gerunds or infinitives: 'I like reading books', 'My hobby is drawing.'",
+  "ja": "Japanese adds の or こと after the plain verb: 本を読むのが好きです, 趣味は絵を描くことです. The resulting noun takes normal particles.",
+  "explain": "の is the everyday choice for likes/skills and perception (見る, 聞く): 彼が歌っているのを聞いた. こと is needed in set patterns and definitions: ~ことができる 'can', ~たことがある 'have done', 趣味は~ことです. When in doubt with です-definitions use こと; with seeing/hearing use の.",
+  "compare": [
+   {
+    "en": "I like reading books.",
+    "enOrder": [
+     "I",
+     "like",
+     "reading books"
+    ],
+    "ja": "本を読むのが好きです。",
+    "jaOrder": [
+     "本を読むのが",
+     "好きです"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   },
+   {
+    "en": "My hobby is drawing pictures.",
+    "enOrder": [
+     "My hobby",
+     "is",
+     "drawing pictures"
+    ],
+    "ja": "私の趣味は絵を描くことです。",
+    "jaOrder": [
+     "私の趣味は",
+     "絵を描くこと",
+     "です"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "日本に行ったことがあります。",
+    "kana": "にほんに いった ことが あります。",
+    "en": "I have been to Japan."
+   },
+   {
+    "jp": "彼が歌っているのを聞きました。",
+    "kana": "かれが うたって いるのを ききました。",
+    "en": "I heard him singing."
+   },
+   {
+    "jp": "泳ぐのが下手です。",
+    "kana": "およぐのが へたです。",
+    "en": "I'm bad at swimming."
+   }
+  ],
+  "pitfall": "Attaching a particle directly to a verb (×読むが好き) or using こと with seeing/hearing (×歌っていることを聞いた)."
+ },
+ {
+  "id": "g35",
+  "lvl": 3,
+  "title": "Potential form: can / be able to",
+  "pattern": "ru: 食べる→食べられる · u: 書く→書ける · する→できる · 来る→来られる",
+  "summary": "The potential form changes the verb itself to mean 'can do'.",
+  "en": "English adds the modal 'can' before the verb: 'I can speak Japanese.'",
+  "ja": "Japanese changes the verb ending: 話す → 話せる. The object is often marked with が instead of を: 日本語が話せます. The result conjugates as a ru-verb (話せます, 話せない).",
+  "explain": "U-verbs: change -u to -e + る (書く→書ける, 読む→読める, 泳ぐ→泳げる). Ru-verbs: られる (食べられる; casually 食べれる). する → できる, 来る → 来られる(こられる). Alternative: dictionary form + ことができる (more formal). Verbs that already express ability, like わかる and 見える, have no potential form.",
+  "compare": [
+   {
+    "en": "I can speak Japanese.",
+    "enOrder": [
+     "I",
+     "can speak",
+     "Japanese"
+    ],
+    "ja": "日本語が話せます。",
+    "jaOrder": [
+     "日本語が",
+     "話せます"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I can't read kanji.",
+    "enOrder": [
+     "I",
+     "can't read",
+     "kanji"
+    ],
+    "ja": "漢字が読めません。",
+    "jaOrder": [
+     "漢字が",
+     "読めません"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "刺身が食べられますか。",
+    "kana": "さしみが たべられますか。",
+    "en": "Can you eat sashimi?"
+   },
+   {
+    "jp": "ピアノが弾けます。",
+    "kana": "ピアノが ひけます。",
+    "en": "I can play the piano."
+   },
+   {
+    "jp": "明日は来られません。",
+    "kana": "あしたは こられません。",
+    "en": "I can't come tomorrow."
+   }
+  ],
+  "pitfall": "Making a potential of わかる (×わかれる) or saying ×できる食べる. Use わかる as is and 食べられる."
+ },
+ {
+  "id": "g36",
+  "lvl": 3,
+  "title": "Obligation: ~なければならない",
+  "pattern": "[Verb-ない stem]なければなりません · ~なくてもいい",
+  "summary": "'Must / have to' is literally 'if I don't do it, it won't do'.",
+  "en": "English uses 'must' or 'have to' before the verb: 'I have to go to work.'",
+  "ja": "Japanese uses a double negative after the verb: 行かなければなりません 'if (I) don't go, it won't do'. 'Don't have to' is a different pattern: 行かなくてもいいです.",
+  "explain": "Take the ない form, drop い, and add ければなりません (formal) or ければいけません. Spoken shortcuts: 行かなきゃ, 行かないと(いけない). The negation of 'must' is not ×行かなければなりません negated; it's ~なくてもいい 'it's fine even if you don't'.",
+  "compare": [
+   {
+    "en": "I have to go to work tomorrow.",
+    "enOrder": [
+     "I",
+     "have to",
+     "go",
+     "to work",
+     "tomorrow"
+    ],
+    "ja": "明日、仕事に行かなければなりません。",
+    "jaOrder": [
+     "明日",
+     "仕事に",
+     "行か",
+     "なければなりません"
+    ],
+    "map": [
+     4,
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "You don't have to hurry.",
+    "enOrder": [
+     "You",
+     "don't have to",
+     "hurry"
+    ],
+    "ja": "急がなくてもいいです。",
+    "jaOrder": [
+     "急が",
+     "なくてもいいです"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "薬を飲まなければなりません。",
+    "kana": "くすりを のまなければ なりません。",
+    "en": "I have to take my medicine."
+   },
+   {
+    "jp": "宿題をしなきゃ。",
+    "kana": "しゅくだいを しなきゃ。",
+    "en": "I've got to do my homework."
+   },
+   {
+    "jp": "毎日練習しないといけません。",
+    "kana": "まいにち れんしゅう しないと いけません。",
+    "en": "You have to practice every day."
+   }
+  ],
+  "pitfall": "Building 'don't have to' by negating the 'must' pattern. 'Don't have to' = ~なくてもいい."
+ },
+ {
+  "id": "g37",
+  "lvl": 3,
+  "title": "Volitional form: let's / I'll / try to",
+  "pattern": "ru: 食べよう · u: 行こう · する→しよう · 来る→来よう · polite: ~ましょう",
+  "summary": "The volitional form expresses 'let's', 'shall we' and the speaker's intention.",
+  "en": "English uses 'Let's...', 'Shall we...?', 'I'm going to...', 'I'm thinking of...'.",
+  "ja": "Japanese conjugates the verb: 行こう 'let's go', polite 行きましょう. With と思う it states a plan: 留学しようと思っています. With とする: 'try to / be about to'.",
+  "explain": "U-verbs change -u to -ou (行く→行こう, 飲む→飲もう); ru-verbs add よう (食べよう); する→しよう, 来る→来よう(こよう). Polite: stem + ましょう / ましょうか ('shall I/we?'). Volitional + と思っています = 'I'm planning to'. Volitional + とする = 'try to' (an attempt that may fail).",
+  "compare": [
+   {
+    "en": "Let's go.",
+    "enOrder": [
+     "Let's",
+     "go"
+    ],
+    "ja": "行きましょう。",
+    "jaOrder": [
+     "行き",
+     "ましょう"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   },
+   {
+    "en": "I'm thinking of studying abroad next year.",
+    "enOrder": [
+     "I'm thinking of",
+     "studying abroad",
+     "next year"
+    ],
+    "ja": "来年留学しようと思っています。",
+    "jaOrder": [
+     "来年",
+     "留学しよう",
+     "と思っています"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "一緒に昼ご飯を食べましょう。",
+    "kana": "いっしょに ひるごはんを たべましょう。",
+    "en": "Let's have lunch together."
+   },
+   {
+    "jp": "ちょっと休もうか。",
+    "kana": "ちょっと やすもうか。",
+    "en": "Shall we take a short break?"
+   },
+   {
+    "jp": "ドアを開けようとしたが、開かなかった。",
+    "kana": "ドアを あけようと したが、あかなかった。",
+    "en": "I tried to open the door, but it wouldn't open."
+   }
+  ],
+  "pitfall": "Inviting someone with ~ましょう before they've agreed; ~ませんか ('won't you...?') is the softer invitation."
+ },
+ {
+  "id": "g38",
+  "lvl": 3,
+  "title": "Giving and receiving: あげる・くれる・もらう",
+  "pattern": "AはBにXをあげる · AがXを(私に)くれる · AはBにXをもらう",
+  "summary": "Japanese has three 'give/receive' verbs chosen by the direction of giving relative to the speaker.",
+  "en": "English uses 'give' for every direction and 'receive/get' for the receiver: 'I gave him', 'He gave me'.",
+  "ja": "Japanese: あげる = give outward (from me/my group to others); くれる = give inward (to me/my group); もらう = receive (giver marked with に or から). The same verbs attach to て-forms for favors: 手伝ってくれた 'helped me'.",
+  "explain": "Picture yourself at the center. Things moving away from you: あげる. Things moving toward you or your family: くれる. Seen from the receiver's side: もらう. As auxiliaries: ~てあげる 'do for someone', ~てくれる 'someone does for me' (shows gratitude), ~てもらう 'have someone do for me'. Polite versions: さしあげる, くださる, いただく.",
+  "compare": [
+   {
+    "en": "I gave my friend a present.",
+    "enOrder": [
+     "I",
+     "gave",
+     "my friend",
+     "a present"
+    ],
+    "ja": "私は友達にプレゼントをあげました。",
+    "jaOrder": [
+     "私は",
+     "友達に",
+     "プレゼントを",
+     "あげました"
+    ],
+    "map": [
+     0,
+     2,
+     3,
+     1
+    ]
+   },
+   {
+    "en": "My friend gave me a book.",
+    "enOrder": [
+     "My friend",
+     "gave",
+     "me",
+     "a book"
+    ],
+    "ja": "友達が本をくれました。",
+    "jaOrder": [
+     "友達が",
+     "本を",
+     "くれました"
+    ],
+    "map": [
+     0,
+     3,
+     1
+    ]
+   },
+   {
+    "en": "I received a letter from my mother.",
+    "enOrder": [
+     "I",
+     "received",
+     "a letter",
+     "from my mother"
+    ],
+    "ja": "母に手紙をもらいました。",
+    "jaOrder": [
+     "母に",
+     "手紙を",
+     "もらいました"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "姉が宿題を手伝ってくれました。",
+    "kana": "あねが しゅくだいを てつだって くれました。",
+    "en": "My older sister helped me with my homework."
+   },
+   {
+    "jp": "先生に作文を直してもらいました。",
+    "kana": "せんせいに さくぶんを なおして もらいました。",
+    "en": "I had my teacher correct my essay."
+   },
+   {
+    "jp": "弟に本を読んであげました。",
+    "kana": "おとうとに ほんを よんで あげました。",
+    "en": "I read a book to my little brother."
+   }
+  ],
+  "pitfall": "Saying ×友達が私にあげました. When someone gives to you, the verb must be くれる."
+ },
+ {
+  "id": "g39",
+  "lvl": 3,
+  "title": "Conditionals: ~たら, ~ば, ~と, ~なら",
+  "pattern": "~たら · ~ば · [Plain]と · [Plain]なら",
+  "summary": "Japanese has four 'if/when' forms with different nuances; the condition always comes first.",
+  "en": "English uses 'if' or 'when' and can put the condition at either end of the sentence.",
+  "ja": "Japanese puts the condition first and marks it on the verb: 降ったら (if/when it rains), 安ければ (if it's cheap), 押すと (whenever you press), 行くなら (if you're going to go).",
+  "explain": "たら (past + ら) is the all-rounder: 'if' or 'once/when', and allows requests in the result. ば (書けば, 安ければ, 学生なら) states general conditions, often hoped-for. と means an automatic, natural consequence ('whenever X, Y') and cannot be followed by requests or volition. なら takes up something already mentioned: 'If (it's the case that) you're going to Kyoto...'.",
+  "compare": [
+   {
+    "en": "If it rains, I won't go.",
+    "enOrder": [
+     "If it rains",
+     "I",
+     "won't go"
+    ],
+    "ja": "雨が降ったら、行きません。",
+    "jaOrder": [
+     "雨が降ったら",
+     "行きません"
+    ],
+    "map": [
+     0,
+     2
+    ]
+   },
+   {
+    "en": "When spring comes, the cherry blossoms bloom.",
+    "enOrder": [
+     "When spring comes",
+     "the cherry blossoms",
+     "bloom"
+    ],
+    "ja": "春になると、桜が咲きます。",
+    "jaOrder": [
+     "春になると",
+     "桜が",
+     "咲きます"
+    ],
+    "map": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "en": "If you're going to Kyoto, the Shinkansen is convenient.",
+    "enOrder": [
+     "If you're going to Kyoto",
+     "the Shinkansen",
+     "is convenient"
+    ],
+    "ja": "京都に行くなら、新幹線が便利です。",
+    "jaOrder": [
+     "京都に行くなら",
+     "新幹線が",
+     "便利です"
+    ],
+    "map": [
+     0,
+     1,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "安ければ買います。",
+    "kana": "やすければ かいます。",
+    "en": "If it's cheap, I'll buy it."
+   },
+   {
+    "jp": "このボタンを押すと、ドアが開きます。",
+    "kana": "この ボタンを おすと、ドアが あきます。",
+    "en": "When you press this button, the door opens."
+   },
+   {
+    "jp": "家に帰ったら、電話してください。",
+    "kana": "いえに かえったら、でんわして ください。",
+    "en": "Call me when you get home."
+   }
+  ],
+  "pitfall": "Using と with a request or intention in the result (×家に帰ると電話してください). Use たら."
+ },
+ {
+  "id": "g40",
+  "lvl": 3,
+  "title": "Appearance and hearsay: ~そう, ~よう, ~らしい",
+  "pattern": "[Stem]そう · [Plain]そう · [Plain]ようだ · [Plain]らしい",
+  "summary": "These endings show how you know something: by looks, by evidence, or by hearsay.",
+  "en": "English uses separate words: 'looks like', 'seems', 'I heard that', 'apparently'.",
+  "ja": "Japanese attaches an ending: 降りそう 'looks like it's about to rain' (appearance), 降るそう 'I hear it will rain' (hearsay), 降るようだ/みたい 'it seems to be raining' (evidence), 降るらしい 'apparently it'll rain' (rumor).",
+  "explain": "Stem + そう = what you can see: おいしそう 'looks delicious' (いい→よさそう, ない→なさそう). Plain form + そうです = 'I heard that'. ようです / みたい = your judgment from evidence. らしい = information from others, a bit detached; it also means 'typical of' (春らしい天気). The 'how do I know' meaning matters: Japanese avoids stating others' feelings or unseen facts directly.",
+  "compare": [
+   {
+    "en": "It looks like it's going to rain.",
+    "enOrder": [
+     "It looks like",
+     "it's going to rain"
+    ],
+    "ja": "雨が降りそうです。",
+    "jaOrder": [
+     "雨が降り",
+     "そうです"
+    ],
+    "map": [
+     1,
+     0
+    ]
+   },
+   {
+    "en": "I heard that he quit his job.",
+    "enOrder": [
+     "I heard that",
+     "he",
+     "quit his job"
+    ],
+    "ja": "彼は仕事を辞めたそうです。",
+    "jaOrder": [
+     "彼は",
+     "仕事を辞めた",
+     "そうです"
+    ],
+    "map": [
+     1,
+     2,
+     0
+    ]
+   },
+   {
+    "en": "It seems that nobody is home.",
+    "enOrder": [
+     "It seems that",
+     "nobody",
+     "is home"
+    ],
+    "ja": "家には誰もいないようです。",
+    "jaOrder": [
+     "家には",
+     "誰も",
+     "いない",
+     "ようです"
+    ],
+    "map": [
+     2,
+     1,
+     2,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "このケーキはおいしそうです。",
+    "kana": "この ケーキは おいしそうです。",
+    "en": "This cake looks delicious."
+   },
+   {
+    "jp": "明日は雪が降るらしいです。",
+    "kana": "あしたは ゆきが ふるらしいです。",
+    "en": "Apparently it's going to snow tomorrow."
+   },
+   {
+    "jp": "彼は疲れているようです。",
+    "kana": "かれは つかれて いるようです。",
+    "en": "He seems to be tired."
+   }
+  ],
+  "pitfall": "Mixing 降りそう (looks like) and 降るそう (I heard), or saying かわいそう for 'looks cute' — it means 'poor thing'."
+ },
+ {
+  "id": "g41",
+  "lvl": 3,
+  "title": "Onomatopoeia and mimetic words",
+  "pattern": "[Mimetic word](と) + Verb · [Mimetic word]する · [Mimetic word]だ",
+  "summary": "Japanese uses thousands of sound-symbolic words for sounds, manners, textures and feelings.",
+  "en": "English packs manner into the verb itself (giggle, stomp, sparkle, pour) and has relatively few onomatopoeia.",
+  "ja": "Japanese uses a general verb plus a mimetic word: ざあざあ降る 'pour', きらきら光る 'sparkle', ペコペコ 'starving'. 擬音語 imitate sounds; 擬態語 describe states and feelings (ドキドキ 'heart pounding', じめじめ 'humid').",
+  "explain": "These words are normal adult vocabulary, used in news, business and literature, not just manga. They attach with と + verb (ゆっくり, にこにこと笑う), with する (ドキドキする, イライラする), or with だ/です (お腹がペコペコです). Many come in reduplicated pairs. Learning them makes your Japanese sound much more natural.",
+  "compare": [
+   {
+    "en": "The rain is pouring down.",
+    "enOrder": [
+     "The rain",
+     "is pouring down"
+    ],
+    "ja": "雨がざあざあ降っています。",
+    "jaOrder": [
+     "雨が",
+     "ざあざあ",
+     "降っています"
+    ],
+    "map": [
+     0,
+     1,
+     1
+    ]
+   },
+   {
+    "en": "He speaks Japanese fluently.",
+    "enOrder": [
+     "He",
+     "speaks",
+     "Japanese",
+     "fluently"
+    ],
+    "ja": "彼は日本語がぺらぺらです。",
+    "jaOrder": [
+     "彼は",
+     "日本語が",
+     "ぺらぺらです"
+    ],
+    "map": [
+     0,
+     2,
+     3
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "試験の前はドキドキします。",
+    "kana": "しけんの まえは ドキドキ します。",
+    "en": "My heart pounds before exams."
+   },
+   {
+    "jp": "星がきらきら光っています。",
+    "kana": "ほしが きらきら ひかって います。",
+    "en": "The stars are twinkling."
+   },
+   {
+    "jp": "お腹がぺこぺこです。",
+    "kana": "おなかが ぺこぺこです。",
+    "en": "I'm starving."
+   }
+  ],
+  "pitfall": "Treating them as childish and avoiding them, or mixing similar ones (がらがら 'empty/rattling' vs ごろごろ 'rumbling/lazing')."
+ },
+ {
+  "id": "g42",
+  "lvl": 2,
+  "title": "Passive form: ~られる",
+  "pattern": "u: 書く→書かれる · ru: 食べる→食べられる · する→される · 来る→来られる",
+  "summary": "The passive turns the receiver into the subject and marks the doer with に; it can also express being negatively affected.",
+  "en": "English passive: 'be' + past participle + 'by': 'The temple was built 500 years ago.' English has no 'suffering' passive.",
+  "ja": "Japanese changes the verb: 建てる → 建てられる, and marks the agent with に: 先生に褒められた. It also has an 'adversative' passive: 雨に降られた 'I got rained on' — even intransitive verbs can be passive to show you were inconvenienced.",
+  "explain": "U-verbs: -u → -a + れる (読む→読まれる, 言う→言われる). Ru-verbs: られる (same shape as potential). する → される, 来る → 来られる. Japanese prefers people as passive subjects; with things it's mostly in writing and news. The suffering passive (弟にケーキを食べられた) conveys 'my brother ate my cake, to my annoyance' in one verb.",
+  "compare": [
+   {
+    "en": "This temple was built 500 years ago.",
+    "enOrder": [
+     "This temple",
+     "was built",
+     "500 years ago"
+    ],
+    "ja": "この寺は五百年前に建てられました。",
+    "jaOrder": [
+     "この寺は",
+     "五百年前に",
+     "建てられました"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "My brother ate my cake (and I'm upset).",
+    "enOrder": [
+     "My brother",
+     "ate",
+     "my cake"
+    ],
+    "ja": "弟にケーキを食べられました。",
+    "jaOrder": [
+     "弟に",
+     "ケーキを",
+     "食べられました"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "先生に褒められました。",
+    "kana": "せんせいに ほめられました。",
+    "en": "I was praised by the teacher."
+   },
+   {
+    "jp": "雨に降られました。",
+    "kana": "あめに ふられました。",
+    "en": "I got caught in the rain."
+   },
+   {
+    "jp": "この本は多くの人に読まれています。",
+    "kana": "この ほんは おおくの ひとに よまれて います。",
+    "en": "This book is read by many people."
+   }
+  ],
+  "pitfall": "Marking the agent with で or から like 'by' (×先生で褒められた). The agent takes に."
+ },
+ {
+  "id": "g43",
+  "lvl": 2,
+  "title": "Causative form: make / let someone do",
+  "pattern": "u: 書く→書かせる · ru: 食べる→食べさせる · する→させる · 来る→来させる",
+  "summary": "The causative means 'make or let someone do something', built into one verb.",
+  "en": "English uses a separate verb: 'make/let/have someone do': 'The teacher made the students read.'",
+  "ja": "Japanese changes the verb: 読む → 読ませる. The person made/allowed to act is marked with に (or を with intransitive verbs). ~させてください = 'please let me'.",
+  "explain": "U-verbs: -u → -a + せる (行く→行かせる, 待つ→待たせる). Ru-verbs: させる (食べさせる). する→させる, 来る→来させる(こさせる). Whether it means 'make' or 'let' depends on context. ~させてください and the humble ~させていただきます are everyday ways to ask permission or politely announce your own action.",
+  "compare": [
+   {
+    "en": "The teacher made the students read the book.",
+    "enOrder": [
+     "The teacher",
+     "made",
+     "the students",
+     "read",
+     "the book"
+    ],
+    "ja": "先生は学生に本を読ませました。",
+    "jaOrder": [
+     "先生は",
+     "学生に",
+     "本を",
+     "読ま",
+     "せました"
+    ],
+    "map": [
+     0,
+     2,
+     4,
+     3,
+     1
+    ]
+   },
+   {
+    "en": "Please let me go.",
+    "enOrder": [
+     "Please",
+     "let me",
+     "go"
+    ],
+    "ja": "行かせてください。",
+    "jaOrder": [
+     "行か",
+     "せて",
+     "ください"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "母は弟に野菜を食べさせました。",
+    "kana": "ははは おとうとに やさいを たべさせました。",
+    "en": "My mother made my little brother eat his vegetables."
+   },
+   {
+    "jp": "子供を公園で遊ばせました。",
+    "kana": "こどもを こうえんで あそばせました。",
+    "en": "I let the children play in the park."
+   },
+   {
+    "jp": "少し考えさせてください。",
+    "kana": "すこし かんがえさせて ください。",
+    "en": "Please let me think about it a little."
+   }
+  ],
+  "pitfall": "Using the causative on superiors (×部長に行かせる) — it sounds like ordering them. Ask them with お願いする instead."
+ },
+ {
+  "id": "g44",
+  "lvl": 2,
+  "title": "Causative-passive: be made to do",
+  "pattern": "u: 書く→書かされる (書かせられる) · ru: 食べる→食べさせられる · する→させられる",
+  "summary": "The causative-passive means 'be made to do something (against my will)'.",
+  "en": "English says 'I was made to...' or 'I was forced to...'.",
+  "ja": "Japanese stacks causative + passive on one verb: 飲む → 飲ませる → 飲ませられる (shortened 飲まされる). The person who forced you is marked with に.",
+  "explain": "Formation: causative ~せる → ~せられる. U-verbs usually shorten せられる to される (待たされる, 行かされる), except those ending in す (話させられる). Ru-verbs: 食べさせられる. する → させられる. It always carries a feeling of reluctance or annoyance: 二時間も待たされた 'I was kept waiting for two whole hours'.",
+  "compare": [
+   {
+    "en": "I was made to drink alcohol by my boss.",
+    "enOrder": [
+     "I",
+     "was made to drink",
+     "alcohol",
+     "by my boss"
+    ],
+    "ja": "上司にお酒を飲まされました。",
+    "jaOrder": [
+     "上司に",
+     "お酒を",
+     "飲まされました"
+    ],
+    "map": [
+     3,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "I was kept waiting for two hours.",
+    "enOrder": [
+     "I",
+     "was kept waiting",
+     "for two hours"
+    ],
+    "ja": "二時間も待たされました。",
+    "jaOrder": [
+     "二時間も",
+     "待たされました"
+    ],
+    "map": [
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "子供の頃、ピアノを習わされました。",
+    "kana": "こどもの ころ、ピアノを ならわされました。",
+    "en": "As a child, I was made to take piano lessons."
+   },
+   {
+    "jp": "毎日、部屋を掃除させられます。",
+    "kana": "まいにち、へやを そうじ させられます。",
+    "en": "I'm made to clean my room every day."
+   },
+   {
+    "jp": "先生に作文を書かされました。",
+    "kana": "せんせいに さくぶんを かかされました。",
+    "en": "The teacher made me write an essay."
+   }
+  ],
+  "pitfall": "Using the short form with す-verbs (×話さされる). Use 話させられる."
+ },
+ {
+  "id": "g45",
+  "lvl": 2,
+  "title": "Formal written style: だ / である",
+  "pattern": "[Noun/な-adj]である · [Plain verb]。 · ~であり、~",
+  "summary": "Essays, newspapers and reports use the plain form with である instead of です/ます.",
+  "en": "English formal writing uses the same grammar as speech, just with more formal vocabulary.",
+  "ja": "Japanese writing switches the whole style: です → である (or だ), ます → plain form. Connectors become written: であり, ではない, ~つつある, ~において.",
+  "explain": "Academic papers, reports, legal texts and newspapers use だ/である style (常体). である is more formal than だ and is standard in essays. Verbs are plain: 増加した, 示している. Do not mix である style with です/ます style in the same document. In speech, である sounds like a lecture or a novel's narrator.",
+  "compare": [
+   {
+    "en": "Japan is an island nation.",
+    "enOrder": [
+     "Japan",
+     "is",
+     "an island nation"
+    ],
+    "ja": "日本は島国である。",
+    "jaOrder": [
+     "日本は",
+     "島国",
+     "である"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   },
+   {
+    "en": "This is an important problem.",
+    "enOrder": [
+     "This",
+     "is",
+     "an important problem"
+    ],
+    "ja": "これは重要な問題である。",
+    "jaOrder": [
+     "これは",
+     "重要な問題",
+     "である"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "吾輩は猫である。",
+    "kana": "わがはいは ねこで ある。",
+    "en": "I am a cat. (opening of Natsume Sōseki's novel)"
+   },
+   {
+    "jp": "調査の結果、次のことが明らかになった。",
+    "kana": "ちょうさの けっか、つぎの ことが あきらかに なった。",
+    "en": "The survey made the following clear."
+   },
+   {
+    "jp": "人口は減少しつつある。",
+    "kana": "じんこうは げんしょう しつつ ある。",
+    "en": "The population is steadily decreasing."
+   }
+  ],
+  "pitfall": "Mixing です/ます and である in one essay, or using である in conversation."
+ },
+ {
+  "id": "g46",
+  "lvl": 1,
+  "title": "Keigo 1: 丁寧語 — polite language",
+  "pattern": "~です/~ます · ~でございます · お/ご + noun",
+  "summary": "丁寧語 is the base layer of keigo: polite endings and refined word choices toward the listener.",
+  "en": "English politeness comes from softening phrases ('Could you possibly...', 'sir/madam') while grammar stays the same.",
+  "ja": "Japanese politeness is grammatical. 丁寧語 uses です/ます, the extra-polite でございます, beautifying お/ご (お茶, ご連絡), and polite words: こちら (this way), どちら (where/who), 少々 (a little), よろしい (good).",
+  "explain": "In business, start with flawless です/ます, then upgrade vocabulary: ここ→こちら, どこ→どちら, 誰→どなた, ちょっと→少々, いい→よろしい, ある→ござる. でございます is used by staff toward customers. お goes on most native words (お名前, お電話), ご on most Sino-Japanese words (ご住所, ご確認).",
+  "compare": [
+   {
+    "en": "Where is the restroom?",
+    "enOrder": [
+     "Where",
+     "is",
+     "the restroom"
+    ],
+    "ja": "お手洗いはどちらですか。",
+    "jaOrder": [
+     "お手洗いは",
+     "どちら",
+     "ですか"
+    ],
+    "map": [
+     2,
+     0,
+     1
+    ]
+   },
+   {
+    "en": "I'm Sato from ABC Company.",
+    "enOrder": [
+     "I'm",
+     "Sato",
+     "from ABC Company"
+    ],
+    "ja": "ABC社の佐藤です。",
+    "jaOrder": [
+     "ABC社の",
+     "佐藤",
+     "です"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "こちらは会議室でございます。",
+    "kana": "こちらは かいぎしつで ございます。",
+    "en": "This is the conference room."
+   },
+   {
+    "jp": "少々お待ちください。",
+    "kana": "しょうしょう おまちください。",
+    "en": "Please wait a moment."
+   },
+   {
+    "jp": "お名前とご住所をお願いします。",
+    "kana": "おなまえと ごじゅうしょを おねがいします。",
+    "en": "Your name and address, please."
+   }
+  ],
+  "pitfall": "Thinking plain です/ます is enough with clients, or stacking endings (×ございますです)."
+ },
+ {
+  "id": "g47",
+  "lvl": 1,
+  "title": "Keigo 2: 尊敬語 — raising the other person",
+  "pattern": "お + [stem] + になる · special verbs: いらっしゃる, 召し上がる, おっしゃる, ご覧になる, なさる",
+  "summary": "尊敬語 (respectful language) elevates the actions of customers, superiors and outsiders.",
+  "en": "English has no special verb forms for respect; you might add 'sir' or use more formal words.",
+  "ja": "Japanese changes the verb when a respected person is the subject: 来る → いらっしゃる, 食べる → 召し上がる, 言う → おっしゃる, 見る → ご覧になる, する → なさる, 知っている → ご存じだ. Regular verbs use お + stem + になる (お帰りになる).",
+  "explain": "Use 尊敬語 only for actions of people you are raising: clients, your boss (when talking inside the company), teachers. Never use it for yourself or, when speaking to outsiders, for members of your own company. The lighter passive-form honorific (書かれる, 来られる) is also common. Requests: お + stem + ください (お待ちください) or ご + noun + ください.",
+  "compare": [
+   {
+    "en": "What time will the president come?",
+    "enOrder": [
+     "What time",
+     "will",
+     "the president",
+     "come"
+    ],
+    "ja": "社長は何時にいらっしゃいますか。",
+    "jaOrder": [
+     "社長は",
+     "何時に",
+     "いらっしゃいますか"
+    ],
+    "map": [
+     2,
+     0,
+     3
+    ]
+   },
+   {
+    "en": "Have you already eaten? (to a superior)",
+    "enOrder": [
+     "Have you",
+     "already",
+     "eaten"
+    ],
+    "ja": "もう召し上がりましたか。",
+    "jaOrder": [
+     "もう",
+     "召し上がりましたか"
+    ],
+    "map": [
+     1,
+     2
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "部長はもうお帰りになりました。",
+    "kana": "ぶちょうは もう おかえりに なりました。",
+    "en": "The department manager has already gone home."
+   },
+   {
+    "jp": "資料をご覧になりましたか。",
+    "kana": "しりょうを ごらんに なりましたか。",
+    "en": "Have you looked at the materials?"
+   },
+   {
+    "jp": "先生は何とおっしゃいましたか。",
+    "kana": "せんせいは なんと おっしゃいましたか。",
+    "en": "What did the professor say?"
+   }
+  ],
+  "pitfall": "Using 尊敬語 for your own colleagues when talking to a client (×弊社の田中部長がいらっしゃいます). Say 田中が参ります."
+ },
+ {
+  "id": "g48",
+  "lvl": 1,
+  "title": "Keigo 3: 謙譲語 — lowering yourself",
+  "pattern": "お/ご + [stem] + する/いたす · special verbs: 参る, 申す, 伺う, 拝見する, いただく, いたす",
+  "summary": "謙譲語 (humble language) lowers your own and your company's actions to show respect to the listener.",
+  "en": "English shows humility with phrases ('I'd be happy to...', 'Allow me to...') but keeps the same verbs.",
+  "ja": "Japanese swaps in humble verbs when YOU (or your in-group) are the subject: 行く/来る → 参る / 伺う, 言う → 申す, 見る → 拝見する, もらう/食べる → いただく, する → いたす, 知る → 存じる. Regular verbs: お/ご + stem + する (お送りします, ご連絡いたします).",
+  "explain": "The subject of 謙譲語 is always you or your side. 申します is how you give your name to an outsider. 伺う means visit/ask in a way that affects the other person. ~させていただきます ('allow me to...') is widespread but easily overused. 弊社 'our company' (humble) pairs with 御社 'your company' (respectful, spoken) / 貴社 (written).",
+  "compare": [
+   {
+    "en": "I'll visit your office tomorrow.",
+    "enOrder": [
+     "I'll visit",
+     "your office",
+     "tomorrow"
+    ],
+    "ja": "明日、御社に伺います。",
+    "jaOrder": [
+     "明日",
+     "御社に",
+     "伺います"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "I'll send you the documents.",
+    "enOrder": [
+     "I'll send",
+     "you",
+     "the documents"
+    ],
+    "ja": "資料をお送りします。",
+    "jaOrder": [
+     "資料を",
+     "お送りします"
+    ],
+    "map": [
+     2,
+     0
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "営業部の山田と申します。",
+    "kana": "えいぎょうぶの やまだと もうします。",
+    "en": "My name is Yamada, from the sales department."
+   },
+   {
+    "jp": "資料を拝見しました。",
+    "kana": "しりょうを はいけんしました。",
+    "en": "I have looked at the materials."
+   },
+   {
+    "jp": "後ほどこちらからご連絡いたします。",
+    "kana": "のちほど こちらから ごれんらく いたします。",
+    "en": "We will contact you later."
+   }
+  ],
+  "pitfall": "Using humble verbs for the other person (×部長が申しました, ×ご覧しますか) or mixing honorifics (×申される)."
+ },
+ {
+  "id": "g49",
+  "lvl": 1,
+  "title": "Keigo in business: emails, phone and the uchi/soto rule",
+  "pattern": "いつもお世話になっております · ~ていただけますでしょうか · [Own colleague, no title]は~ております",
+  "summary": "Business Japanese combines all three keigo types with fixed phrases and strict in-group/out-group rules.",
+  "en": "English business language is polite but direct: 'Could you check this?', 'Mr. Suzuki is out of the office.'",
+  "ja": "Japanese uses set openers and closers (いつもお世話になっております / 何卒よろしくお願い申し上げます), cushion words (恐れ入りますが, あいにく), very indirect requests (~ていただけますでしょうか), and refers to its own staff without さん or titles when speaking to outsiders.",
+  "explain": "Uchi/soto: to a client, your own boss is simply 鈴木 (no 部長, no さん), and their actions take humble verbs (~ております). Requests climb in politeness: ~てください → ~ていただけますか → ~ていただけますでしょうか. To superiors and clients, say 承知しました or かしこまりました, not 了解しました. Emails open with お世話になっております and close with よろしくお願いいたします.",
+  "compare": [
+   {
+    "en": "Could you please check this?",
+    "enOrder": [
+     "Could you please",
+     "check",
+     "this"
+    ],
+    "ja": "こちらをご確認いただけますでしょうか。",
+    "jaOrder": [
+     "こちらを",
+     "ご確認",
+     "いただけますでしょうか"
+    ],
+    "map": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "en": "Suzuki is away from his desk at the moment.",
+    "enOrder": [
+     "Suzuki",
+     "is away from his desk",
+     "at the moment"
+    ],
+    "ja": "鈴木はただいま席を外しております。",
+    "jaOrder": [
+     "鈴木は",
+     "ただいま",
+     "席を外しております"
+    ],
+    "map": [
+     0,
+     2,
+     1
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "jp": "いつもお世話になっております。",
+    "kana": "いつも おせわに なって おります。",
+    "en": "Thank you for your continued support. (standard email opening)"
+   },
+   {
+    "jp": "恐れ入りますが、お名前を伺ってもよろしいでしょうか。",
+    "kana": "おそれいりますが、おなまえを うかがっても よろしいでしょうか。",
+    "en": "I'm sorry to trouble you, but may I ask your name?"
+   },
+   {
+    "jp": "何卒よろしくお願い申し上げます。",
+    "kana": "なにとぞ よろしく おねがい もうしあげます。",
+    "en": "Thank you very much in advance. (formal email closing)"
+   }
+  ],
+  "pitfall": "Calling your own boss 鈴木部長 or 鈴木さん to a client, or replying 了解しました to a superior. Use 鈴木 and 承知しました."
+ }
+]

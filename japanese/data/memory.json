@@ -1,0 +1,160 @@
+{
+  "principles": [
+    {
+      "name": "Spaced repetition",
+      "why": "Memories decay quickly after first learning (Ebbinghaus's forgetting curve), but each successful review made just before forgetting slows the decay. Spreading reviews over growing intervals beats cramming the same amount of study into one session, and this spacing effect is one of the most reliable findings in memory research.",
+      "how": "Put every new word, kana, kanji and sentence into the app's SRS deck and review only what is due each day, using Again/Hard/Good/Easy honestly. Never skip days entirely; a short session beats a big catch-up.",
+      "evidence": "Ebbinghaus 1885; Cepeda et al. 2006 meta-analysis (Psychological Bulletin); Kang 2016 review",
+      "url": "https://doi.org/10.1037/0033-2909.132.3.354"
+    },
+    {
+      "name": "Retrieval practice (active recall)",
+      "why": "Pulling an answer out of memory strengthens it far more than re-reading or looking at it again. In Roediger & Karpicke's study, students who took recall tests remembered much more after a week than students who restudied, even though restudying felt more effective.",
+      "how": "Always try to answer before flipping a card: say the reading or meaning aloud or type it. Hide the answer when reading example sentences and guess first. Grade yourself strictly.",
+      "evidence": "Roediger & Karpicke 2006 (Psychological Science); Dunlosky et al. 2013 rate practice testing 'high utility'",
+      "url": "https://doi.org/10.1111/j.1467-9280.2006.01693.x"
+    },
+    {
+      "name": "Keyword mnemonics",
+      "why": "Linking a new foreign word to a similar-sounding native word and a vivid image gives the memory a hook. In the original study, learners using keywords recalled 72% of Russian words versus 46% for controls. It works best for initial learning of hard items and should be followed by spaced review.",
+      "how": "For a word that will not stick, invent a sound-alike and a silly image (e.g. neko 'cat' -> a cat on your NECK). Write the mnemonic in the card's notes and drop it once the word is automatic.",
+      "evidence": "Atkinson & Raugh 1975 (J. Exp. Psych.: Human Learning and Memory)",
+      "url": "https://escholarship.org/uc/item/5gb7g0zc"
+    },
+    {
+      "name": "Component stories for kanji (Heisig-style)",
+      "why": "Most kanji are built from a few hundred recurring components, so learning the parts and weaving them into a short story turns thousands of arbitrary shapes into meaningful chunks. This is an application of mnemonic and elaboration research to kanji; it is widely used (Heisig's Remembering the Kanji) though controlled studies of the specific method are limited.",
+      "how": "Learn radicals/components first, then for each kanji write a one-line story combining its parts and its keyword meaning. Learn kanji alongside common words that use them so readings come from vocabulary.",
+      "evidence": "Heisig, Remembering the Kanji (method); supported indirectly by mnemonic research (Atkinson & Raugh 1975) and chunking (Miller 1956)",
+      "url": ""
+    },
+    {
+      "name": "Dual coding",
+      "why": "Information stored both as words and as images has two routes back into memory. Concrete, imageable words are remembered better, and pairing a word with a picture or scene adds a second retrieval cue.",
+      "how": "Add a picture, anime screenshot or audio clip to cards where possible. Picture the scene when reading a sentence, and say words aloud while seeing the kana/kanji.",
+      "evidence": "Paivio 1971/1986 dual coding theory; Clark & Paivio 1991 (Educational Psychology Review)",
+      "url": ""
+    },
+    {
+      "name": "Interleaving",
+      "why": "Mixing similar items or problem types forces you to discriminate between them, which improves later performance even though it feels harder than blocked practice. It is especially useful for confusable items such as similar kana (shi/tsu, so/n) and look-alike kanji.",
+      "how": "Let reviews come in mixed order rather than by lesson. Make contrast cards for confusable pairs and practice grammar points mixed together, not one at a time.",
+      "evidence": "Kornell & Bjork 2008 (Psychological Science); Rohrer & Taylor 2007 (Instructional Science)",
+      "url": "https://doi.org/10.1111/j.1467-9280.2008.02127.x"
+    },
+    {
+      "name": "Production as well as recognition",
+      "why": "Knowing a word when you see it (receptive) and being able to produce it (productive) are partly separate skills, and productive knowledge usually lags. What you practice is what you get: recognition practice mainly builds recognition.",
+      "how": "Start new words with recognition cards (Japanese -> meaning), then add production cards (meaning -> Japanese, typed or spoken) for words you want to use. Write or say your own sentences with new words.",
+      "evidence": "Nation, Learning Vocabulary in Another Language (2nd ed. 2013); transfer-appropriate processing (Morris, Bransford & Franks 1977)",
+      "url": ""
+    },
+    {
+      "name": "Sentences and context (sentence mining)",
+      "why": "Words learned in meaningful sentences come with collocations, grammar and usage that isolated word lists lack, and repeated encounters in context deepen knowledge. Comprehension of authentic text needs roughly 95-98% known-word coverage, so learning the most frequent words in context pays off fastest.",
+      "how": "When you meet an unknown word in anime, manga or a reader, save the whole sentence with audio as a card that has only one new item (i+1). Prioritize high-frequency words.",
+      "evidence": "Webb 2007/2008 on repeated contextual encounters; Hu & Nation 2000 and Laufer & Ravenhorst-Kalovski 2010 on text coverage",
+      "url": ""
+    },
+    {
+      "name": "Sleep and consolidation",
+      "why": "During sleep the brain replays and stabilizes recently learned material, and sleep after learning improves retention compared with an equal time awake. Sleep deprivation impairs both forming and consolidating new memories.",
+      "how": "Keep a regular sleep schedule. A short review of new or difficult cards in the evening is fine, and the next day's reviews check what consolidated. Avoid all-night cramming.",
+      "evidence": "Diekelmann & Born 2010 (Nature Reviews Neuroscience); Walker & Stickgold 2004",
+      "url": "https://doi.org/10.1038/nrn2762"
+    },
+    {
+      "name": "Desirable difficulties",
+      "why": "Conditions that make learning feel harder, such as spacing, testing, interleaving and generating answers, often produce better long-term retention, while easy fluent restudy creates an illusion of mastery. Difficulty is only desirable if you can still succeed with effort.",
+      "how": "Accept some failures: aim for about 85-90% correct on reviews, not 100%. Do not reveal the answer early, and add a few new cards daily rather than rereading old lists.",
+      "evidence": "Bjork 1994; Bjork & Bjork 2011 'Making things hard on yourself, but in a good way'",
+      "url": ""
+    },
+    {
+      "name": "Elaboration and generation",
+      "why": "Connecting new material to what you already know, asking why, and generating answers yourself creates deeper, more distinctive memory traces than shallow repetition. Self-generated items are remembered better than items simply read (the generation effect).",
+      "how": "For each new word, note a related word you know, its kanji components, or a sentence about your own life. Ask why a grammar form is used here and answer in your own words.",
+      "evidence": "Craik & Lockhart 1972 (levels of processing); Slamecka & Graf 1978 (generation effect); Dunlosky et al. 2013",
+      "url": "https://doi.org/10.1177/1529100612453266"
+    },
+    {
+      "name": "Chunking and formulaic phrases",
+      "why": "Working memory holds only a few units at a time, but practiced chunks count as one unit. Fluent speakers rely heavily on prewired multi-word expressions, so learning set phrases whole speeds comprehension and speech.",
+      "how": "Learn greetings, set expressions and common patterns (e.g. ~te mo ii desu ka) as single cards. Group kana into rows and kanji into components.",
+      "evidence": "Miller 1956; Cowan 2001; Wray 2002 Formulaic Language and the Lexicon",
+      "url": ""
+    },
+    {
+      "name": "Shadowing for speaking and listening",
+      "why": "Repeating native audio aloud a split second behind the speaker trains sound perception, rhythm, pitch accent and fluent articulation. Studies with Japanese EFL learners found shadowing improves listening, especially for lower-proficiency learners.",
+      "how": "Take 1-3 minutes of audio at your level (sentence cards, anime lines, graded readers). Listen once, read the transcript, then shadow 3-5 times, finally without the text.",
+      "evidence": "Hamada 2016 (Language Teaching Research); Hamada 2019 review (RELC Journal); Kadota's shadowing work",
+      "url": "https://journals.sagepub.com/doi/10.1177/0033688218771380"
+    },
+    {
+      "name": "Plenty of comprehensible input",
+      "why": "Flashcards build initial links, but large amounts of reading and listening you mostly understand provide the many repeated encounters needed for depth, speed and incidental learning. Extensive reading research shows steady vocabulary and fluency gains.",
+      "how": "Each day spend at least as long on enjoyable input (anime with Japanese subtitles, graded readers, NHK Easy News) as on cards. Mine only a few sentences from it.",
+      "evidence": "Nation & Waring 2020 Teaching Extensive Reading; Krashen 1985 input hypothesis (influential, partly debated)",
+      "url": ""
+    }
+  ],
+  "srs": {
+    "algorithm": "SM-2 variant for 4 buttons. NEW/LEARNING steps: 1 min, 10 min; Again -> back to step 1; Hard -> repeat current step; Good -> next step; Easy -> graduate immediately at 4 days. After last step Good -> graduate at 1 day. REVIEW (ease E start 2.5, min 1.3, interval I days): Again (lapse) -> E -= 0.20, card enters relearning step 10 min, then new interval = 1 day; Hard -> E -= 0.15, I = I * 1.2; Good -> E unchanged, I = I * E; Easy -> E += 0.15, I = I * E * 1.3. Always make the new interval at least previous+1 day; cap at 365 days; add +/-5% fuzz to spread load. Late reviews: for Good/Easy use actual elapsed days in place of I. Leech: after 8 lapses tag the card and suspend it so it can be rewritten with a mnemonic. Limit new cards to ~10-20/day. Optionally replace with FSRS (default desired retention 0.9), which fits per-user memory curves and gives fewer reviews for the same retention.",
+    "targetRetention": 0.9
+  },
+  "daily": [
+    "Do all due SRS reviews first, before anything new (10-20 min); answer aloud or by typing before revealing.",
+    "Add 5-15 new cards (kana/kanji/words/sentences) depending on how heavy reviews are; keep reviews under ~30 min total.",
+    "Write a mnemonic or kanji component story for any card you failed twice.",
+    "Shadow 1-3 minutes of audio at your level, 3-5 repetitions (5-10 min).",
+    "Get 15-30+ min of comprehensible input you enjoy: anime with Japanese subtitles, graded readers, easy news.",
+    "Mine 1-5 sentences from that input that contain exactly one new word or grammar point.",
+    "Produce something: say or write 2-3 of your own sentences using today's words (output, production practice).",
+    "Sleep well; if you study in the evening, do a short review of today's new or difficult cards before bed."
+  ],
+  "stages": [
+    {
+      "name": "Kana foundations",
+      "goal": "Read and write all hiragana and katakana fluently, including dakuten and small kana, and pronounce Japanese sounds correctly.",
+      "weeks": "2-4",
+      "focus": ["Hiragana then katakana with mnemonic images", "Contrast cards for look-alikes (shi/tsu, so/n, nu/me)", "Daily SRS from day one", "Listening to and shadowing simple audio for pronunciation and pitch"]
+    },
+    {
+      "name": "Survival beginner (pre-N5)",
+      "goal": "Core 300-500 words, set phrases and basic sentence structure; first ~80 kanji.",
+      "weeks": "4-8",
+      "focus": ["Greetings and formulaic phrases as chunks", "Particles wa/ga/o/ni/de, desu/masu forms", "Kanji components (radicals) and first kanji", "Sentence cards with audio"]
+    },
+    {
+      "name": "JLPT N5",
+      "goal": "About 800 words and ~100 kanji; understand slow, simple everyday Japanese.",
+      "weeks": "8-16 (cumulative ~3-6 months)",
+      "focus": ["Verb and adjective conjugation incl. te-form", "Recognition then production cards", "Graded readers level 0-1", "Shadowing beginner dialogues"]
+    },
+    {
+      "name": "JLPT N4",
+      "goal": "About 1,500 words and ~300 kanji; handle basic daily conversation and simple texts.",
+      "weeks": "16-26",
+      "focus": ["Plain form, potential, passive, conditional basics", "Sentence mining from slice-of-life anime and graded readers", "Heisig-style stories for new kanji", "Interleaved grammar review"]
+    },
+    {
+      "name": "JLPT N3",
+      "goal": "About 3,700 words and ~650 kanji; follow everyday conversation at near-natural speed and read simple native material.",
+      "weeks": "26-40",
+      "focus": ["Bridging to native content: manga, anime with Japanese subs, NHK Easy", "Collocations and set expressions", "Keigo basics", "Regular speaking/writing output with feedback"]
+    },
+    {
+      "name": "JLPT N2",
+      "goal": "About 6,000 words and ~1,000 kanji; understand news, articles and most anime/dramas.",
+      "weeks": "40-60",
+      "focus": ["Extensive reading of native novels and articles", "Mining only high-value sentences; keep new cards modest", "Formal/written grammar and keigo", "Shadowing native-speed audio and podcasts"]
+    },
+    {
+      "name": "JLPT N1 / professional",
+      "goal": "About 10,000+ words and ~2,000 kanji (joyo); read complex texts, follow abstract discussion and work in Japanese.",
+      "weeks": "60-100+",
+      "focus": ["Domain vocabulary for your field", "Opinion and editorial reading, nuance of near-synonyms", "Extended speaking and writing with correction", "Maintaining the deck with lower new-card rates and FSRS-tuned retention"]
+    }
+  ]
+}
