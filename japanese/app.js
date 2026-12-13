@@ -145,6 +145,83 @@ document.addEventListener("click", e=>{ const b = e.target.closest("[data-say]")
 /* ---------- pictures ---------- */
 const picBox = (emoji, cap, size) => emoji ? `<div class="pic ${size||""}"><span class="em" aria-hidden="true">${esc(emoji)}</span>${cap?`<span class="cap">${cap}</span>`:""}</div>` : "";
 const kanaPic = it => it.pic ? picBox(it.pic[1], `<span class="jp">${esc(it.pic[0]).replace(esc(it.c), `<b>${esc(it.c)}</b>`)}</span> · ${esc(it.pic[2])}`) : "";
+
+/* ---------- stroke order (KanjiVG) ---------- */
+let STROKES = null, strokesP = null;
+function loadStrokes(){ if (!strokesP) strokesP = getJSON("strokes").then(d=>{ STROKES = d||{}; mountStrokes(document); return STROKES; }); return strokesP; }
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+function strokeBox(ch, compact){
+  loadStrokes();
+  return `<div class="sb ${compact?"cmp-sb":""}" data-ch="${esc(ch)}"><div class="sbv"><span class="small muted">Loading strokes…</span></div>
+  ${compact?"":`<div class="row sbc"><button class="sm" data-sb="play">▶ Animate</button><button class="sm" data-sb="prev" aria-label="Previous stroke">‹</button><span class="sbn small"></span><button class="sm" data-sb="next" aria-label="Next stroke">›</button><button class="sm" data-sb="trace">✍ Trace it</button></div>`}</div>`;
+}
+function mountStrokes(root){
+  if (!STROKES) return;
+  root.querySelectorAll(".sb:not([data-m])").forEach(el=>{
+    const chars = Array.from(el.dataset.ch).filter(c=>STROKES[c]);
+    if (!chars.length){ el.querySelector(".sbv").innerHTML = ""; el.hidden = true; return; }
+    el.dataset.m = "1";
+    const W = 109*chars.length;
+    let n = 0;
+    const paths = chars.map((c,ci)=>STROKES[c].map(([d,x,y])=>({d,x:x+ci*109,y,ci})).map(o=>o)).flat();
+    el._paths = paths; el._step = paths.length;
+    el.querySelector(".sbv").innerHTML = `<svg viewBox="0 0 ${W} 109" role="img" aria-label="Stroke order for ${esc(el.dataset.ch)}">
+      ${chars.map((c,ci)=>`<g class="grid" transform="translate(${ci*109} 0)"><rect x="1" y="1" width="107" height="107" rx="6"/><path d="M54.5 2V107M2 54.5H107"/></g>`).join("")}
+      <g class="ghost">${paths.map(p=>`<path transform="translate(${p.ci*109} 0)" d="${p.d}"/>`).join("")}</g>
+      <g class="ink">${paths.map((p,i)=>`<path data-i="${i}" transform="translate(${p.ci*109} 0)" d="${p.d}"/>`).join("")}</g>
+      <g class="num">${paths.map((p,i)=>`<text data-i="${i}" x="${(p.x-4).toFixed(1)}" y="${(p.y-2).toFixed(1)}">${i+1}</text>`).join("")}</g></svg><canvas class="trace" hidden></canvas>`;
+    setStep(el, paths.length);
+  });
+}
+function setStep(el, k){
+  el._step = Math.max(0, Math.min(el._paths.length, k));
+  el.querySelectorAll(".ink path").forEach((p,i)=>{ p.getAnimations().forEach(a=>a.cancel()); p.style.strokeDasharray=""; p.style.opacity = i < el._step ? 1 : 0; p.classList.toggle("cur", i === el._step-1 && el._step < el._paths.length); });
+  el.querySelectorAll(".num text").forEach((t,i)=>{ t.style.opacity = i < el._step ? 1 : 0; });
+  const nEl = el.querySelector(".sbn"); if (nEl) nEl.textContent = `${el._step} / ${el._paths.length} strokes`;
+}
+function animate(el){
+  setStep(el, el._paths.length);
+  if (RM.matches) return;
+  let t = 0;
+  el.querySelectorAll(".num text").forEach(x=>x.style.opacity=0);
+  el.querySelectorAll(".ink path").forEach((p,i)=>{
+    const L = p.getTotalLength(), dur = Math.max(280, L*9);
+    p.style.strokeDasharray = L;
+    const a = p.animate([{strokeDashoffset:L},{strokeDashoffset:0}], {duration:dur, delay:t, fill:"both", easing:"ease-in-out"});
+    const num = el.querySelector(`.num text[data-i="${i}"]`);
+    setTimeout(()=>{ if (num) num.style.opacity = 1; }, t);
+    t += dur + 140;
+  });
+}
+function trace(el, btn){
+  const cv = el.querySelector("canvas.trace"), svg = el.querySelector("svg");
+  const on = cv.hidden; cv.hidden = !on; el.classList.toggle("tracing", on);
+  btn.textContent = on ? "Clear" : "✍ Trace it";
+  if (!on) return;
+  const r = svg.getBoundingClientRect(), dpr = devicePixelRatio||1;
+  cv.width = r.width*dpr; cv.height = r.height*dpr; cv.style.width = r.width+"px"; cv.style.height = r.height+"px";
+  const g = cv.getContext("2d"); g.scale(dpr,dpr); g.lineCap = g.lineJoin = "round"; g.lineWidth = Math.max(6, r.width/24);
+  g.strokeStyle = getComputedStyle(el).color;
+  setStep(el, 0); el.querySelectorAll(".num text").forEach(x=>x.style.opacity=1);
+  let down = false, last = null;
+  cv.onpointerdown = e=>{ down = true; cv.setPointerCapture(e.pointerId); last = [e.offsetX,e.offsetY]; };
+  cv.onpointermove = e=>{ if (!down) return; g.beginPath(); g.moveTo(...last); g.lineTo(e.offsetX,e.offsetY); g.stroke(); last = [e.offsetX,e.offsetY]; };
+  cv.onpointerup = cv.onpointercancel = ()=>{ down = false; };
+  btn.onclick = ev=>{ ev.stopPropagation(); g.clearRect(0,0,cv.width,cv.height); };
+  const done = document.createElement("button"); done.className="sm"; done.textContent="Done tracing";
+  done.onclick = ev=>{ ev.stopPropagation(); cv.hidden = true; el.classList.remove("tracing"); btn.textContent="✍ Trace it"; btn.onclick=null; done.remove(); setStep(el, el._paths.length); };
+  btn.after(done);
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-sb]"); if (!b) return; e.stopPropagation();
+  const el = b.closest(".sb"); if (!el._paths) return;
+  const a = b.dataset.sb;
+  if (a==="play") animate(el);
+  else if (a==="prev") setStep(el, el._step-1);
+  else if (a==="next") setStep(el, el._step>=el._paths.length ? 1 : el._step+1);
+  else if (a==="trace" && !b.onclick) trace(el, b);
+}, true);
+
 /* ---------- item faces ---------- */
 const romaOf = kana => K.sentenceRomaji(kana||"");
 function item(id){
@@ -157,10 +234,10 @@ function face(id){
   const sayBtn = t => `<button class="sm say" data-say="${esc(t)}" aria-label="Play audio">▶</button>`;
   switch(it.kind){
     case "hira": case "kata": return {front:`<div class="big jp">${esc(it.c)}</div><div class="muted small">${it.kind==="hira"?"Hiragana":"Katakana"}: how is it read?</div>`,
-      back:`<div class="rd">${esc(it.r)} ${sayBtn(it.c)}</div>${kanaPic(it)}${it.tip?`<p class="small muted">${esc(it.tip)}</p>`:""}`, ans:it.r, q:it.c, say:it.c};
+      back:`<div class="rd">${esc(it.r)} ${sayBtn(it.c)}</div>${strokeBox(it.c,true)}${kanaPic(it)}${it.tip?`<p class="small muted">${esc(it.tip)}</p>`:""}`, ans:it.r, q:it.c, say:it.c};
     case "kanji": { const k = it.d; const ex = (k.ex||[]).slice(0,2).map(e=>`<div><span class="jp">${esc(e.w)}</span> <span class="muted">${esc(e.r)} · ${esc(romaOf(e.r))}</span> — ${esc(e.m)}</div>`).join("");
       return {front:`<div class="big jp">${esc(k.k)}</div><div class="muted small">Kanji ${LV[k.lvl]||""}: meaning?</div>`,
-      back:`${picBox(k.pic)}<div class="rd"><b>${esc(k.m)}</b></div><div class="small">On: <span class="jp">${esc((k.on||[]).join("、"))}</span> · Kun: <span class="jp">${esc((k.kun||[]).join("、"))}</span></div><div class="small" style="margin-top:8px">${ex}</div>${k.ex?.[0]?sayBtn(k.ex[0].r):""}`,
+      back:`${picBox(k.pic)}<div class="rd"><b>${esc(k.m)}</b></div>${strokeBox(k.k,true)}<div class="small">On: <span class="jp">${esc((k.on||[]).join("、"))}</span> · Kun: <span class="jp">${esc((k.kun||[]).join("、"))}</span></div><div class="small" style="margin-top:8px">${ex}</div>${k.ex?.[0]?sayBtn(k.ex[0].r):""}`,
       ans:(k.m||"").split(/[,;]/)[0].trim(), q:k.k, say:k.ex?.[0]?.r}; }
     case "vocab": { const v = it.d;
       if (it.rev) return {front:`${picBox(v.pic,"","lg")}<div class="big s">${esc(v.en)}</div><div class="muted small">Say it in Japanese</div>`,
@@ -242,7 +319,7 @@ function flipDeck(ids, title){
   const go = i => { cur = Math.max(0, Math.min(ids.length-1, i)); deck.children[cur].scrollIntoView({behavior:"smooth", block:"nearest", inline:"center"}); };
   const upd = () => { cur = Math.round(deck.scrollLeft / deck.clientWidth); $("#fd-n").textContent = (cur+1)+" / "+ids.length; };
   deck.addEventListener("scroll", upd); upd();
-  deck.addEventListener("click", e=>{ const c = e.target.closest(".fcard"); if (!c || e.target.closest("button")) return; const a = c.querySelector(".ans"); a.hidden = !a.hidden; });
+  deck.addEventListener("click", e=>{ const c = e.target.closest(".fcard"); if (!c || e.target.closest("button")) return; const a = c.querySelector(".ans"); a.hidden = !a.hidden; mountStrokes(a); });
   $("#fd-p").onclick = ()=>go(cur-1); $("#fd-nx").onclick = ()=>go(cur+1);
   $("#fd-add").onclick = e=>{ const n = addCards(ids); e.target.textContent = n ? `Added ${n}` : "Already in reviews"; };
   dlg.onkeydown = e=>{ if (e.key==="ArrowRight") go(cur+1); if (e.key==="ArrowLeft") go(cur-1); };
@@ -275,7 +352,7 @@ function quiz(ids, title){
       $("#dlg-body").querySelectorAll(".opts button").forEach(x=>{ x.disabled=true; if (x.dataset.o===f[key]) x.classList.add("right"); });
       if (!ok) b.classList.add("wrong");
       $("#qz-fb").innerHTML = `<div class="fcard" style="min-height:0;margin-top:12px;cursor:default">${f.back}</div><div class="row" style="margin-top:10px"><span class="fb ${ok?"ok":"no"}">${ok?"Correct":"Not quite"}</span><span class="sp"></span><button class="pri" id="qz-n">Next</button></div>`;
-      if (f.say) say(f.say);
+      if (f.say) say(f.say); mountStrokes($("#qz-fb"));
       $("#qz-n").onclick = ()=>{ qi++; step(); }; $("#qz-n").focus();
     };
   };
@@ -325,7 +402,8 @@ function kanaView(name){
     const other = name==="hiragana" ? K.toK(it.c) : K.toH(it.c);
     $("#kn-d").innerHTML = `<div class="dbig jp">${esc(it.c)}</div><div class="row" style="justify-content:center"><b style="font-size:26px">${esc(it.r)}</b><button class="sm say" data-say="${esc(it.c)}">▶ Hear</button></div>
       ${kanaPic(it)}${it.tip?`<p><b>Memory hook:</b> ${esc(it.tip)}</p>`:""}<dl class="kv"><dt>${name==="hiragana"?"Katakana":"Hiragana"}</dt><dd class="jp" style="font-size:24px">${esc(other)}</dd><dt>In review</dt><dd>${S.cards[b.dataset.id]?"Yes":"Not yet"}</dd></dl>
-      <button class="sm" id="kn-one">${S.cards[b.dataset.id]?"In your deck":"Add to reviews"}</button>`;
+      <button class="sm" id="kn-one">${S.cards[b.dataset.id]?"In your deck":"Add to reviews"}</button><h3 style="margin-top:18px">Stroke order</h3>${strokeBox(it.c)}`;
+    mountStrokes($("#kn-d")); const sbx = $("#kn-d .sb"); if (sbx && sbx._paths) animate(sbx);
     $("#kn-one").onclick = ev=>{ addCards([b.dataset.id]); ev.target.textContent="In your deck"; b.classList.add("known"); };
   };
   $("#kn-flip").onclick = ()=>flipDeck(ids, name[0].toUpperCase()+name.slice(1));
@@ -402,7 +480,7 @@ function glossHTML(text){
 }
 
 /* ---------- kanji ---------- */
-let kjLv = 5, kjSel = null;
+let kjLv = 5, kjSel = null, kjAnim = null;
 function kanjiList(){
   const q = $("#kj-q").value.trim().toLowerCase();
   return D.kanji.filter(k=>(kjLv===0||k.lvl===kjLv) && (!q || (k.m||"").toLowerCase().includes(q) || (k.on||[]).join(",").includes(K.toK(q)) || (k.kun||[]).join(",").includes(q) || k.k===q || (k.kun||[]).join(",").includes(K.romajiToKana(q))));
@@ -420,10 +498,12 @@ function kanjiDetail(ch){
   <h3 style="text-align:center">${esc(k.m)}</h3>
   <dl class="kv"><dt>On'yomi</dt><dd class="jp">${esc((k.on||[]).join("、")||"—")} <span class="muted small">${esc((k.on||[]).map(x=>K.kanaToRomaji(x)).join(", "))}</span></dd>
   <dt>Kun'yomi</dt><dd class="jp">${esc((k.kun||[]).join("、")||"—")} <span class="muted small">${esc((k.kun||[]).map(x=>K.kanaToRomaji(x.replace(/[.\-]/g,""))).join(", "))}</span></dd></dl>
+  <h3>Stroke order</h3>${strokeBox(k.k)}
   ${k.tip?`<p><b>Memory story:</b> ${esc(k.tip)}</p>`:""}
   <h3>Examples</h3>${(k.ex||[]).map(e=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="jp" style="font-size:22px">${esc(e.w)}</span><span class="muted small">${esc(e.r)} · ${esc(romaOf(e.r))}</span><span class="sp"></span><span>${esc(e.m)}</span><button class="sm say" data-say="${esc(e.r)}">▶</button></div>`).join("")}
   <div class="row" style="margin-top:12px"><button class="sm ${S.cards[id]?"":"pri"}" id="kj-one">${S.cards[id]?"In your deck":"Add to reviews"}</button></div>`;
   $("#kj-one").onclick = e=>{ addCards([id]); e.target.textContent="In your deck"; kanjiView(); };
+  mountStrokes($("#kj-detail")); const sbx = $("#kj-detail .sb"); if (sbx && sbx._paths && kjAnim!==ch){ kjAnim = ch; animate(sbx); }
 }
 $("#kj-lv").onclick = e=>{ const b = e.target.closest("button"); if (b){ kjLv=+b.dataset.l; kanjiView(); } };
 $("#kj-q").oninput = kanjiView;
@@ -639,7 +719,7 @@ function nextCard(){
 }
 function reveal(typedOk){
   if (shown) return; shown = true;
-  $("#rv-ans").hidden = false;
+  $("#rv-ans").hidden = false; mountStrokes($("#rv-ans"));
   const c = S.cards[rvCur], f = face(rvCur); if (f.say) say(f.say);
   const lab = g => { const n = sched(c, g, true); return fmtIvl(n.due - Date.now()); };
   $("#rv-ctrl").innerHTML = `${typedOk===true?`<p class="fb ok">Typed correctly</p>`:typedOk===false?`<p class="fb no">Typed answer didn't match</p>`:""}
@@ -687,6 +767,43 @@ function memoryView(){
   <div class="tl">${(m.stages||[]).map(s=>`<div><b>${esc(s.name)}<br><span class="small muted">${esc(s.weeks||"")}</span></b><span>${esc(s.goal)}<br><span class="small muted">${esc((s.focus||[]).join(" · "))}</span></span></div>`).join("")}</div>
   ${m.srs?.algorithm?`<details style="margin-top:20px"><summary>The scheduling rules in detail</summary><p class="small">${esc(m.srs.algorithm)}</p></details>`:""}`;
 }
+
+/* ---------- backup / restore ---------- */
+function backupCode(){ return btoa(unescape(encodeURIComponent(JSON.stringify({v:1, at:Date.now(), cards:S.cards, set:S.set})))); }
+$("#bk-export").onclick = ()=>{
+  const code = backupCode();
+  $("#bk-out").innerHTML = `<p class="small">Keep this code somewhere safe (notes app, email to yourself). ${Object.keys(S.cards).length} cards.</p><textarea id="bk-code" readonly>${esc(code)}</textarea>
+  <div class="row"><button class="sm" id="bk-copy">Copy code</button><button class="sm" id="bk-file">Save as file</button><span class="small muted" id="bk-msg"></span></div>`;
+  $("#bk-copy").onclick = async ()=>{ try { await navigator.clipboard.writeText(code); $("#bk-msg").textContent="Copied."; } catch(e){ $("#bk-code").select(); $("#bk-msg").textContent="Select the code and copy it."; } };
+  $("#bk-file").onclick = ()=>{
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([code],{type:"text/plain"})); a.download = "nihongo-backup-"+today()+".txt"; document.body.append(a); a.click(); a.remove(); $("#bk-msg").textContent="Saved (if your browser allows downloads here)."; }
+    catch(e){ $("#bk-msg").textContent="Downloads are blocked here: copy the code instead."; }
+  };
+};
+$("#bk-import").onclick = ()=>{
+  $("#bk-out").innerHTML = `<p class="small">Paste a backup code, or pick a backup file. Cards are merged: whichever copy was reviewed more recently wins.</p><textarea id="bk-in" placeholder="Paste backup code"></textarea>
+  <div class="row"><input type="file" id="bk-f" accept=".txt,text/plain" style="max-width:220px"><button class="sm pri" id="bk-go">Restore</button><span class="small muted" id="bk-msg"></span></div>`;
+  $("#bk-f").onchange = async e=>{ const f = e.target.files[0]; if (f) $("#bk-in").value = (await f.text()).trim(); };
+  $("#bk-go").onclick = ()=>{
+    try {
+      const o = JSON.parse(decodeURIComponent(escape(atob($("#bk-in").value.trim()))));
+      if (!o || typeof o.cards!=="object") throw 0;
+      let n = 0;
+      Object.values(o.cards).forEach(c=>{ if (!c || !c.id) return; const l = S.cards[c.id]; if (!l || (c.t||0) > (l.t||0)){ S.cards[c.id] = c; push(c); n++; } });
+      if (o.set){ S.set.days = [...new Set([...(S.set.days||[]), ...(o.set.days||[])])].sort().slice(-400); if (o.set.newPerDay) S.set.newPerDay = o.set.newPerDay; pushSet(); }
+      saveLocal(); refreshCounts(); renderLadder();
+      $("#bk-msg").textContent = `Restored ${n} cards.`;
+    } catch(e){ $("#bk-msg").textContent = "That code didn't read correctly. Copy the whole thing."; }
+  };
+};
+
+/* ---------- installable app (works outside Claude) ---------- */
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+let installEvt = null;
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); installEvt = e; $("#pwa-install").hidden = false; });
+$("#pwa-install").onclick = async ()=>{ if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice; $("#pwa-state").textContent = r.outcome==="accepted" ? "Installed." : ""; installEvt = null; $("#pwa-install").hidden = true; };
+if (standalone) $("#pwa-state").textContent = "You're using the installed app.";
+try { if ("serviceWorker" in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register("sw.js").then(()=>{ if (!standalone) $("#pwa-state").textContent = "Works offline once loaded."; }).catch(()=>{}); } catch(e){}
 
 /* ---------- routing ---------- */
 const VIEWS = {home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};

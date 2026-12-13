@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nihongo dojo</title>
 <meta name="claude:search" content="A Japanese course app that runs from the first hiragana to business keigo, with tabs for hiragana, katakana, romaji, kanji, words, sentences and grammar. Learners flip through flashcard decks, take quizzes, compare English and Japanese word order, write their own sentences, and review on a spaced-repetition schedule. Ink-and-vermilion look like a calligraphy notebook; similar to Anki, WaniKani or a JLPT study guide.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8291c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nihongo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
@@ -167,6 +175,20 @@ td.jp{font-size:20px;white-space:nowrap}
 .wem{font-size:30px;margin-right:10px;vertical-align:middle}
 @media(min-width:961px){.split.kj{grid-template-columns:minmax(0,1fr) minmax(0,360px)}}
 @media(max-width:600px){.wt thead{display:none}.wt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 0;border-bottom:1px solid var(--line)}.wt td{border:0;padding:2px 0;grid-column:1}.wt td:nth-child(5){grid-column:2;grid-row:1/span 4;align-self:center}.wt td.jp{white-space:nowrap}}
+.sb{margin:8px 0;color:var(--red)}
+.sbv{position:relative;max-width:260px;margin:0 auto}
+.cmp-sb .sbv{max-width:120px}
+.sb svg{width:100%;height:auto;display:block;touch-action:none}
+.sb .grid rect{fill:var(--card);stroke:var(--line)}.sb .grid path{stroke:var(--line);stroke-dasharray:3 3;fill:none}
+.sb .ghost path{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.sb .ink path{fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.sb .ink path.cur{stroke:var(--red)}
+.sb .num text{font:600 7px system-ui,sans-serif;fill:var(--red)}
+.cmp-sb .num{display:none}
+.sb.tracing .ink path{opacity:0!important}
+.sb canvas.trace{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.sbc{justify-content:center;margin-top:8px;color:var(--ink)}
+.sbc .sm{min-width:44px}
 /* misc */
 .notice{padding:12px 16px;border-radius:12px;background:var(--indbg);margin:12px 0;font-size:15px}
 .mem{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
@@ -223,6 +245,18 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <h2>Your path</h2>
 <p class="lead">Six stages, from kindergarten level to professional. The bars fill as items in each stage reach your long-term memory (reviewed successfully with an interval of 3 weeks or more counts double).</p>
 <div class="ladder" id="ladder"></div>
+<div class="grid2" style="margin-top:36px">
+<div class="panel"><h3>Your progress</h3>
+<p class="small muted" id="bk-where">Progress is stored on this device. Make a backup now and then, or to move to another phone.</p>
+<div class="row"><button class="sm" id="bk-export">Back up progress</button><button class="sm" id="bk-import">Restore from backup</button></div>
+<div id="bk-out"></div></div>
+<div class="panel"><h3>Use it on your phone, without Claude</h3>
+<p class="small">Open the app's own web address in your phone's browser, then add it to your home screen. It then opens full screen like an app and works offline.</p>
+<p class="small"><b>iPhone (Safari):</b> Share button → <i>Add to Home Screen</i>.<br><b>Android (Chrome):</b> ⋮ menu → <i>Install app</i> or <i>Add to Home screen</i>.</p>
+<p class="small muted">In the standalone app, audio uses your phone's built-in Japanese voice, and the Write tab gives the dictionary breakdown (full sentence translation needs Claude).</p>
+<div class="row"><button class="sm pri" id="pwa-install" hidden>Install app</button><span class="small muted" id="pwa-state"></span></div></div>
+</div>
+<p class="small muted" style="margin-top:28px">Stroke-order data from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0. Word data checked against JMdict and KANJIDIC2 (EDRDG, CC BY-SA).</p>
 </section>
 
 <!-- KANA -->
