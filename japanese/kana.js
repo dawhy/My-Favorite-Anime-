@@ -76,7 +76,7 @@ function sentenceRomaji(spaced){
       if (/では$/.test(core) && core.length>2) return kanaToRomaji(core.slice(0,-2))+" de wa"+T;
     }
     return kanaToRomaji(w);
-  }).join("").replace(/\s+([,.?!])/g,"$1").trim();
+  }).join("").replace(/\s+/g," ").replace(/\s+([,.?!])/g,"$1").trim();
 }
 // ---- romaji -> kana (IME style) ----
 const R2K = {};
