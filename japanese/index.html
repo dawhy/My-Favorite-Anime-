@@ -165,6 +165,8 @@ td.jp{font-size:20px;white-space:nowrap}
 .pic .cap{font-size:16px}.pic .cap b{color:var(--red)}
 .kc .kp{position:absolute;bottom:4px;right:6px;font-size:16px;opacity:.9}
 .wem{font-size:30px;margin-right:10px;vertical-align:middle}
+@media(min-width:961px){.split.kj{grid-template-columns:minmax(0,1fr) minmax(0,360px)}}
+@media(max-width:600px){.wt thead{display:none}.wt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 0;border-bottom:1px solid var(--line)}.wt td{border:0;padding:2px 0;grid-column:1}.wt td:nth-child(5){grid-column:2;grid-row:1/span 4;align-self:center}.wt td.jp{white-space:nowrap}}
 /* misc */
 .notice{padding:12px 16px;border-radius:12px;background:var(--indbg);margin:12px 0;font-size:15px}
 .mem{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
@@ -250,17 +252,17 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <h2>Kanji</h2>
 <p class="lead">Kanji carry meaning; each has Chinese-derived <b>on'yomi</b> readings (katakana, used in compounds) and native <b>kun'yomi</b> readings (hiragana, used alone or with kana endings). Learn the meaning and one example word first; the readings stick through words.</p>
 <div class="row" style="margin-bottom:16px"><div class="seg" id="kj-lv"></div><span class="sp"></span><input id="kj-q" placeholder="Search meaning or reading" style="width:220px"><button class="sm" id="kj-flip">Flip through</button><button class="sm" id="kj-quiz">Quiz me</button><button class="sm pri" id="kj-add">Add level to reviews</button></div>
-<div class="split" style="grid-template-columns:minmax(0,1fr) minmax(0,360px)"><div class="kjg" id="kj-grid"><div class="loading">Loading kanji…</div></div><div class="detail panel" id="kj-detail"><p class="muted">Pick a kanji to see its readings, examples and a memory story.</p></div></div>
+<div class="split kj"><div class="kjg" id="kj-grid"><div class="loading">Loading kanji…</div></div><div class="detail panel" id="kj-detail"><p class="muted">Pick a kanji to see its readings, examples and a memory story.</p></div></div>
 </section>
 
 <!-- WORDS -->
 <section class="view" id="v-words">
 <h2>Words</h2>
-<p class="lead">About a thousand words, from everyday N5 basics to N1 business and academic vocabulary. Filter, listen, then add a set to your reviews.</p>
+<p class="lead">Over 2,000 words, each with a picture, from everyday N5 basics to N1 business and academic vocabulary. Filter, listen, then add a set to your reviews.</p>
 <div class="row" style="margin-bottom:12px"><div class="seg" id="w-lv"></div></div>
 <div class="row" style="margin-bottom:16px"><select id="w-cat" aria-label="Category"></select><input id="w-q" placeholder="Search English, kana or kanji" style="flex:1;min-width:180px"><button class="sm" id="w-flip">Flip through</button><button class="sm" id="w-quiz">Quiz me</button><button class="sm pri" id="w-add">Add these to reviews</button></div>
 <p class="small muted" id="w-count"></p>
-<div class="scroll"><table class="stack"><thead><tr><th>Japanese</th><th>Reading</th><th>English</th><th>Type</th><th></th></tr></thead><tbody id="w-body"><tr><td class="loading">Loading words…</td></tr></tbody></table></div>
+<div class="scroll"><table class="wt"><thead><tr><th>Japanese</th><th>Reading</th><th>English</th><th>Type</th><th></th></tr></thead><tbody id="w-body"><tr><td class="loading">Loading words…</td></tr></tbody></table></div>
 <div class="row" style="margin-top:12px"><button class="sm" id="w-more" hidden>Show more</button></div>
 </section>
 
