@@ -806,15 +806,20 @@ if (standalone) $("#pwa-state").textContent = "You're using the installed app.";
 try { if ("serviceWorker" in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register("sw.js").then(()=>{ if (!standalone) $("#pwa-state").textContent = "Works offline once loaded."; }).catch(()=>{}); } catch(e){}
 
 /* ---------- routing ---------- */
-const VIEWS = {home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
+const VIEWS = {watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
 function route(){
   const h = (location.hash||"#home").slice(1); const v = VIEWS[h] ? h : "home";
+  if (v!=="watch") window.WATCH?.hide();
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on", x.id==="v-"+v));
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+v));
   const a = document.querySelector(`#nav a[href="#${v}"]`); if (a) a.scrollIntoView({block:"nearest", inline:"nearest"});
   VIEWS[v]();
 }
 addEventListener("hashchange", ()=>{ route(); scrollTo({top:0}); });
+const setHH = ()=>document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px");
+setHH(); addEventListener("resize", setHH);
+window.NIHONGO = {esc, say, addCards, D, romaOf};
+addEventListener("load", ()=>{ if (location.hash==="#watch") route(); });
 route(); refreshCounts();
 
 /* ---------- load data ---------- */
