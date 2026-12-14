@@ -157,7 +157,7 @@ function soundBtn(el, on) {
   el.querySelector(".vid").append(b);
 }
 function unavailable() {
-  $("#feed").innerHTML = `<div class="wempty"><h3>Videos can't play inside this window</h3><p>Open the app at its own address, where YouTube is allowed:</p><p><a href="https://dawhy.github.io/My-Favorite-Anime-/japanese/#watch" target="_blank" rel="noopener">dawhy.github.io/My-Favorite-Anime-/japanese</a></p></div>`;
+  $("#feed").innerHTML = `<div class="wempty"><h3>Videos play in the phone app</h3><p>This window can't load outside video. Open the app at its own address (and add it to your home screen) to watch:</p><p><a href="https://dawhy.github.io/My-Favorite-Anime-/japanese/#watch" target="_blank" rel="noopener">dawhy.github.io/My-Favorite-Anime-/japanese</a></p></div>`;
 }
 function go(i) { const el = slides[Math.max(0, i)]; if (el) el.scrollIntoView({behavior: "smooth"}); }
 
@@ -227,6 +227,9 @@ document.addEventListener("keydown", e => {
 let booted = false;
 async function show() {
   document.body.classList.add("watching");
+  if (window.claude?.use) {               // inside Claude: the page may not load outside video, so point to the app's own address
+    $("#wstart").hidden = true; unavailable(); return;
+  }
   if (!booted) {
     booted = true;
     await loadIndex();
