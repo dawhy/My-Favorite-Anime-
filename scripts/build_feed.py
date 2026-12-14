@@ -20,7 +20,7 @@ MAX_NEW = int(os.environ.get("MAX_NEW", "40"))
 MAX_CLIPS_TOTAL = int(os.environ.get("MAX_CLIPS_TOTAL", "4000"))
 # English for lines that have no English subtitle: an open Japanese->English model (FuguMT, CC BY-SA 4.0).
 MT_MODEL = os.environ.get("MT_MODEL", "staka/fugumt-ja-en")
-MT_BUDGET = int(os.environ.get("MT_BUDGET", "4000"))      # most lines to translate per run
+MT_BUDGET = int(os.environ.get("MT_BUDGET", "3000"))      # most lines to translate per run
 CLIP_MIN, CLIP_MAX = 18, 55          # seconds per clip
 CLIPS_PER_VIDEO = 6
 API = "https://commons.wikimedia.org/w/api.php"
@@ -290,23 +290,33 @@ def translator():
             _mt = False
     return _mt
 
+MT_MINUTES = float(os.environ.get("MT_MINUTES", "30"))   # stop translating after this long; the rest waits for the next run
+_mt_start = None
+
+def mt_time_left():
+    return _mt_start is None or time.time() - _mt_start < MT_MINUTES * 60
+
 def translate(texts):
+    global _mt_start
+    if _mt_start is None: _mt_start = time.time()
     m = translator()
     if not m or not texts: return [None] * len(texts)
     import torch
     tok, mod = m
     out = []
     for i in range(0, len(texts), 16):
+        if not mt_time_left():
+            out += [None] * (len(texts) - len(out)); break
         batch = texts[i:i + 16]
         try:
             enc = tok(batch, return_tensors="pt", padding=True, truncation=True, max_length=200)
             with torch.no_grad():
-                gen = mod.generate(**enc, num_beams=3, max_new_tokens=150)
+                gen = mod.generate(**enc, num_beams=1, max_new_tokens=120)
             out += [x.strip() for x in tok.batch_decode(gen, skip_special_tokens=True)]
         except Exception as ex:
             print("  ! translation batch failed:", ex, file=sys.stderr)
             out += [None] * len(batch)
-        if i and i % 400 == 0: print(f"  translated {i} lines")
+        if i and i % 160 == 0: print(f"  translated {i} lines", flush=True)
     return out
 
 def fill_english(clips, budget):
@@ -333,7 +343,7 @@ def backfill_english(budget):
             f.write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             total += n
             print(f"  + English for {n} lines in {ch['f']}")
-        if _mt is False: break
+        if _mt is False or not mt_time_left(): break
     return total
 
 def write_feed(clips):
@@ -396,14 +406,12 @@ def main():
             fails += 1
             print("  ! error", tt, ex, file=sys.stderr)       # not marked as seen: retried next run
     seen_p.write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")
-    budget = MT_BUDGET
-    if clips:
-        n = fill_english(clips, budget); budget -= n
+    if clips:   # save the clips first, so a slow translation step can never lose them
         total = write_feed(clips)
-        print(f"Added {len(clips)} clips from {added} videos ({n} lines machine-translated). Feed now has {total} clips.")
+        print(f"Added {len(clips)} clips from {added} videos. Feed now has {total} clips.", flush=True)
     else:
-        print("No new clips this run.")
-    print(f"Backfilled English for {backfill_english(budget)} older lines.")
+        print("No new clips this run.", flush=True)
+    print(f"Machine-translated English for {backfill_english(MT_BUDGET)} lines.")
 
 if __name__ == "__main__":
     main()
