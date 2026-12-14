@@ -235,7 +235,8 @@ def subtitle_pages(state):
         state["apcontinue"] = cont
     return [t for t in dict.fromkeys(titles) if t.endswith(".ja.srt")]
 
-JA_CAT = re.compile(r"japan|日本", re.I)
+JA_CAT = re.compile(r"japanese[- ]language|in japanese|日本語", re.I)
+KANA = re.compile(r"[\u3041-\u3096\u30a1-\u30fa]")
 
 def video_info(file_title):
     r = api(action="query", titles=file_title, prop="videoinfo|categories", viprop="url|mediatype|mime|extmetadata|derivatives",
@@ -263,7 +264,9 @@ def video_info(file_title):
             "desc": txt("ImageDescription")[:200]}
 
 def looks_japanese(file_title, info):
-    if JA.search(file_title) or JA.search(info.get("desc", "")): return True
+    # Japanese subtitles alone don't prove it: many are translations of English or Chinese videos.
+    # Kana in the title or description (Chinese and English never use it), or a Japanese-language category.
+    if KANA.search(file_title) or KANA.search(info.get("desc", "")): return True
     return any(JA_CAT.search(c) for c in info.get("cats", []))
 
 def write_feed(clips):
