@@ -10,7 +10,7 @@ an endless vertical feed. Each clip keeps the video's author and license.
 Run:  python scripts/build_feed.py            (MAX_NEW=40 videos per run)
 Test: python scripts/build_feed.py --local some.ja.srt "title"
 """
-import json, os, random, re, sys, time, urllib.parse, urllib.request
+import json, os, random, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,7 +21,9 @@ CLIP_MIN, CLIP_MAX = 18, 55          # seconds per clip
 CLIPS_PER_VIDEO = 6
 API = "https://commons.wikimedia.org/w/api.php"
 RAW = "https://commons.wikimedia.org/w/index.php"
-UA = "NihongoDojoFeed/1.0 (educational subtitle feed builder; python-urllib)"
+# Wikimedia asks bots to identify themselves with a way to contact the operator.
+# Set FEED_CONTACT (a URL or email) as a repository variable to follow that policy.
+UA = "NihongoDojoFeed/1.1 (educational subtitle feed builder" + (f"; {os.environ['FEED_CONTACT']}" if os.environ.get("FEED_CONTACT") else "") + ") python-urllib"
 
 POS = {"名詞": "noun", "動詞": "verb", "形容詞": "i-adjective", "形状詞": "na-adjective", "副詞": "adverb",
        "助詞": "particle", "助動詞": "auxiliary (ending)", "代名詞": "pronoun", "連体詞": "pre-noun",
@@ -182,18 +184,24 @@ def build_video(vid, title, channel, cues, en=None, extra=None):
                     "lines": lines, "d": dic, **(extra or {})})
     return out
 
-def get(url, params=None, as_json=True, tries=3):
+def get(url, params=None, as_json=True, tries=5):
     if params: url += "?" + urllib.parse.urlencode(params)
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "identity"})
             with urllib.request.urlopen(req, timeout=40) as r:
                 body = r.read().decode("utf-8", "replace")
-            time.sleep(0.3)                       # be polite to the Wikimedia API
+            time.sleep(1.0)                       # one request a second: polite to the Wikimedia API
             return json.loads(body) if as_json else body
-        except Exception as ex:
+        except urllib.error.HTTPError as ex:
+            if ex.code == 404: raise
+            wait = min(90, int(ex.headers.get("Retry-After") or 0) or 10 * (i + 1))
+            print(f"  HTTP {ex.code}, waiting {wait}s", file=sys.stderr)
             if i == tries - 1: raise
-            time.sleep(3 * (i + 1))
+            time.sleep(wait)
+        except Exception:
+            if i == tries - 1: raise
+            time.sleep(5 * (i + 1))
 
 def api(**params):
     return get(API, {"format": "json", "formatversion": "2", **params})
@@ -201,20 +209,26 @@ def api(**params):
 def subtitle_pages(state):
     """All TimedText pages for Japanese subtitles (titles end in .ja.srt)."""
     titles = []
-    try:   # fast path: full-text search with a title regex
-        off = 0
-        while off is not None and off < 5000:
-            r = api(action="query", list="search", srnamespace=102, srsearch=r'intitle:/\.ja\.srt$/', srlimit=500, sroffset=off, srwhat="title")
-            titles += [x["title"] for x in r.get("query", {}).get("search", [])]
-            off = r.get("continue", {}).get("sroffset")
-    except Exception as ex:
-        print("  search failed:", ex, file=sys.stderr)
+    for q in ('intitle:"ja.srt"', r'intitle:/\.ja\.srt/'):   # fast path: search subtitle page titles
+        try:
+            off = 0
+            while off is not None and off < 5000:
+                r = api(action="query", list="search", srnamespace=102, srsearch=q, srlimit=500, sroffset=off)
+                titles += [x["title"] for x in r.get("query", {}).get("search", [])]
+                off = r.get("continue", {}).get("sroffset")
+        except Exception as ex:
+            print("  search failed:", q, ex, file=sys.stderr)
+        print(f"  search {q}: {len(titles)} titles so far")
+        if any(t.endswith(".ja.srt") for t in titles): break
     if not titles:  # slow path: walk the namespace a slice per run, remembering where we stopped
         cont = state.get("apcontinue"); n = 0
         while n < 300:
             p = dict(action="query", list="allpages", apnamespace=102, aplimit=500)
             if cont: p["apcontinue"] = cont
-            r = api(**p); n += 1
+            try: r = api(**p)
+            except Exception as ex:
+                print("  scan paused:", ex, file=sys.stderr); break
+            n += 1
             titles += [x["title"] for x in r.get("query", {}).get("allpages", []) if x["title"].endswith(".ja.srt")]
             cont = r.get("continue", {}).get("apcontinue")
             if not cont: break

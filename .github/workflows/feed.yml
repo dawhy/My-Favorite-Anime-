@@ -38,6 +38,7 @@ jobs:
       - name: Build feed
         env:
           MAX_NEW: ${{ github.event.inputs.max_new || '40' }}
+          FEED_CONTACT: ${{ vars.FEED_CONTACT }}
         run: python scripts/build_feed.py
       - name: Commit new clips
         run: |
