@@ -1,5 +1,5 @@
 // Offline cache for Nihongo dojo. Bump VERSION when files change.
-const VERSION = "nihongo-v3";
+const VERSION = "nihongo-v4";
 const CORE = ["./","./index.html","./app.js","./kana.js","./watch.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png",
   "./data/kanji.json","./data/vocab.json","./data/sentences.json","./data/grammar.json","./data/memory.json","./data/strokes.json"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
 """Build the Watch feed for Nihongo dojo.
 
-Finds Japanese videos with Japanese subtitles on YouTube (yt-dlp), cuts each
-into short clips, splits every subtitle line into words (fugashi + UniDic) and
-attaches English definitions (JMdict via jamdict). Writes JSON chunks to
-japanese/data/feed/, which the app streams as an endless vertical feed.
+Finds openly licensed Japanese videos with Japanese subtitles on Wikimedia
+Commons (public API), cuts each into short clips, splits every subtitle line
+into words (fugashi + UniDic) and attaches English definitions (JMdict via
+jamdict). Writes JSON chunks to japanese/data/feed/, which the app streams as
+an endless vertical feed. Each clip keeps the video's author and license.
 
-Run:  python scripts/build_feed.py            (MAX_NEW=25 videos per run)
-Test: python scripts/build_feed.py --local some.ja.json3 VIDEOID "title"
+Run:  python scripts/build_feed.py            (MAX_NEW=40 videos per run)
+Test: python scripts/build_feed.py --local some.ja.srt "title"
 """
-import json, os, random, re, subprocess, sys, time, tempfile
+import json, os, random, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FEED = HERE.parent / "japanese" / "data" / "feed"
-SOURCES = HERE / "feed_sources.txt"
-MAX_NEW = int(os.environ.get("MAX_NEW", "25"))
+MAX_NEW = int(os.environ.get("MAX_NEW", "40"))
 MAX_CLIPS_TOTAL = int(os.environ.get("MAX_CLIPS_TOTAL", "4000"))
 CLIP_MIN, CLIP_MAX = 18, 55          # seconds per clip
 CLIPS_PER_VIDEO = 6
-COOKIES = os.environ.get("YT_COOKIES_FILE")
+API = "https://commons.wikimedia.org/w/api.php"
+RAW = "https://commons.wikimedia.org/w/index.php"
+UA = "NihongoDojoFeed/1.0 (educational subtitle feed builder; python-urllib)"
 
 POS = {"名詞": "noun", "動詞": "verb", "形容詞": "i-adjective", "形状詞": "na-adjective", "副詞": "adverb",
        "助詞": "particle", "助動詞": "auxiliary (ending)", "代名詞": "pronoun", "連体詞": "pre-noun",
@@ -137,23 +139,18 @@ def clean(text):
 
 JA = re.compile(r"[぀-ヿ㐀-鿿]")
 
-def parse_json3(path):
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+def parse_srt(text):
     cues = []
-    for ev in data.get("events", []):
-        if "segs" not in ev or "tStartMs" not in ev: continue
-        txt = clean("".join(s.get("utf8", "") for s in ev["segs"]).replace("\n", " "))
-        if not txt: continue
-        a = ev["tStartMs"] / 1000; b = a + ev.get("dDurationMs", 2000) / 1000
-        cues.append([a, b, txt])
+    for block in re.split(r"\r?\n\s*\r?\n", text.strip()):
+        m = re.search(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)", block)
+        if not m: continue
+        g = [int(x) for x in m.groups()]
+        a = g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 1000; b = g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 1000
+        body = block[m.end():].strip()
+        txt = clean(re.sub(r"<[^>]+>", "", body).replace("\n", " "))
+        if txt: cues.append([a, b, txt])
     cues.sort(key=lambda c: c[0])
-    # auto captions overlap like a rolling window: trim each cue at the next one's start, drop repeats
-    out = []
-    for i, c in enumerate(cues):
-        if i + 1 < len(cues): c[1] = min(c[1], max(c[0] + 0.3, cues[i + 1][0]))
-        if out and out[-1][2] == c[2]: out[-1][1] = c[1]; continue
-        out.append(c)
-    return out
+    return cues
 
 def make_clips(cues):
     clips, cur = [], []
@@ -171,9 +168,8 @@ def make_clips(cues):
         clips = [clips[min(len(clips) - 1, int(1 + i * step))] for i in range(CLIPS_PER_VIDEO)]
     return clips
 
-def build_video(vid, title, channel, ja_path, en_path=None, auto=False):
-    cues = parse_json3(ja_path)
-    en = parse_json3(en_path) if en_path and Path(en_path).exists() else []
+def build_video(vid, title, channel, cues, en=None, extra=None):
+    en = en or []
     out = []
     for clip in make_clips(cues):
         dic, lines = {}, []
@@ -182,54 +178,79 @@ def build_video(vid, title, channel, ja_path, en_path=None, auto=False):
             eng = " ".join(x[2] for x in en if x[0] <= mid < x[1] or (a <= x[0] < b))
             lines.append({"a": round(a, 2), "b": round(b, 2), "t": t, "k": tokenize(t, dic), **({"en": clean(eng)[:200]} if eng else {})})
         s, e = max(0, int(clip[0][0]) - 0.5), int(clip[-1][1] + 1.5)
-        out.append({"id": f"{vid}_{int(s)}", "v": vid, "title": title[:120], "ch": channel[:60], "s": s, "e": e,
-                    "auto": auto, "lines": lines, "d": dic})
+        out.append({"id": f"{vid}_{int(s)}", "title": title[:120], "ch": channel[:80], "s": s, "e": e,
+                    "lines": lines, "d": dic, **(extra or {})})
     return out
 
-def ytdlp(args, timeout=180):
-    cmd = ["yt-dlp", "--no-warnings", "--ignore-errors", "--sleep-requests", "1"]
-    if COOKIES and Path(COOKIES).exists(): cmd += ["--cookies", COOKIES]
-    r = subprocess.run(cmd + args, capture_output=True, text=True, timeout=timeout)
-    if r.returncode and r.stderr: print("  yt-dlp:", r.stderr.strip().splitlines()[-1][:200], file=sys.stderr)
-    return r.stdout
-
-def discover(seen):
-    found = []
-    lines = [l.strip() for l in SOURCES.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
-    random.shuffle(lines)
-    for src in lines:
-        target = src if src.startswith("http") else f"ytsearch30:{src}"
+def get(url, params=None, as_json=True, tries=3):
+    if params: url += "?" + urllib.parse.urlencode(params)
+    for i in range(tries):
         try:
-            data = json.loads(ytdlp(["--flat-playlist", "-J", "--playlist-end", "40", target]) or "{}")
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                body = r.read().decode("utf-8", "replace")
+            time.sleep(0.3)                       # be polite to the Wikimedia API
+            return json.loads(body) if as_json else body
         except Exception as ex:
-            print("  search failed:", src, ex, file=sys.stderr); continue
-        n = 0
-        for e in data.get("entries") or []:
-            vid = e.get("id")
-            if not vid or vid in seen or any(vid == f[0] for f in found): continue
-            d = e.get("duration") or 0
-            if d and (d < 45 or d > 3600): continue
-            found.append((vid, e.get("title") or "", e.get("channel") or e.get("uploader") or "")); n += 1
-        print(f"  {src}: {n} new candidates")
-        if len(found) >= MAX_NEW * 3: break
-    random.shuffle(found)
-    return found
+            if i == tries - 1: raise
+            time.sleep(3 * (i + 1))
 
-def fetch(vid, tmp):
-    ytdlp(["--skip-download", "--write-info-json", "--write-subs", "--write-auto-subs", "--sub-langs", "ja,en",
-           "--sub-format", "json3", "-o", f"{tmp}/%(id)s.%(ext)s", f"https://www.youtube.com/watch?v={vid}"])
-    info_p = Path(tmp) / f"{vid}.info.json"
-    if not info_p.exists(): return None
-    info = json.loads(info_p.read_text(encoding="utf-8"))
-    manual = "ja" in (info.get("subtitles") or {})
-    lang = (info.get("language") or "")
-    if not manual and not lang.startswith("ja"): return None     # avoid machine translations of non-Japanese videos
-    ja = Path(tmp) / f"{vid}.ja.json3"
-    if not ja.exists(): return None
-    if info.get("age_limit") or info.get("playable_in_embed") is False: return None
-    en = Path(tmp) / f"{vid}.en.json3"
-    return dict(title=info.get("title") or "", channel=info.get("channel") or info.get("uploader") or "",
-                ja=str(ja), en=str(en) if en.exists() else None, auto=not manual)
+def api(**params):
+    return get(API, {"format": "json", "formatversion": "2", **params})
+
+def subtitle_pages(state):
+    """All TimedText pages for Japanese subtitles (titles end in .ja.srt)."""
+    titles = []
+    try:   # fast path: full-text search with a title regex
+        off = 0
+        while off is not None and off < 5000:
+            r = api(action="query", list="search", srnamespace=102, srsearch=r'intitle:/\.ja\.srt$/', srlimit=500, sroffset=off, srwhat="title")
+            titles += [x["title"] for x in r.get("query", {}).get("search", [])]
+            off = r.get("continue", {}).get("sroffset")
+    except Exception as ex:
+        print("  search failed:", ex, file=sys.stderr)
+    if not titles:  # slow path: walk the namespace a slice per run, remembering where we stopped
+        cont = state.get("apcontinue"); n = 0
+        while n < 300:
+            p = dict(action="query", list="allpages", apnamespace=102, aplimit=500)
+            if cont: p["apcontinue"] = cont
+            r = api(**p); n += 1
+            titles += [x["title"] for x in r.get("query", {}).get("allpages", []) if x["title"].endswith(".ja.srt")]
+            cont = r.get("continue", {}).get("apcontinue")
+            if not cont: break
+        state["apcontinue"] = cont
+    return [t for t in dict.fromkeys(titles) if t.endswith(".ja.srt")]
+
+JA_CAT = re.compile(r"japan|日本", re.I)
+
+def video_info(file_title):
+    r = api(action="query", titles=file_title, prop="videoinfo|categories", viprop="url|mediatype|mime|extmetadata|derivatives",
+            clshow="!hidden", cllimit=50)
+    pages = r.get("query", {}).get("pages", [])
+    if not pages or "videoinfo" not in pages[0]: return None
+    pg = pages[0]; vi = pg["videoinfo"][0]
+    if vi.get("mediatype") != "VIDEO": return None
+    meta = vi.get("extmetadata", {})
+    txt = lambda k: re.sub(r"<[^>]+>", "", (meta.get(k) or {}).get("value", "")).strip()
+    cats = [c["title"] for c in pg.get("categories", [])]
+    srcs = []
+    ders = vi.get("derivatives") or []
+    def pick(kind, sizes):
+        for h in sizes:
+            for d in ders:
+                if kind in (d.get("type") or "") and int(d.get("height") or 0) == h: return d
+        return None
+    for kind in ("mp4", "webm"):
+        d = pick(kind, (480, 360, 720, 240))
+        if d: srcs.append({"src": d["src"], "type": "video/mp4" if kind == "mp4" else "video/webm"})
+    if not srcs: srcs.append({"src": vi["url"], "type": vi.get("mime") or "video/webm"})
+    return {"srcs": srcs, "page": vi.get("descriptionurl") or "", "cats": cats,
+            "artist": txt("Artist")[:80], "license": txt("LicenseShortName")[:40],
+            "desc": txt("ImageDescription")[:200]}
+
+def looks_japanese(file_title, info):
+    if JA.search(file_title) or JA.search(info.get("desc", "")): return True
+    return any(JA_CAT.search(c) for c in info.get("cats", []))
 
 def write_feed(clips):
     FEED.mkdir(parents=True, exist_ok=True)
@@ -251,28 +272,43 @@ def write_feed(clips):
 
 def main():
     if len(sys.argv) >= 3 and sys.argv[1] == "--local":
-        clips = build_video(sys.argv[3] if len(sys.argv) > 3 else "local", sys.argv[4] if len(sys.argv) > 4 else "Local test", "", sys.argv[2])
-        print(json.dumps(clips[:1], ensure_ascii=False, indent=1)[:3000]); print(len(clips), "clips"); return
+        cues = parse_srt(Path(sys.argv[2]).read_text(encoding="utf-8"))
+        clips = build_video("local", sys.argv[3] if len(sys.argv) > 3 else "Local test", "", cues)
+        print(json.dumps(clips[:1], ensure_ascii=False, indent=1)[:2500]); print(len(clips), "clips"); return
     FEED.mkdir(parents=True, exist_ok=True)
     seen_p = FEED / "videos.json"
     seen = json.loads(seen_p.read_text()) if seen_p.exists() else {}
-    cands = discover(seen)
-    print(f"{len(cands)} candidate videos")
-    clips, added = [], 0
-    with tempfile.TemporaryDirectory() as tmp:
-        for vid, title, ch in cands:
-            if added >= MAX_NEW: break
-            try:
-                got = fetch(vid, tmp)
-                if not got:
-                    seen[vid] = "skip"; continue
-                cs = build_video(vid, got["title"] or title, got["channel"] or ch, got["ja"], got["en"], got["auto"])
-                seen[vid] = len(cs)
-                if cs:
-                    clips += cs; added += 1
-                    print(f"  + {vid} {len(cs)} clips {'(auto subs)' if got['auto'] else ''} {title[:50]}")
-            except Exception as ex:
-                print("  ! failed", vid, ex, file=sys.stderr); seen[vid] = "error"
+    state = seen.setdefault("_state", {})
+    pages = [t for t in subtitle_pages(state) if t not in seen]
+    random.shuffle(pages)
+    print(f"{len(pages)} new Japanese subtitle pages on Wikimedia Commons")
+    clips, added, fails = [], 0, 0
+    for tt in pages:
+        if added >= MAX_NEW: break
+        if fails >= 8:
+            print("Too many errors in a row; stopping. Remaining pages are retried next run."); break
+        file_title = "File:" + tt.split(":", 1)[1][:-len(".ja.srt")]
+        try:
+            info = video_info(file_title)
+            if not info or not looks_japanese(file_title, info):
+                seen[tt] = "skip"; fails = 0; continue
+            srt = get(RAW, {"title": tt, "action": "raw"}, as_json=False)
+            cues = parse_srt(srt)
+            en_t = tt[:-len(".ja.srt")] + ".en.srt"
+            try: en = parse_srt(get(RAW, {"title": en_t, "action": "raw"}, as_json=False))
+            except Exception: en = []
+            name = re.sub(r"\.(webm|ogv|mp4|mpg|mpeg)$", "", file_title[5:], flags=re.I).replace("_", " ")
+            credit = " · ".join(x for x in (info["artist"], info["license"], "Wikimedia Commons") if x)
+            vid = re.sub(r"[^A-Za-z0-9]+", "", name)[:24] or str(abs(hash(name)) % 10**8)
+            cs = build_video(vid + str(abs(hash(file_title)) % 10**6), name, credit, cues, en,
+                             {"srcs": info["srcs"], "page": info["page"]})
+            seen[tt] = len(cs); fails = 0
+            if cs:
+                clips += cs; added += 1
+                print(f"  + {len(cs)} clips  {name[:60]}")
+        except Exception as ex:
+            fails += 1
+            print("  ! error", tt, ex, file=sys.stderr)       # not marked as seen: retried next run
     seen_p.write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")
     if not clips:
         print("No new clips this run."); return

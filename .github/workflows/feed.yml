@@ -7,11 +7,10 @@ on:
     inputs:
       max_new:
         description: "How many new videos to add"
-        default: "25"
+        default: "40"
   push:
     paths:
       - "scripts/build_feed.py"
-      - "scripts/feed_sources.txt"
       - ".github/workflows/feed.yml"
 
 permissions:
@@ -26,8 +25,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    env:
-      YT_COOKIES: ${{ secrets.YT_COOKIES }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,12 +35,9 @@ jobs:
       - name: Install tools
         run: |
           pip install -U -r scripts/requirements-feed.txt
-      - name: Optional YouTube cookies
-        if: env.YT_COOKIES != ''
-        run: printf '%s' "$YT_COOKIES" > "$RUNNER_TEMP/cookies.txt" && echo "YT_COOKIES_FILE=$RUNNER_TEMP/cookies.txt" >> "$GITHUB_ENV"
       - name: Build feed
         env:
-          MAX_NEW: ${{ github.event.inputs.max_new || '25' }}
+          MAX_NEW: ${{ github.event.inputs.max_new || '40' }}
         run: python scripts/build_feed.py
       - name: Commit new clips
         run: |

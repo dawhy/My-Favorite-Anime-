@@ -50,12 +50,13 @@ function tokHTML(line, li) {
 function addSlide(clip) {
   const el = document.createElement("section");
   el.className = "slide"; el.dataset.i = slides.length;
-  el.innerHTML = `<div class="vid"><img loading="lazy" alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${encodeURIComponent(clip.v)}/hqdefault.jpg"><div class="ph"></div></div>
+  const link = clip.v ? `https://www.youtube.com/watch?v=${encodeURIComponent(clip.v)}&t=${Math.floor(clip.s)}s` : (/^https:\/\//.test(clip.page || "") ? clip.page : "");
+  el.innerHTML = `<div class="vid">${clip.v ? `<img loading="lazy" alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${encodeURIComponent(clip.v)}/hqdefault.jpg">` : `<div class="vtitle">${esc(clip.title)}</div>`}<div class="ph"></div></div>
   <div class="subs"><div class="prv"></div><div class="cur"></div><div class="en"></div></div>
-  <div class="vbar"><div class="vt"><b>${esc(clip.title)}</b><span>${esc(clip.ch)}${clip.auto ? " · auto-captions" : ""}</span></div>
+  <div class="vbar"><div class="vt"><b>${esc(clip.title)}</b><span>${esc(clip.ch)}</span></div>
   <div class="vc"><button data-a="prev" aria-label="Previous line">⏮</button><button data-a="replay" aria-label="Replay line">⟲</button><button data-a="next" aria-label="Next line">⏭</button>
   <button data-a="slow" class="${pref.slow ? "on" : ""}" aria-label="Slow down">0.75×</button><button data-a="furi" class="${pref.furi ? "on" : ""}" aria-label="Furigana">あ</button><button data-a="en" class="${pref.en ? "on" : ""}" aria-label="English">EN</button>
-  <a href="https://www.youtube.com/watch?v=${encodeURIComponent(clip.v)}&t=${Math.floor(clip.s)}s" target="_blank" rel="noopener" aria-label="Open on YouTube">↗</a></div></div>`;
+  ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" aria-label="Open the original video">↗</a>` : ""}</div></div>`;
   el._clip = clip; el._line = -1;
   showLine(el, 0, true);
   $("#feed").append(el); slides.push(el); io.observe(el);
@@ -96,6 +97,18 @@ async function activate(i) {
   const c = el._clip; seen.add(c.id); savePref();
   if (i > slides.length - 5) more();
   if (!started) return;
+  if (!c.v) {
+    el.classList.add("live");
+    const box = el.querySelector(".ph"); box.innerHTML = "";
+    player = htmlPlayer(c, box, el, i);
+    ticker = setInterval(() => {
+      if (!player) return;
+      const t = player.getCurrentTime();
+      if (t > c.e || t < c.s - 2) { player.seekTo(c.s); return; }
+      showLine(el, lineAt(c, t));
+    }, 150);
+    return;
+  }
   try { await loadYT(); } catch (e) { unavailable(); return; }
   if (active !== i) return;
   el.classList.add("live");
@@ -116,6 +129,24 @@ async function activate(i) {
     if (t > c.e) { player.seekTo(c.s, true); return; }
     showLine(el, lineAt(c, t));
   }, 200);
+}
+function htmlPlayer(c, box, el, i) {
+  const v = document.createElement("video");
+  v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.muted = !pref.sound; v.controls = false;
+  (c.srcs || []).forEach(s => { if (!/^(https:\/\/|data\/)/.test(s.src)) return; const so = document.createElement("source"); so.src = s.src; so.type = s.type || ""; v.append(so); });
+  const fail = () => { el.classList.add("bad"); box.innerHTML = `<p class="err">This video can't play here. Swipe on.</p>`; setTimeout(() => { if (active === i) go(i + 1); }, 1200); };
+  const last = v.querySelector("source:last-of-type"); if (last) last.addEventListener("error", fail); else { setTimeout(fail); }
+  const start = () => v.play().catch(() => { v.muted = true; soundBtn(el, true); v.play().catch(() => {}); });
+  v.addEventListener("loadedmetadata", () => { v.currentTime = c.s; v.playbackRate = pref.slow ? .75 : 1; start(); }, {once: true});
+  v.addEventListener("ended", () => { v.currentTime = c.s; v.play().catch(() => {}); });
+  v.addEventListener("click", () => v.paused ? v.play() : v.pause());
+  box.append(v);
+  if (v.muted) soundBtn(el, true);
+  return {
+    getCurrentTime: () => v.currentTime, seekTo: t => { v.currentTime = t; }, playVideo: () => v.play().catch(() => {}), pauseVideo: () => v.pause(),
+    getPlayerState: () => v.paused ? 2 : 1, setPlaybackRate: r => { v.playbackRate = r; }, unMute: () => { v.muted = false; }, setVolume: () => {},
+    destroy: () => { v.pause(); v.removeAttribute("src"); v.innerHTML = ""; v.load(); v.remove(); }
+  };
 }
 function soundBtn(el, on) {
   let b = el.querySelector(".snd");
@@ -200,7 +231,7 @@ async function show() {
     booted = true;
     await loadIndex();
     if (!index.chunks || !index.chunks.length) {
-      $("#feed").innerHTML = `<div class="wempty"><h3>The first videos are on their way</h3><p>A builder in the app's GitHub repository collects Japanese clips with subtitles every day. Check back after its next run.</p></div>`;
+      $("#feed").innerHTML = `<div class="wempty"><h3>The first videos are on their way</h3><p>A builder in the app's GitHub repository collects openly licensed Japanese clips with subtitles every day. Check back after its next run.</p></div>`;
       $("#wstart").hidden = true; return;
     }
     await more();
