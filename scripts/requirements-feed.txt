@@ -1,0 +1,5 @@
+yt-dlp
+fugashi
+unidic-lite
+jamdict
+jamdict-data

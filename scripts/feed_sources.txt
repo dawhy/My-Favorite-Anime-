@@ -1,0 +1,19 @@
+# Where the Watch feed looks for videos. One YouTube search per line, or a
+# full YouTube channel/playlist URL. Only videos with Japanese subtitles
+# (or Japanese auto-captions on Japanese-language videos) are kept.
+Comprehensible Japanese 日本語
+cijapanese
+日本語の森 日本語で
+やさしい日本語 ニュース
+Japanese listening practice 日本語字幕
+日本語 字幕 vlog
+日本語字幕 日常会話
+日本語 ポッドキャスト 字幕
+Japanese vlog with Japanese subtitles
+日本 旅行 vlog 日本語字幕
+料理 レシピ 日本語字幕
+日本語 ショート 字幕
+Japanese conversation practice native speakers
+日本語 聞き取り 練習 初級
+日本語 聞き取り 練習 中級
+日本語 リスニング 上級
