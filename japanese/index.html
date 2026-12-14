@@ -207,6 +207,9 @@ body.watching main{max-width:none;padding:0}
 .w.gp{color:#ff9584}
 .subs rt{font-size:.42em;color:#c4c1cc}
 .subs .en{color:#c9d3ff;font-size:16px}
+.subs .ro{color:#ffd9a8;font-size:15px;letter-spacing:.2px}
+.subs .en .mt{font-size:11px;border:1px solid #6e7bb3;border-radius:6px;padding:0 4px;color:#9aa6d8;vertical-align:1px}
+.subs .en .lit{color:#a9b3dd;font-style:italic;font-size:14px}
 .vbar{padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #23232b}
 .vt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vt span{font-size:13px;color:#8d8b95}
 .vc{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -389,7 +392,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <p class="small muted">In the standalone app, audio uses your phone's built-in Japanese voice, and the Write tab gives the dictionary breakdown (full sentence translation needs Claude).</p>
 <div class="row"><button class="sm pri" id="pwa-install" hidden>Install app</button><span class="small muted" id="pwa-state"></span></div></div>
 </div>
-<p class="small muted" style="margin-top:28px">Stroke-order data from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0. Word data checked against JMdict and KANJIDIC2 (EDRDG, CC BY-SA).</p>
+<p class="small muted" style="margin-top:28px">Stroke-order data from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0. Word data checked against JMdict and KANJIDIC2 (EDRDG, CC BY-SA). Watch subtitles marked “auto” are machine-translated with <a href="https://huggingface.co/staka/fugumt-ja-en" target="_blank" rel="noopener">FuguMT</a> (CC BY-SA 4.0).</p>
 </section>
 
 <!-- WATCH -->

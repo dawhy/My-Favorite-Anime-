@@ -9,6 +9,7 @@ on:
         description: "How many new videos to add"
         default: "40"
   push:
+    branches: [master]
     paths:
       - "scripts/build_feed.py"
       - ".github/workflows/feed.yml"
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,8 +33,14 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: scripts/requirements-feed.txt
+      - name: Cache translation model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-fugumt-ja-en-v1
       - name: Install tools
         run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -U -r scripts/requirements-feed.txt
       - name: Build feed
         env:

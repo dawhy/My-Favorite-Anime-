@@ -2,3 +2,6 @@ fugashi
 unidic-lite
 jamdict
 jamdict-data
+transformers
+sentencepiece
+sacremoses

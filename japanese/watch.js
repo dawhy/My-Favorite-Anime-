@@ -4,10 +4,11 @@ const N = window.NIHONGO, K = window.KANA, esc = N.esc;
 const $ = s => document.querySelector(s);
 const root = $("#v-watch");
 const LSK = "nihongo.watch";
-let pref = {furi: true, en: false, slow: false, sound: false};
+let pref = {furi: true, ro: true, en: true, slow: false, sound: false};
 let seen = new Set();
-try { const o = JSON.parse(localStorage.getItem(LSK) || "{}"); Object.assign(pref, o.pref || {}); seen = new Set(o.seen || []); } catch (e) {}
-const savePref = () => { try { localStorage.setItem(LSK, JSON.stringify({pref, seen: [...seen].slice(-5000)})); } catch (e) {} };
+try { const o = JSON.parse(localStorage.getItem(LSK) || "{}"); Object.assign(pref, o.pref || {}); seen = new Set(o.seen || []);
+  if (!o.v2) { pref.ro = true; pref.en = true; } } catch (e) {}   // v2: all three subtitle lines on by default
+const savePref = () => { try { localStorage.setItem(LSK, JSON.stringify({v2: 1, pref, seen: [...seen].slice(-5000)})); } catch (e) {} };
 
 let index = null, chunkQueue = [], pool = [], queue = [], slides = [], active = -1, player = null, ticker = null, loading = false, ytReady = null, started = false;
 const HAS_KANJI = /[㐀-鿿]/;
@@ -52,10 +53,10 @@ function addSlide(clip) {
   el.className = "slide"; el.dataset.i = slides.length;
   const link = clip.v ? `https://www.youtube.com/watch?v=${encodeURIComponent(clip.v)}&t=${Math.floor(clip.s)}s` : (/^https:\/\//.test(clip.page || "") ? clip.page : "");
   el.innerHTML = `<div class="vid">${clip.v ? `<img loading="lazy" alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${encodeURIComponent(clip.v)}/hqdefault.jpg">` : `<div class="vtitle">${esc(clip.title)}</div>`}<div class="ph"></div></div>
-  <div class="subs"><div class="prv"></div><div class="cur"></div><div class="en"></div></div>
+  <div class="subs"><div class="prv"></div><div class="cur"></div><div class="ro"></div><div class="en"></div></div>
   <div class="vbar"><div class="vt"><b>${esc(clip.title)}</b><span>${esc(clip.ch)}</span></div>
   <div class="vc"><button data-a="prev" aria-label="Previous line">⏮</button><button data-a="replay" aria-label="Replay line">⟲</button><button data-a="next" aria-label="Next line">⏭</button>
-  <button data-a="slow" class="${pref.slow ? "on" : ""}" aria-label="Slow down">0.75×</button><button data-a="furi" class="${pref.furi ? "on" : ""}" aria-label="Furigana">あ</button><button data-a="en" class="${pref.en ? "on" : ""}" aria-label="English">EN</button>
+  <button data-a="slow" class="${pref.slow ? "on" : ""}" aria-label="Slow down">0.75×</button><button data-a="furi" class="${pref.furi ? "on" : ""}" aria-label="Furigana">あ</button><button data-a="ro" class="${pref.ro ? "on" : ""}" aria-label="Romaji">Ro</button><button data-a="en" class="${pref.en ? "on" : ""}" aria-label="English">EN</button>
   ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" aria-label="Open the original video">↗</a>` : ""}</div></div>`;
   el._clip = clip; el._line = -1;
   showLine(el, 0, true);
@@ -69,7 +70,37 @@ function showLine(el, li, force) {
   const L = c.lines[li], P = c.lines[li - 1];
   el.querySelector(".prv").innerHTML = P ? esc(P.t) : "";
   el.querySelector(".cur").innerHTML = tokHTML(L, li);
-  const en = el.querySelector(".en"); en.textContent = L.en || ""; en.hidden = !pref.en || !L.en;
+  const ro = el.querySelector(".ro"); ro.textContent = lineRomaji(L); ro.hidden = !pref.ro;
+  const en = el.querySelector(".en"), lit = L.en ? "" : literal(c, L);
+  en.innerHTML = L.en ? esc(L.en) + (L.mt ? ` <span class="mt" title="Machine translation">auto</span>` : "") : lit ? `<span class="lit">≈ ${esc(lit)}</span>` : "";
+  en.hidden = !pref.en || !en.innerHTML;
+}
+/* romaji for a whole line, built from each word's reading; endings stick to their word */
+const PUNCT = {"。": ".", "、": ",", "？": "?", "！": "!", "?": "?", "!": "!", "…": "…", "「": "\"", "」": "\""};
+const GLUE = /助動詞|接尾辞/, GLUE_P = new Set(["て", "で", "ば", "たり", "だり", "ちゃ", "じゃ"]);
+function lineRomaji(L) {
+  const words = [];
+  for (const [s, key, r] of L.k) {
+    if (!key) { const p = PUNCT[s.trim()]; if (p && words.length) words[words.length - 1].tail += p; continue; }
+    const pos = key.split("|")[2] || "", kana = r || (/^[\u3040-\u30ff]+$/.test(s) ? s : "");
+    const lemma = key.split("|")[0], glue = words.length && ((GLUE.test(pos) && lemma !== "だ" && lemma !== "です") || (pos === "助詞" && GLUE_P.has(s)));
+    if (glue && kana) { words[words.length - 1].kana += kana; continue; }
+    words.push({kana, raw: kana ? "" : s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)), part: pos === "助詞" ? s : "", tail: ""});
+  }
+  return words.map(w => {
+    const r = w.raw || (w.part === "は" ? "wa" : w.part === "へ" ? "e" : w.part === "を" ? "o" : K.kanaToRomaji(w.kana));
+    return r + w.tail;
+  }).join(" ").replace(/\s+/g, " ").trim();
+}
+/* word-by-word meaning, shown until a line has a real English translation */
+function literal(c, L) {
+  const out = [];
+  for (const [s, key] of L.k) {
+    if (!key) continue; const d = c.d[key]; if (!d) continue;
+    if (/助詞|助動詞|接尾辞/.test(key.split("|")[2] || "")) continue;
+    const g = (d[2] || "").split(/[;,(]/)[0].trim(); if (g && out[out.length - 1] !== g) out.push(g);
+  }
+  return out.slice(0, 12).join(" · ");
 }
 function lineAt(c, t) { let li = 0; c.lines.forEach((L, i) => { if (t >= L.a - 0.15) li = i; }); return li; }
 
@@ -195,7 +226,7 @@ function openWord(el, li, ti) {
   };
   $("#ws-line").onclick = e => {
     const kana = L.k.map(([s, k2, r]) => r || s).join(" ");
-    const n = N.addCards(["vl:" + c.id + ":" + li], [{jp: L.t, kana, en: L.en || "(from a video; no translation)", lvl: 3}]);
+    const n = N.addCards(["vl:" + c.id + ":" + li], [{jp: L.t, kana, en: L.en || (literal(c, L) ? "≈ " + literal(c, L) : "(from a video; no translation)"), lvl: 3}]);
     e.target.textContent = n ? "Saved" : "Already saved";
   };
   N.say(reading || surf);
@@ -213,7 +244,7 @@ root.addEventListener("click", e => {
   else if (a === "prev") seekLine(el._line - 1);
   else if (a === "next") seekLine(el._line + 1);
   else if (a === "slow") { pref.slow = !pref.slow; savePref(); document.querySelectorAll('[data-a="slow"]').forEach(x => x.classList.toggle("on", pref.slow)); if (player) player.setPlaybackRate(pref.slow ? .75 : 1); }
-  else if (a === "furi" || a === "en") { pref[a] = !pref[a]; savePref(); document.querySelectorAll(`[data-a="${a}"]`).forEach(x => x.classList.toggle("on", pref[a])); slides.forEach(s => showLine(s, s._line, true)); }
+  else if (a === "furi" || a === "en" || a === "ro") { pref[a] = !pref[a]; savePref(); document.querySelectorAll(`[data-a="${a}"]`).forEach(x => x.classList.toggle("on", pref[a])); slides.forEach(s => showLine(s, s._line, true)); }
 });
 $("#w-start").onclick = () => { started = true; pref.sound = true; savePref(); $("#wstart").hidden = true; const i = active < 0 ? 0 : active; active = -1; activate(i); };
 document.addEventListener("keydown", e => {

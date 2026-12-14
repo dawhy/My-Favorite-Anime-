@@ -4,7 +4,8 @@
 Finds openly licensed Japanese videos with Japanese subtitles on Wikimedia
 Commons (public API), cuts each into short clips, splits every subtitle line
 into words (fugashi + UniDic) and attaches English definitions (JMdict via
-jamdict). Writes JSON chunks to japanese/data/feed/, which the app streams as
+jamdict) and an English line for every subtitle (the video's own English
+subtitles, else FuguMT machine translation). Writes JSON chunks to japanese/data/feed/, which the app streams as
 an endless vertical feed. Each clip keeps the video's author and license.
 
 Run:  python scripts/build_feed.py            (MAX_NEW=40 videos per run)
@@ -17,6 +18,9 @@ HERE = Path(__file__).resolve().parent
 FEED = HERE.parent / "japanese" / "data" / "feed"
 MAX_NEW = int(os.environ.get("MAX_NEW", "40"))
 MAX_CLIPS_TOTAL = int(os.environ.get("MAX_CLIPS_TOTAL", "4000"))
+# English for lines that have no English subtitle: an open Japanese->English model (FuguMT, CC BY-SA 4.0).
+MT_MODEL = os.environ.get("MT_MODEL", "staka/fugumt-ja-en")
+MT_BUDGET = int(os.environ.get("MT_BUDGET", "4000"))      # most lines to translate per run
 CLIP_MIN, CLIP_MAX = 18, 55          # seconds per clip
 CLIPS_PER_VIDEO = 6
 API = "https://commons.wikimedia.org/w/api.php"
@@ -269,6 +273,69 @@ def looks_japanese(file_title, info):
     if KANA.search(file_title) or KANA.search(info.get("desc", "")): return True
     return any(JA_CAT.search(c) for c in info.get("cats", []))
 
+_mt = None
+def translator():
+    """Load the translation model once; on any failure the feed is built without machine English."""
+    global _mt
+    if _mt is None:
+        try:
+            import torch  # noqa: F401
+            from transformers import MarianMTModel, MarianTokenizer
+            tok = MarianTokenizer.from_pretrained(MT_MODEL)
+            mod = MarianMTModel.from_pretrained(MT_MODEL).eval()
+            _mt = (tok, mod)
+            print(f"Translation model {MT_MODEL} loaded")
+        except Exception as ex:
+            print("  ! machine translation unavailable:", ex, file=sys.stderr)
+            _mt = False
+    return _mt
+
+def translate(texts):
+    m = translator()
+    if not m or not texts: return [None] * len(texts)
+    import torch
+    tok, mod = m
+    out = []
+    for i in range(0, len(texts), 16):
+        batch = texts[i:i + 16]
+        try:
+            enc = tok(batch, return_tensors="pt", padding=True, truncation=True, max_length=200)
+            with torch.no_grad():
+                gen = mod.generate(**enc, num_beams=3, max_new_tokens=150)
+            out += [x.strip() for x in tok.batch_decode(gen, skip_special_tokens=True)]
+        except Exception as ex:
+            print("  ! translation batch failed:", ex, file=sys.stderr)
+            out += [None] * len(batch)
+        if i and i % 400 == 0: print(f"  translated {i} lines")
+    return out
+
+def fill_english(clips, budget):
+    """Give every line without English a machine translation (marked mt). Returns how many were filled."""
+    todo = [l for c in clips for l in c["lines"] if not l.get("en")][:max(0, budget)]
+    if not todo: return 0
+    n = 0
+    for l, e in zip(todo, translate([l["t"] for l in todo])):
+        if e:
+            l["en"] = clean(e)[:200]; l["mt"] = 1; n += 1
+    return n
+
+def backfill_english(budget):
+    """Translate lines in clips already in the feed (clips made before translation existed)."""
+    idx_p = FEED / "index.json"
+    if not idx_p.exists() or budget <= 0: return 0
+    total = 0
+    for ch in json.loads(idx_p.read_text())["chunks"]:
+        f = FEED / ch["f"]
+        if not f.exists() or total >= budget: continue
+        part = json.loads(f.read_text(encoding="utf-8"))
+        n = fill_english(part, budget - total)
+        if n:
+            f.write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            total += n
+            print(f"  + English for {n} lines in {ch['f']}")
+        if _mt is False: break
+    return total
+
 def write_feed(clips):
     FEED.mkdir(parents=True, exist_ok=True)
     idx_p = FEED / "index.json"
@@ -288,6 +355,8 @@ def write_feed(clips):
     return idx["count"]
 
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "--english-only":
+        print(f"Translated {backfill_english(MT_BUDGET)} lines."); return
     if len(sys.argv) >= 3 and sys.argv[1] == "--local":
         cues = parse_srt(Path(sys.argv[2]).read_text(encoding="utf-8"))
         clips = build_video("local", sys.argv[3] if len(sys.argv) > 3 else "Local test", "", cues)
@@ -327,10 +396,14 @@ def main():
             fails += 1
             print("  ! error", tt, ex, file=sys.stderr)       # not marked as seen: retried next run
     seen_p.write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")
-    if not clips:
-        print("No new clips this run."); return
-    total = write_feed(clips)
-    print(f"Added {len(clips)} clips from {added} videos. Feed now has {total} clips.")
+    budget = MT_BUDGET
+    if clips:
+        n = fill_english(clips, budget); budget -= n
+        total = write_feed(clips)
+        print(f"Added {len(clips)} clips from {added} videos ({n} lines machine-translated). Feed now has {total} clips.")
+    else:
+        print("No new clips this run.")
+    print(f"Backfilled English for {backfill_english(budget)} older lines.")
 
 if __name__ == "__main__":
     main()
