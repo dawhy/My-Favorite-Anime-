@@ -295,6 +295,7 @@ function newLeft(){ return Math.max(0, S.set.newPerDay - (S.set.newLog[today()]|
 function refreshCounts(){
   const due = dueList().length + Math.min(newList().length, newLeft());
   const nd = $("#navdue"); nd.hidden = !due; nd.textContent = due;
+  const nd2 = $("#navdue2"); if (nd2){ nd2.hidden = !due; nd2.textContent = due; }
   $("#st-due").textContent = due;
   $("#st-learn").textContent = Object.keys(S.cards).length;
   $("#st-mature").textContent = Object.values(S.cards).filter(c=>c.st==="rev" && c.ivl>=21).length;
@@ -841,17 +842,34 @@ if (standalone) $("#pwa-state").textContent = "You're using the installed app.";
 try { if ("serviceWorker" in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register("sw.js").then(()=>{ if (!standalone) $("#pwa-state").textContent = "Works offline once loaded."; }).catch(()=>{}); } catch(e){}
 
 /* ---------- routing ---------- */
-const VIEWS = {game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
+const VIEWS = {toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
 function route(){
   const h = (location.hash||"#home").slice(1); const v = VIEWS[h] ? h : "home";
   if (v!=="watch") window.WATCH?.hide();
   if (v!=="game") window.GAME?.hide();
+  if (v!=="toons") window.TOONS?.hide();
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on", x.id==="v-"+v));
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+v));
-  const a = document.querySelector(`#nav a[href="#${v}"]`); if (a) a.scrollIntoView({block:"nearest", inline:"nearest"});
+  const a = document.querySelector(`#nav a[href="#${v}"]`);
+  if (a){ $("#navic").textContent = a.querySelector("span").textContent; $("#navcur").textContent = a.childNodes[1].textContent.trim(); }
+  menuOpen(false);
   VIEWS[v]();
 }
 addEventListener("hashchange", ()=>{ route(); scrollTo({top:0}); });
+/* dropdown menu */
+function menuOpen(on){
+  const btn = $("#navbtn"), nav = $("#nav"); if (!btn) return;
+  nav.hidden = !on; btn.setAttribute("aria-expanded", on);
+  if (on){ const cur = nav.querySelector("a.on") || nav.querySelector("a"); cur.focus({preventScroll:true}); cur.scrollIntoView({block:"nearest"}); }
+}
+$("#navbtn").addEventListener("click", e=>{ e.stopPropagation(); menuOpen($("#nav").hidden); });
+document.addEventListener("click", e=>{ if (!e.target.closest("#menu")) menuOpen(false); });
+$("#nav").addEventListener("click", e=>{ if (e.target.closest("a")) menuOpen(false); });
+document.addEventListener("keydown", e=>{
+  const nav = $("#nav"); if (nav.hidden) return;
+  if (e.key==="Escape"){ menuOpen(false); $("#navbtn").focus(); }
+  if (e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); const L=[...nav.querySelectorAll("a")], i=L.indexOf(document.activeElement); L[(i+(e.key==="ArrowDown"?1:-1)+L.length)%L.length].focus(); }
+});
 const setHH = ()=>document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px");
 setHH(); addEventListener("resize", setHH);
 window.NIHONGO = {esc, say, addCards, D, romaOf};
