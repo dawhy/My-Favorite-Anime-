@@ -11,6 +11,7 @@ try { const o = JSON.parse(localStorage.getItem(LSK) || "{}"); Object.assign(pre
 const savePref = () => { try { localStorage.setItem(LSK, JSON.stringify({v2: 1, pref, seen: [...seen].slice(-5000)})); } catch (e) {} };
 
 let index = null, chunkQueue = [], pool = [], queue = [], slides = [], active = -1, player = null, ticker = null, loading = false, ytReady = null, started = false;
+let fails = 0;   // clips in a row that failed to load
 const HAS_KANJI = /[㐀-鿿]/;
 
 /* ---------- data ---------- */
@@ -164,11 +165,29 @@ async function activate(i) {
 function htmlPlayer(c, box, el, i) {
   const v = document.createElement("video");
   v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.muted = !pref.sound; v.controls = false;
-  (c.srcs || []).forEach(s => { if (!/^(https:\/\/|data\/)/.test(s.src)) return; const so = document.createElement("source"); so.src = s.src; so.type = s.type || ""; v.append(so); });
-  const fail = () => { el.classList.add("bad"); box.innerHTML = `<p class="err">This video can't play here. Swipe on.</p>`; setTimeout(() => { if (active === i) go(i + 1); }, 1200); };
-  const last = v.querySelector("source:last-of-type"); if (last) last.addEventListener("error", fail); else { setTimeout(fail); }
+  // Try each copy in turn. WebM first where the browser plays it (Chrome, Android, Firefox); MP4 first otherwise (iPhone).
+  // A copy that loads with no picture (0×0, sound only) counts as a failure, and the next one is tried.
+  const webmOK = !!v.canPlayType('video/webm; codecs="vp9"');
+  const list = (c.srcs || []).filter(s => /^(https:\/\/|data\/)/.test(s.src) && (!s.type || v.canPlayType(s.type)))
+    .sort((x, y) => webmOK ? /webm/.test(y.type) - /webm/.test(x.type) : /mp4/.test(y.type) - /mp4/.test(x.type));
+  const fail = () => {
+    el.classList.add("bad"); fails++;
+    const link = c.page ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">Open it on Wikimedia</a>` : "";
+    if (fails >= 4) { box.innerHTML = `<p class="err">Videos aren't loading on this connection right now. The subtitles below still work; tap words to learn them. ${link}</p>`; return; }
+    box.innerHTML = `<p class="err">This video can't play here. Skipping… ${link}</p>`;
+    setTimeout(() => { if (active === i) go(i + 1); }, 1500);
+  };
+  v.addEventListener("playing", () => { fails = 0; }, {once: true});
+  let k = -1, seeked = false;
+  const next = () => { k++; if (k >= list.length) { fail(); return; } seeked = false; v.src = list[k].src; v.load(); };
   const start = () => v.play().catch(() => { v.muted = true; soundBtn(el, true); v.play().catch(() => {}); });
-  v.addEventListener("loadedmetadata", () => { v.currentTime = c.s; v.playbackRate = pref.slow ? .75 : 1; start(); }, {once: true});
+  v.addEventListener("error", () => { if (v.getAttribute("src")) next(); });
+  v.addEventListener("loadedmetadata", () => {
+    if (!v.videoWidth) { next(); return; }
+    if (!seeked) { seeked = true; v.currentTime = c.s; }
+    v.playbackRate = pref.slow ? .75 : 1; start();
+  });
+  setTimeout(next);
   v.addEventListener("ended", () => { v.currentTime = c.s; v.play().catch(() => {}); });
   v.addEventListener("click", () => v.paused ? v.play() : v.pause());
   box.append(v);

@@ -242,9 +242,27 @@ def subtitle_pages(state):
 JA_CAT = re.compile(r"japanese[- ]language|in japanese|日本語", re.I)
 KANA = re.compile(r"[\u3041-\u3096\u30a1-\u30fa]")
 
+def pick_srcs(vi, ts=None):
+    """Playable sources for a file: finished transcodes only (MP4 first for iPhone, then WebM), then the original."""
+    ok = {k for k, v in (ts or {}).items() if v.get("time_success") and not v.get("time_error")} if ts else None
+    ders = [d for d in (vi.get("derivatives") or [])
+            if ok is None or any((d.get("src") or "").endswith("." + k) for k in ok)]
+    def pick(kind, sizes):
+        for h in sizes:
+            for d in ders:
+                if kind in (d.get("type") or "") and int(d.get("height") or 0) == h: return d
+        return None
+    srcs = []
+    for kind in ("mp4", "webm"):
+        d = pick(kind, (480, 360, 720, 240))
+        if d: srcs.append({"src": d["src"], "type": "video/mp4" if kind == "mp4" else "video/webm"})
+    if vi.get("url") and all(s["src"] != vi["url"] for s in srcs):   # the original always exists: last resort
+        srcs.append({"src": vi["url"], "type": vi.get("mime") or "video/webm"})
+    return srcs
+
 def video_info(file_title):
-    r = api(action="query", titles=file_title, prop="videoinfo|categories", viprop="url|mediatype|mime|extmetadata|derivatives",
-            clshow="!hidden", cllimit=50)
+    r = api(action="query", titles=file_title, prop="videoinfo|categories|transcodestatus",
+            viprop="url|mediatype|mime|extmetadata|derivatives", clshow="!hidden", cllimit=50)
     pages = r.get("query", {}).get("pages", [])
     if not pages or "videoinfo" not in pages[0]: return None
     pg = pages[0]; vi = pg["videoinfo"][0]
@@ -252,20 +270,38 @@ def video_info(file_title):
     meta = vi.get("extmetadata", {})
     txt = lambda k: re.sub(r"<[^>]+>", "", (meta.get(k) or {}).get("value", "")).strip()
     cats = [c["title"] for c in pg.get("categories", [])]
-    srcs = []
-    ders = vi.get("derivatives") or []
-    def pick(kind, sizes):
-        for h in sizes:
-            for d in ders:
-                if kind in (d.get("type") or "") and int(d.get("height") or 0) == h: return d
-        return None
-    for kind in ("mp4", "webm"):
-        d = pick(kind, (480, 360, 720, 240))
-        if d: srcs.append({"src": d["src"], "type": "video/mp4" if kind == "mp4" else "video/webm"})
-    if not srcs: srcs.append({"src": vi["url"], "type": vi.get("mime") or "video/webm"})
-    return {"srcs": srcs, "page": vi.get("descriptionurl") or "", "cats": cats,
+    return {"srcs": pick_srcs(vi, pg.get("transcodestatus")), "page": vi.get("descriptionurl") or "", "cats": cats,
             "artist": txt("Artist")[:80], "license": txt("LicenseShortName")[:40],
             "desc": txt("ImageDescription")[:200]}
+
+def refresh_sources():
+    """Re-check the video links of every clip already in the feed against what Wikimedia has really transcoded."""
+    idx_p = FEED / "index.json"
+    if not idx_p.exists(): return 0
+    chunks = [(FEED / c["f"]) for c in json.loads(idx_p.read_text())["chunks"]]
+    data = {f: json.loads(f.read_text(encoding="utf-8")) for f in chunks if f.exists()}
+    titles = sorted({"File:" + urllib.parse.unquote(c["page"].split("/wiki/File:", 1)[1]).replace("_", " ")
+                     for part in data.values() for c in part if "/wiki/File:" in c.get("page", "")})
+    fresh = {}
+    for i in range(0, len(titles), 25):
+        try:
+            r = api(action="query", titles="|".join(titles[i:i + 25]), prop="videoinfo|transcodestatus",
+                    viprop="url|mime|derivatives")
+        except Exception as ex:
+            print("  source check failed:", ex, file=sys.stderr); continue
+        for pg in r.get("query", {}).get("pages", []):
+            if "videoinfo" in pg: fresh[pg["title"]] = pick_srcs(pg["videoinfo"][0], pg.get("transcodestatus"))
+    changed = 0
+    for f, part in data.items():
+        dirty = False
+        for c in part:
+            if "/wiki/File:" not in c.get("page", ""): continue
+            t = "File:" + urllib.parse.unquote(c["page"].split("/wiki/File:", 1)[1]).replace("_", " ")
+            if t in fresh and fresh[t] and fresh[t] != c.get("srcs"):
+                c["srcs"] = fresh[t]; dirty = True; changed += 1
+        if dirty: f.write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Checked {len(fresh)} videos; updated the links of {changed} clips.", flush=True)
+    return changed
 
 def looks_japanese(file_title, info):
     # Japanese subtitles alone don't prove it: many are translations of English or Chinese videos.
@@ -367,6 +403,8 @@ def write_feed(clips):
 def main():
     if len(sys.argv) >= 2 and sys.argv[1] == "--english-only":
         print(f"Translated {backfill_english(MT_BUDGET)} lines."); return
+    if len(sys.argv) >= 2 and sys.argv[1] == "--sources-only":
+        refresh_sources(); return
     if len(sys.argv) >= 3 and sys.argv[1] == "--local":
         cues = parse_srt(Path(sys.argv[2]).read_text(encoding="utf-8"))
         clips = build_video("local", sys.argv[3] if len(sys.argv) > 3 else "Local test", "", cues)
@@ -411,6 +449,7 @@ def main():
         print(f"Added {len(clips)} clips from {added} videos. Feed now has {total} clips.", flush=True)
     else:
         print("No new clips this run.", flush=True)
+    refresh_sources()
     print(f"Machine-translated English for {backfill_english(MT_BUDGET)} lines.")
 
 if __name__ == "__main__":

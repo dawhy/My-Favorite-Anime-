@@ -131,14 +131,49 @@ async function initCloud(){
 /* ---------- speech ---------- */
 let tts = null;
 (async()=>{ try { tts = window.claude?.use ? await claude.use("tts") : null; } catch(e){} })();
+let sayUtt = null, sayWarned = false;   // keep a reference: some browsers stop speech whose utterance was garbage-collected
+function sayNote(html){
+  let n = document.getElementById("say-note");
+  if (!n){ n = document.createElement("div"); n.id = "say-note"; n.setAttribute("role","status");
+    n.style.cssText = "position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;max-width:520px;margin:auto;background:#1d1d22;color:#fff;border:1px solid #c33;border-radius:12px;padding:12px 40px 12px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 24px #0008";
+    document.body.append(n); }
+  n.innerHTML = html + `<button aria-label="Close" style="position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:20px">×</button>`;
+  n.querySelector("button").onclick = () => n.remove();
+  clearTimeout(n._t); n._t = setTimeout(() => n.remove(), 12000);
+}
+function jaVoices(){ try { return speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang) || /japan|日本/i.test(v.name)); } catch(e){ return []; } }
+function voicesReady(){
+  return new Promise(res => {
+    if (!("speechSynthesis" in window)) return res([]);
+    const v = speechSynthesis.getVoices(); if (v.length) return res(v);
+    const done = () => res(speechSynthesis.getVoices());
+    speechSynthesis.addEventListener("voiceschanged", done, {once:true}); setTimeout(done, 1200);
+  });
+}
+const noVoiceHelp = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+  ? "iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese, download a voice (Kyoko or Otoya). Also check the side switch isn't on silent and the volume is up."
+  : /Android/.test(navigator.userAgent)
+  ? "Android: Settings → search “Text-to-speech” → Speech Services by Google → ⚙ → Install voice data → Japanese. Then reload this page."
+  : "Install a Japanese voice in your system's speech / text-to-speech settings, or open the app in Chrome or Edge, which have one built in.";
+voicesReady();   // start loading the voice list now, so the first tap can speak at once
 async function say(text){
   if (!text) return;
-  if (tts){ try { await tts.speak(text, {language:"ja", rate:0.9}); return; } catch(e){ if (e?.code==="not_granted") tts=null; else return; } }
+  if (tts){ try { await tts.speak(text, {language:"ja", rate:0.9}); return; } catch(e){ if (e?.code==="not_granted") tts = null; } }  // any failure: use the device voice
+  if (!("speechSynthesis" in window)){ sayNote("This browser can't speak text aloud. Try Chrome, Safari or Edge."); return; }
+  // iPhone only lets speech start inside the tap itself, so don't wait when the voice list is already loaded.
+  const all = speechSynthesis.getVoices().length ? speechSynthesis.getVoices() : await voicesReady(), ja = jaVoices();
+  const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 0.9; u.volume = 1;
+  const pick = ja.find(v => v.localService) || ja[0]; if (pick) u.voice = pick;
+  if (!pick && !sayWarned){ sayWarned = true; sayNote("<b>No Japanese voice on this device</b>, so words may play silently. " + noVoiceHelp()); }
+  u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") sayNote("Couldn't play the sound (" + esc(e.error || "error") + "). " + noVoiceHelp()); };
+  sayUtt = u;
   try {
-    const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 0.9;
-    const v = speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang)); if (v) u.voice = v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch(e){}
+    speechSynthesis.resume();                      // Chrome can get stuck "paused"
+    if (speechSynthesis.speaking || speechSynthesis.pending){
+      speechSynthesis.cancel();
+      setTimeout(() => speechSynthesis.speak(u), 80);   // speaking straight after cancel() is dropped by some browsers
+    } else speechSynthesis.speak(u);
+  } catch(e){ sayNote("Couldn't play the sound. " + noVoiceHelp()); }
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-say]"); if (b){ e.stopPropagation(); say(b.dataset.say); } });
 
