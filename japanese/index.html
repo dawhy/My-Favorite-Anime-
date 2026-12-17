@@ -425,6 +425,50 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .sp-item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 .sp-it-jp{font-size:22px;font-weight:700}
 .tc-speak{margin-top:12px}
+
+/* quests */
+.qs-tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qs-head{margin:16px 0 10px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.qs-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;flex-basis:100%;margin:6px 0}
+.qs-bar i{display:block;height:100%;background:linear-gradient(90deg,#1696d8,#2e9e5b);border-radius:99px;transition:width .4s}
+.qs-path{display:flex;flex-direction:column;gap:10px;max-width:640px}
+.qs-node{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:72px}
+.qs-node.open{border-color:#1696d8;box-shadow:0 0 0 3px #1696d822}
+.qs-node.done{background:light-dark(#eef8f2,#15281c);border-color:#2e9e5b66}
+.qs-node.locked{opacity:.55}
+.qs-ic{font-size:28px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--bg);flex:none}
+.qs-txt{display:flex;flex-direction:column;gap:2px}.qs-txt span{font-size:14px;color:var(--mute)}
+.qs-meta{font-size:13px!important;color:#1696d8!important;font-weight:600}
+.qs-node.done .qs-meta{color:#d39b14!important;letter-spacing:1px}
+.qs-play{max-width:680px}
+.qs-can{font-weight:600;margin:6px 0 12px}
+.qs-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.qs-parts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.qs-part{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:auto}
+.qs-part .jp{font-size:clamp(22px,5vw,30px);font-weight:700}
+.qs-r{font-size:12px;color:var(--mute)}
+.qs-g{font-size:12px;color:#1696d8;max-width:12em;display:none}
+.qs-part.show .qs-g{display:block}
+.qs-ro{color:#d08a2e;margin-top:4px}.qs-en{font-size:18px;margin-top:4px}.qs-note{margin-top:8px}
+.qs-big{font-size:clamp(24px,6vw,34px);font-weight:700;margin:8px 0}
+.qs-opts{display:grid;gap:8px;margin-top:12px}
+.qs-opt{text-align:left;justify-content:flex-start;padding:10px 14px}
+.qs-opt.right{background:#2e9e5b;border-color:#2e9e5b;color:#fff}.qs-opt.wrong{background:var(--red);border-color:var(--red);color:#fff}
+.qs-done{text-align:center;padding:24px 0}.qs-stars{font-size:52px;color:#f0b323;letter-spacing:6px}
+
+/* watch: level match + parrot back */
+.vfit{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.vfit button{min-height:32px;padding:0 10px;background:#1b1b22;border:1px solid #2c2c36;color:#f3f1ea;border-radius:99px;font-size:13px}
+.fitb{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+.fitb.good{background:#1d3b2a;color:#8fe0ad}.fitb.easy{background:#1e2f45;color:#9cc8ff}.fitb.hard{background:#43221f;color:#ffb3a6}
+.vc button.on{background:#c8291c;border-color:#c8291c}
+.subs .rp{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;font-family:system-ui,sans-serif}
+.subs .rp .sp-big{font-size:22px}
+.slide.asking .subs>.prv,.slide.asking .subs>.cur,.slide.asking .subs>.ro,.slide.asking .subs>.en{display:none}
+.slide.asking .subs{justify-content:flex-start}
+#w-toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,20px);opacity:0;z-index:70;background:#1d1d22;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100vw - 32px);transition:.25s;pointer-events:none}
+#w-toast.show{opacity:1;transform:translate(-50%,0)}
+.slide.bad .vtitle{display:none}
 </style>
 </head>
 <body>
@@ -444,6 +488,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <a href="#romaji"><span>Aa</span>Romaji</a>
 <a href="#kanji"><span>字</span>Kanji</a>
 <div class="ng">Study</div>
+<a href="#quests"><span>旅</span>Quests</a>
 <a href="#words"><span>語</span>Words</a>
 <a href="#sentences"><span>文</span>Sentences</a>
 <a href="#grammar"><span>法</span>Grammar A↔B</a>
@@ -466,7 +511,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <div class="stat"><b id="st-mature">0</b><span>remembered 3+ weeks</span></div>
 <div class="stat"><b id="st-streak">0</b><span>day streak</span></div>
 </div>
-<div class="row"><button class="pri" id="go-review">Start today's review</button><button id="go-next">Learn something new</button><a class="g-cta" href="#game">🎮 Play Dojo Quest</a><a class="g-cta" href="#toons">🎬 Watch cartoons</a></div>
+<div class="row"><button class="pri" id="go-review">Start today's review</button><button id="go-next">Learn something new</button><a class="g-cta" href="#game">🎮 Play Dojo Quest</a><a class="g-cta" href="#toons">🎬 Watch cartoons</a><a class="g-cta" href="#quests">🗺️ Start a quest</a></div>
 <p class="small muted" id="savestate">Progress is saved in this browser.</p>
 </div>
 <div class="stage" id="stage"><div class="sun"></div><div class="paper" id="paper" title="Tap for a new character"><div><div class="big" id="p-ch">あ</div><small id="p-ro">a</small><small id="p-tip"></small></div></div><div class="cap">Tap the card for another character</div></div>
@@ -491,7 +536,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <!-- WATCH -->
 <section class="view" id="v-watch">
 <div id="feed"></div>
-<div id="wstart"><div class="panel"><h2>Watch &amp; learn</h2><p>Real Japanese videos, one after another. Tap any word in the subtitles to see its reading and meaning, and save it to your reviews.</p><p class="small muted">Swipe up for the next clip. ⏮ ⟲ ⏭ move between lines, 0.75× slows down, あ shows furigana, EN shows an English line when there is one.</p><button class="pri" id="w-start">Start watching</button></div></div>
+<div id="wstart"><div class="panel"><h2>Watch &amp; learn</h2><p>Real Japanese videos, one after another. Tap any word in the subtitles to see its reading and meaning, and save it to your reviews.</p><p class="small muted">Clips are picked so you know about 80% of the words (🎯 sets your level; 😵/😎 tune it). 🎤 checks you saying a line; 🦜 pauses after every line so you can repeat it.</p><p class="small muted">Swipe up for the next clip. ⏮ ⟲ ⏭ move between lines, 0.75× slows down, あ shows furigana, EN shows an English line when there is one.</p><button class="pri" id="w-start">Start watching</button></div></div>
 </section>
 <div id="wsheet" hidden></div>
 
@@ -579,6 +624,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </section>
 
 <!-- GAME -->
+<section class="view" id="v-quests">
+<h2>Quests</h2>
+<p class="lead">Small steps with a clear goal. In each quest you hear a few real sentences, say each one back (the app listens and checks you), then check you understood. Finish one to unlock the next.</p>
+<div id="qs-body"></div>
+</section>
 <section class="view" id="v-toons">
 <h2>Cartoons</h2>
 <p class="lead">Kitsune-sensei and Mochi act out every word in the word list: they say it, explain it and use it in a sentence. Pick a topic or a level, press Play and keep watching.</p>
@@ -605,5 +655,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <script src="watch.js"></script>
 <script src="game.js"></script>
 <script src="toons.js"></script>
+<script src="quests.js"></script>
 </body>
 </html>

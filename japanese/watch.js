@@ -4,11 +4,12 @@ const N = window.NIHONGO, K = window.KANA, esc = N.esc;
 const $ = s => document.querySelector(s);
 const root = $("#v-watch");
 const LSK = "nihongo.watch";
-let pref = {furi: true, ro: true, en: true, slow: false, sound: false};
+let pref = {furi: true, ro: true, en: true, slow: false, sound: false, lvl: 5, target: 0.8, parrot: false};
+let kw = new Set();   // words you told us you know ("Too easy")
 let seen = new Set();
-try { const o = JSON.parse(localStorage.getItem(LSK) || "{}"); Object.assign(pref, o.pref || {}); seen = new Set(o.seen || []);
+try { const o = JSON.parse(localStorage.getItem(LSK) || "{}"); Object.assign(pref, o.pref || {}); seen = new Set(o.seen || []); kw = new Set(o.kw || []);
   if (!o.v2) { pref.ro = true; pref.en = true; } } catch (e) {}   // v2: all three subtitle lines on by default
-const savePref = () => { try { localStorage.setItem(LSK, JSON.stringify({v2: 1, pref, seen: [...seen].slice(-5000)})); } catch (e) {} };
+const savePref = () => { try { localStorage.setItem(LSK, JSON.stringify({v2: 1, pref, seen: [...seen].slice(-5000), kw: [...kw].slice(-8000)})); } catch (e) {} };
 
 let index = null, chunkQueue = [], pool = [], queue = [], slides = [], active = -1, player = null, ticker = null, loading = false, ytReady = null, started = false;
 let fails = 0;   // clips in a row that failed to load
@@ -27,16 +28,58 @@ async function nextChunk() {
   }
   return null;
 }
+/* ---------- level matching: show clips where you know about 80% of the words ---------- */
+const SKIP_POS = /助詞|助動詞|補助記号|記号|空白|接尾辞|接頭辞/;
+let VLV = null;
+function vocabLevels() {
+  if (VLV && VLV.size) return VLV;
+  VLV = new Map();
+  (N.D.vocab || []).forEach(v => { [v.jp, K.toH(v.kana || "")].forEach(w => { if (w && (!VLV.has(w) || VLV.get(w) < v.lvl)) VLV.set(w, v.lvl); }); });
+  return VLV;
+}
+function cardWords() {
+  const out = new Set(), C = N.cards ? N.cards() : {};
+  for (const id in C) {
+    const c = C[id]; if (!(c.reps > 0 || c.st === "rev")) continue;
+    const m = /^(?:v|vr|w):([^|]+)\|(.*)$/.exec(id); if (m) { out.add(m[1]); out.add(K.toH(m[2])); }
+  }
+  return out;
+}
+function clipWords(c) {
+  if (c._w) return c._w;
+  const ws = new Map();
+  c.lines.forEach(L => L.k.forEach(([s, key]) => {
+    if (!key) return; const [lemma, reading, pos] = key.split("|");
+    if (SKIP_POS.test(pos || "") || /^[0-9０-９]+$/.test(s)) return;
+    ws.set(lemma, K.toH(reading || ""));
+  }));
+  return (c._w = ws);
+}
+function isKnown(lemma, reading, ctx) {
+  if (kw.has(lemma) || ctx.cards.has(lemma)) return true;
+  const lv = ctx.lv.get(lemma) ?? ctx.lv.get(reading);
+  if (lv != null) return pref.lvl > 0 && lv >= pref.lvl;        // N5 learner knows N5 words; N3 learner knows N5–N3
+  return pref.lvl > 0 && pref.lvl <= 2;                         // not in the app's lists: assume advanced learners know it
+}
+function fit(c, ctx) {
+  ctx = ctx || {lv: vocabLevels(), cards: cardWords()};
+  const ws = clipWords(c); let k = 0;
+  ws.forEach((r, l) => { if (isKnown(l, r, ctx)) k++; });
+  return ws.size ? k / ws.size : 1;
+}
+const added = new Set();
 async function more() {
   if (loading) return; loading = true;
   try {
-    let arr = await nextChunk();
-    if (arr) { pool.push(...arr); arr = arr.filter(c => !seen.has(c.id)).concat(arr.filter(c => seen.has(c.id))); }
-    else if (pool.length) { // everything loaded: reshuffle and keep going, unseen first
-      const un = pool.filter(c => !seen.has(c.id)), old = pool.filter(c => seen.has(c.id));
-      arr = [...un.sort(() => Math.random() - .5), ...old.sort(() => Math.random() - .5)].slice(0, 30);
-    }
-    if (arr && arr.length) arr.forEach(addSlide);
+    // keep a few chunks loaded so there is a choice of clips at your level
+    let avail = () => pool.filter(c => !added.has(c.id) && !seen.has(c.id));
+    while (avail().length < 60) { const arr = await nextChunk(); if (!arr) break; pool.push(...arr); }
+    let cand = avail();
+    if (cand.length < 12) cand = cand.concat(pool.filter(c => !added.has(c.id) && seen.has(c.id)));   // watched everything: allow repeats
+    if (!cand.length && pool.length) { added.clear(); slides.forEach(x => added.add(x._clip.id)); cand = pool.filter(c => !added.has(c.id)); }
+    const ctx = {lv: vocabLevels(), cards: cardWords()};
+    cand.forEach(c => { c._fit = fit(c, ctx); c._rank = Math.abs(c._fit - pref.target) + Math.random() * 0.06; });
+    cand.sort((a, b) => a._rank - b._rank).slice(0, 12).forEach(c => { added.add(c.id); addSlide(c); });
   } finally { loading = false; }
 }
 
@@ -54,12 +97,13 @@ function addSlide(clip) {
   el.className = "slide"; el.dataset.i = slides.length;
   const link = clip.v ? `https://www.youtube.com/watch?v=${encodeURIComponent(clip.v)}&t=${Math.floor(clip.s)}s` : (/^https:\/\//.test(clip.page || "") ? clip.page : "");
   el.innerHTML = `<div class="vid">${clip.v ? `<img loading="lazy" alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/${encodeURIComponent(clip.v)}/hqdefault.jpg">` : `<div class="vtitle">${esc(clip.title)}</div>`}<div class="ph"></div></div>
-  <div class="subs"><div class="prv"></div><div class="cur"></div><div class="ro"></div><div class="en"></div></div>
+  <div class="subs"><div class="prv"></div><div class="cur"></div><div class="ro"></div><div class="en"></div><div class="rp" hidden></div></div>
   <div class="vbar"><div class="vt"><b>${esc(clip.title)}</b><span>${esc(clip.ch)}</span></div>
-  <div class="vc"><button data-a="prev" aria-label="Previous line">⏮</button><button data-a="replay" aria-label="Replay line">⟲</button><button data-a="next" aria-label="Next line">⏭</button>
+  <div class="vfit">${fitBadge(clip)}<span class="sp"></span><button data-a="hard" title="Show me easier clips">😵 Too hard</button><button data-a="easy" title="I know these words: show harder clips">😎 Too easy</button></div>
+  <div class="vc"><button data-a="prev" aria-label="Previous line">⏮</button><button data-a="replay" aria-label="Replay line">⟲</button><button data-a="next" aria-label="Next line">⏭</button><button data-a="say" aria-label="Say this line" title="Say this line">🎤</button><button data-a="parrot" class="${pref.parrot ? "on" : ""}" aria-label="Repeat after each line" title="Parrot Back: pause after each line so you can repeat it">🦜</button><button data-a="lvl" aria-label="My level" title="My level">🎯</button>
   <button data-a="slow" class="${pref.slow ? "on" : ""}" aria-label="Slow down">0.75×</button><button data-a="furi" class="${pref.furi ? "on" : ""}" aria-label="Furigana">あ</button><button data-a="ro" class="${pref.ro ? "on" : ""}" aria-label="Romaji">Ro</button><button data-a="en" class="${pref.en ? "on" : ""}" aria-label="English">EN</button>
   ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" aria-label="Open the original video">↗</a>` : ""}</div></div>`;
-  el._clip = clip; el._line = -1;
+  el._clip = clip; el._line = -1; el._asked = new Set(); el._asking = false;
   showLine(el, 0, true);
   $("#feed").append(el); slides.push(el); io.observe(el);
 }
@@ -136,8 +180,8 @@ async function activate(i) {
     ticker = setInterval(() => {
       if (!player) return;
       const t = player.getCurrentTime();
-      if (t > c.e || t < c.s - 2) { player.seekTo(c.s); return; }
-      showLine(el, lineAt(c, t));
+      if (t > c.e || t < c.s - 2) { if (t > c.e && parrotEnd(el, c)) return; el._asked.clear(); player.seekTo(c.s); return; }
+      tick(el, c, t);
     }, 150);
     return;
   }
@@ -158,9 +202,63 @@ async function activate(i) {
   ticker = setInterval(() => {
     if (!player || !player.getCurrentTime) return;
     const t = player.getCurrentTime();
-    if (t > c.e) { player.seekTo(c.s, true); return; }
-    showLine(el, lineAt(c, t));
+    if (t > c.e) { if (parrotEnd(el, c)) return; el._asked.clear(); player.seekTo(c.s, true); return; }
+    tick(el, c, t);
   }, 200);
+}
+/* ---------- Parrot Back: repeat each line after the speaker ---------- */
+const lineKana = L => L.k.map(([s, key, r]) => key ? (r || s) : "").join("");
+const lineTarget = (c, li) => { const L = c.lines[li]; return {jp: L.t, kana: lineKana(L), ro: lineRomaji(L), en: L.en || "", id: "vl:" + c.id + ":" + li}; };
+function tick(el, c, t) {
+  if (el._asking) return;
+  const li = lineAt(c, t);
+  if (pref.parrot && window.SPEAK?.supported && li === el._line + 1 && el._line >= 0 && !el._asked.has(el._line)) { parrotBack(el, c, el._line); return; }
+  showLine(el, li);
+}
+function parrotEnd(el, c) {
+  if (el._asking) return true;
+  const last = c.lines.length - 1;
+  if (pref.parrot && window.SPEAK?.supported && last >= 0 && el._line === last && !el._asked.has(last)) { parrotBack(el, c, last); return true; }
+  return false;
+}
+function parrotBack(el, c, li) {
+  el._asking = true; el._asked.add(li);
+  try { player && player.pauseVideo(); } catch (e) {}
+  showLine(el, li, true);
+  const box = el.querySelector(".rp"); box.hidden = false; el.classList.add("asking"); el.querySelector(".subs").scrollTop = 0;
+  SPEAK.ask(lineTarget(c, li), box, {title: "🦜 Your turn: say the line you just heard", auto: true, closeOnResult: true, skipLabel: "Skip ▶"}).then(() => {
+    box.innerHTML = ""; box.hidden = true; el._asking = false; el.classList.remove("asking");
+    if (slides[active] === el && player) { if (li < c.lines.length - 1) showLine(el, li + 1, true); player.playVideo(); }
+  });
+}
+function fitBadge(c) {
+  const f = c._fit ?? fit(c), p = Math.round(f * 100);
+  const cls = f >= 0.9 ? "easy" : f >= 0.65 ? "good" : "hard";
+  return `<span class="fitb ${cls}" title="Share of this clip's words you know">🎯 You know ${p}% of the words</span>`;
+}
+function levelSheet() {
+  const sheet = $("#wsheet");
+  const opts = [[0, "Just starting"], [5, "N5 · Beginner"], [4, "N4 · Elementary"], [3, "N3 · Intermediate"], [2, "N2 · Upper-intermediate"], [1, "N1 · Advanced"]];
+  sheet.innerHTML = `<div class="wsh"><h3 style="margin-top:0">🎯 Your level</h3>
+    <p class="small muted">The feed picks clips where you know about ${Math.round(pref.target * 100)}% of the words, so you understand most of it and stretch a little. Words you've reviewed and words from clips you marked “Too easy” count as known.</p>
+    <div class="row">${opts.map(([v, t]) => `<button class="sm ${pref.lvl === v ? "pri" : ""}" data-lv="${v}">${t}</button>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><span class="small muted">${kw.size} words marked known</span><span class="sp"></span>${kw.size ? `<button class="sm" id="lv-reset">Reset known words</button>` : ""}<button class="sm" id="lv-x">Close</button></div></div>`;
+  sheet.hidden = false;
+  const close = () => { sheet.hidden = true; };
+  $("#lv-x").onclick = close; sheet.onclick = e => { if (e.target === sheet) close(); };
+  if ($("#lv-reset")) $("#lv-reset").onclick = () => { kw.clear(); savePref(); refit(); levelSheet(); };
+  sheet.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { pref.lvl = +b.dataset.lv; savePref(); refit(); close(); toast("Level set. New clips will match it."); });
+}
+function refit() {
+  const ctx = {lv: vocabLevels(), cards: cardWords()};
+  slides.forEach(s => { s._clip._fit = fit(s._clip, ctx); const b = s.querySelector(".fitb"); if (b) b.outerHTML = fitBadge(s._clip); });
+  // drop clips not yet watched, so the next ones are picked for the new level
+  slides.slice(active + 2).forEach(s => { io.unobserve(s); added.delete(s._clip.id); s.remove(); });
+  slides = slides.slice(0, Math.max(active + 2, 0)); more();
+}
+function toast(msg) {
+  let t = $("#w-toast"); if (!t) { t = document.createElement("div"); t.id = "w-toast"; document.body.append(t); }
+  t.textContent = msg; t.className = "show"; clearTimeout(t._t); t._t = setTimeout(() => t.className = "", 2600);
 }
 function htmlPlayer(c, box, el, i) {
   const v = document.createElement("video");
@@ -259,6 +357,24 @@ root.addEventListener("click", e => {
   const b = e.target.closest("[data-a]"); if (!b || !el) return;
   const c = el._clip, a = b.dataset.a;
   const seekLine = li => { li = Math.max(0, Math.min(c.lines.length - 1, li)); showLine(el, li, true); if (player && el.classList.contains("live")) { player.seekTo(c.lines[li].a, true); player.playVideo(); } };
+  if (a === "say") {
+    try { player && player.pauseVideo(); } catch (x) {}
+    if (window.SPEAK) SPEAK.open(lineTarget(c, Math.max(0, el._line)));
+    return;
+  }
+  if (a === "parrot") {
+    pref.parrot = !pref.parrot; savePref(); document.querySelectorAll('[data-a="parrot"]').forEach(x => x.classList.toggle("on", pref.parrot));
+    toast(pref.parrot ? (window.SPEAK?.supported ? "🦜 Parrot Back on: the video pauses after each line so you can say it." : "This browser can't listen. Use Chrome, Edge, or Safari on iPhone.") : "Parrot Back off.");
+    return;
+  }
+  if (a === "lvl") { levelSheet(); return; }
+  if (a === "hard" || a === "easy") {
+    if (a === "easy") clipWords(c).forEach((r, l) => kw.add(l));
+    pref.target = Math.max(0.6, Math.min(0.95, pref.target + (a === "hard" ? 0.05 : -0.05)));
+    savePref(); refit();
+    toast(a === "hard" ? "Got it: easier clips coming up." : "Nice! Marked these words as known; harder clips coming up.");
+    return;
+  }
   if (a === "replay") seekLine(el._line);
   else if (a === "prev") seekLine(el._line - 1);
   else if (a === "next") seekLine(el._line + 1);
@@ -283,6 +399,7 @@ async function show() {
   if (!booted) {
     booted = true;
     await loadIndex();
+    for (let i = 0; i < 40 && !(N.D.vocab || []).length; i++) await new Promise(r => setTimeout(r, 150));   // word levels are needed to pick clips
     if (!index.chunks || !index.chunks.length) {
       $("#feed").innerHTML = `<div class="wempty"><h3>The first videos are on their way</h3><p>A builder in the app's GitHub repository collects openly licensed Japanese clips with subtitles every day. Check back after its next run.</p></div>`;
       $("#wstart").hidden = true; return;

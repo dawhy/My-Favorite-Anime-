@@ -164,7 +164,7 @@
         <div class="small muted">${esc(opts.title || "Say it out loud")}</div>
         <div class="sp-big jp">${esc(target.jp)}</div>
         ${target.kana && target.kana !== target.jp ? `<div class="jp muted">${esc(target.kana)}</div>` : ""}
-        <div class="small" style="color:#d08a2e">${esc(K.sentenceRomaji(target.kana || target.jp))}</div>
+        <div class="small" style="color:#d08a2e">${esc(target.ro || K.sentenceRomaji(target.kana || target.jp))}</div>
         ${target.en ? `<div class="small muted">${esc(target.en)}</div>` : ""}
         <div class="row sp-btns"><button class="sp-mic pri">🎤 Tap and speak</button><button class="sm sp-hear">▶ Hear it</button><span class="sp"></span>${opts.skip !== false ? `<button class="sm sp-skip">${esc(opts.skipLabel || "Skip")}</button>` : ""}</div>
         <div class="sp-live small muted" aria-live="polite"></div>

@@ -843,12 +843,13 @@ if (standalone) $("#pwa-state").textContent = "You're using the installed app.";
 try { if ("serviceWorker" in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register("sw.js").then(()=>{ if (!standalone) $("#pwa-state").textContent = "Works offline once loaded."; }).catch(()=>{}); } catch(e){}
 
 /* ---------- routing ---------- */
-const VIEWS = {toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
+const VIEWS = {quests:()=>window.QUESTS?.show(), toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
 function route(){
   const h = (location.hash||"#home").slice(1); const v = VIEWS[h] ? h : "home";
   if (v!=="watch") window.WATCH?.hide();
   if (v!=="game") window.GAME?.hide();
   if (v!=="toons") window.TOONS?.hide();
+  if (v!=="quests") window.QUESTS?.hide();
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on", x.id==="v-"+v));
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+v));
   const a = document.querySelector(`#nav a[href="#${v}"]`);
@@ -873,7 +874,7 @@ document.addEventListener("keydown", e=>{
 });
 const setHH = ()=>document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px");
 setHH(); addEventListener("resize", setHH);
-window.NIHONGO = {esc, say, addCards, D, romaOf};
+window.NIHONGO = {esc, say, addCards, D, romaOf, cards: ()=>S.cards};
 addEventListener("load", ()=>{ if (location.hash==="#watch") route(); });
 route(); refreshCounts();
 
