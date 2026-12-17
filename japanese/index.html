@@ -396,6 +396,35 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .tc-ctl button.on{background:var(--red);border-color:var(--red);color:#fff}
 @media(max-width:560px){.tc-stage{aspect-ratio:4/3}.tc-bubble{font-size:15px;padding:6px 10px}.tc-name{display:none}}
 @media (prefers-reduced-motion:reduce){.tc-stage *{animation:none!important}}
+
+/* speaking practice */
+.spk{padding:0 10px}
+.sp-ov{position:fixed;inset:0;z-index:60;background:#0008;display:grid;place-items:end center;padding:12px}
+.sp-ov[hidden]{display:none}
+@media(min-width:640px){.sp-ov{place-items:center}}
+.sp-sheet{position:relative;width:min(560px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:var(--card);color:var(--ink);border-radius:18px;padding:18px 18px 20px;border:1px solid var(--line)}
+.sp-x{position:absolute;right:8px;top:6px;background:none;border:0;font-size:26px;min-height:40px;color:var(--mute)}
+.sp-card{display:flex;flex-direction:column;gap:4px}
+.sp-big{font-size:clamp(28px,7vw,44px);font-weight:800;line-height:1.25;margin-top:2px}
+.sp-btns{margin-top:10px}
+.sp-mic{min-height:52px;padding:0 22px;font-size:17px;border-radius:99px}
+.sp-mic.rec{background:#d61f3a;border-color:#d61f3a;animation:spPulse 1s infinite}
+@keyframes spPulse{50%{box-shadow:0 0 0 10px #d61f3a33}}
+.sp-live{min-height:20px;margin-top:6px}
+.sp-res{margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.sp-res.ok{border-color:#2e9e5b;background:light-dark(#e8f7ee,#16301f)}
+.sp-res.close{border-color:#d08a2e;background:light-dark(#fdf3e3,#33270f)}
+.sp-res.bad{border-color:var(--red);background:var(--redbg)}
+.sp-grade{font-size:19px}.sp-pct{margin-left:auto;font-weight:800;font-size:19px}
+.sp-target{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:.04em}
+.sp-ok{color:#2e9e5b}
+.sp-bad{color:var(--red);text-decoration:underline wavy;text-underline-offset:4px;font-weight:700}
+.sp-heard,.sp-where{margin-top:6px}
+.sp-hints{margin:8px 0 0;padding-left:20px;font-size:14px}
+.sp-saved{margin-top:6px;font-weight:600}
+.sp-item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.sp-it-jp{font-size:22px;font-weight:700}
+.tc-speak{margin-top:12px}
 </style>
 </head>
 <body>
@@ -542,6 +571,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <label class="small"><input type="checkbox" id="rv-rev" style="min-height:auto"> Also English → Japanese</label></div>
 <p class="lead">Look, recall the answer in your head (or out loud), then flip and grade yourself honestly. "Again" brings it back in a few minutes; "Good" pushes it out to the moment you're about to forget it.</p>
 <div id="rv-body"></div>
+<div class="panel" style="margin-top:24px">
+<h3 style="margin-top:0">🎤 Say it again <span class="muted small" id="sp-count"></span></h3>
+<p class="small muted">Words and sentences you said wrong when speaking, with the part that was off. Practise them until they come off the list. They're also added to your review cards.</p>
+<div id="sp-list"></div>
+</div>
 </section>
 
 <!-- GAME -->
@@ -567,6 +601,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="dlg"><div id="dlg-body"></div><div class="row" style="margin-top:14px"><span class="sp"></span><button id="dlg-x">Close</button></div></dialog>
 <script src="kana.js"></script>
 <script src="app.js"></script>
+<script src="speak.js"></script>
 <script src="watch.js"></script>
 <script src="game.js"></script>
 <script src="toons.js"></script>

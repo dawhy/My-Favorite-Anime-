@@ -4,7 +4,7 @@
 (() => {
   const N = window.NIHONGO, $ = s => document.querySelector(s), esc = N.esc;
   const PK = "nihongo.toons";
-  const pref = Object.assign({cat: "", lvl: "", slow: false, ro: true, en: true}, JSON.parse(localStorage.getItem(PK) || "{}"));
+  const pref = Object.assign({cat: "", lvl: "", slow: false, ro: true, en: true, mic: false}, JSON.parse(localStorage.getItem(PK) || "{}"));
   const savePref = () => localStorage.setItem(PK, JSON.stringify(pref));
   let built = false, playing = false, run = 0, word = null, history = [], hi = -1, speakTimer = null;
 
@@ -106,6 +106,7 @@
     const L = [
       {who: "fox", lang: "ja", jp: `今日の言葉は「${v.jp}」です。`, kana: `きょう の ことば は 「${v.kana}」 です。`, en: `Today's word is "${v.jp}".`, prop: "in"},
       {who: "cat", lang: "ja", jp: `${v.kana}！`, kana: v.kana, en: "(repeating)", prop: "bounce"},
+      ...(pref.mic && window.SPEAK?.supported ? [{who: "fox", lang: "ja", jp: "一緒に言ってみて！", kana: "いっしょ に いって みて！", en: "Your turn: say it!", you: 1}] : []),
       {who: "fox", lang: "ja", jp: `${v.jp}は英語で何ですか？`, kana: `${v.kana} は えいご で なん です か？`, en: `What is ${v.jp} in English?`},
       {who: "cat", lang: "en", jp: `${en}!`, en: `It means "${v.en}".`, prop: "spin"},
     ];
@@ -141,6 +142,19 @@
       showLine(line);
       await speak(line.jp.replace(/[「」]/g, ""), line.lang, line.who);
       if (my !== run) return;
+      if (line.you) {   // the learner's turn: listen, check, react
+        const box = $("#tc-speak");
+        const r = await window.SPEAK.ask({jp: v.jp, kana: v.kana, en: v.en, id: "v:" + v.jp + "|" + v.kana}, box,
+          {title: "Your turn: say it", auto: true, closeOnResult: true, skipLabel: "Skip"});
+        box.innerHTML = "";
+        if (my !== run) return;
+        if (r && r.score >= 0.92) { showLine({who: "cat", lang: "ja", jp: "すごい！", kana: "すごい！", en: "Amazing!", prop: "spin"}); await speak("すごい！", "ja", "cat"); }
+        else if (r) {
+          const again = {who: "fox", lang: "ja", jp: `おしい！「${v.kana}」です。`, kana: `おしい！「${v.kana}」 です。`, en: `So close! It's "${v.kana}".`};
+          showLine(again); await speak(again.jp.replace(/[「」]/g, ""), "ja", "fox");
+        }
+        if (my !== run) return;
+      }
       await wait(pref.slow ? 650 : 380);
     }
     ["fox", "cat"].forEach(w => $("#tb-" + w).hidden = true);
@@ -191,6 +205,7 @@
         <div class="tc-bubble fox" id="tb-fox" hidden></div>
         <div class="tc-bubble cat" id="tb-cat" hidden></div>
       </div>
+      <div class="tc-speak" id="tc-speak"></div>
       <div class="tc-cap" id="tc-cap"><p class="muted">Press <b>Play</b>: Kitsune-sensei and Mochi will act out a word, say it, and use it in a sentence. Episodes keep going, one word after another.</p></div>
       <div class="row tc-ctl">
         <button id="tc-prev" class="sm" aria-label="Previous word">⏮</button>
@@ -199,6 +214,7 @@
         <button id="tc-slow" class="sm">${pref.slow ? "0.75×" : "1×"}</button>
         <button id="tc-ro" class="sm ${pref.ro ? "on" : ""}">Ro</button>
         <button id="tc-en" class="sm ${pref.en ? "on" : ""}">EN</button>
+        <button id="tc-mic" class="sm ${pref.mic ? "on" : ""}" title="The characters ask you to say each word, and check it">🎤 Speak along</button>
         <span class="sp"></span>
         <button id="tc-add" class="sm">+ Add to reviews</button>
       </div>
@@ -214,6 +230,8 @@
     $("#tc-prev").onclick = () => skip(-1);
     $("#tc-slow").onclick = e => { pref.slow = !pref.slow; savePref(); e.target.textContent = pref.slow ? "0.75×" : "1×"; };
     $("#tc-ro").onclick = e => { pref.ro = !pref.ro; savePref(); e.target.classList.toggle("on", pref.ro); };
+    $("#tc-mic").onclick = e => { pref.mic = !pref.mic; savePref(); e.target.classList.toggle("on", pref.mic);
+      if (pref.mic && !window.SPEAK?.supported) $("#tc-speak").innerHTML = `<p class="small" style="color:var(--red)">This browser can't listen. Use Chrome or Edge (computer or Android), or Safari on iPhone.</p>`; };
     $("#tc-en").onclick = e => { pref.en = !pref.en; savePref(); e.target.classList.toggle("on", pref.en); };
     $("#tc-add").onclick = e => { if (!cur) return; const n = N.addCards(["v:" + cur.jp + "|" + cur.kana]); e.target.textContent = n ? "✓ Added" : "Already in reviews"; e.target.disabled = true; };
     const refilter = () => { history = history.slice(0, hi + 1); const was = playing; stop(); word = nextWord(); cur = word; if (word) { setScene(word); showLine(script(word)[0]); } if (was) play(); };

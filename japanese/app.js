@@ -436,7 +436,7 @@ function kanaView(name){
     v.querySelectorAll(".kc.sel").forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
     const it = item(b.dataset.id); say(it.pic && !/^\(/.test(it.pic[0]) ? it.c+"、"+it.pic[0] : it.c);
     const other = name==="hiragana" ? K.toK(it.c) : K.toH(it.c);
-    $("#kn-d").innerHTML = `<div class="dbig jp">${esc(it.c)}</div><div class="row" style="justify-content:center"><b style="font-size:26px">${esc(it.r)}</b><button class="sm say" data-say="${esc(it.c)}">▶ Hear</button></div>
+    $("#kn-d").innerHTML = `<div class="dbig jp">${esc(it.c)}</div><div class="row" style="justify-content:center"><b style="font-size:26px">${esc(it.r)}</b><button class="sm say" data-say="${esc(it.c)}">▶ Hear</button>${window.SPEAK?SPEAK.btn(it.c,it.c,it.r,""):""}</div>
       ${kanaPic(it)}${it.tip?`<p><b>Memory hook:</b> ${esc(it.tip)}</p>`:""}<dl class="kv"><dt>${name==="hiragana"?"Katakana":"Hiragana"}</dt><dd class="jp" style="font-size:24px">${esc(other)}</dd><dt>In review</dt><dd>${S.cards[b.dataset.id]?"Yes":"Not yet"}</dd></dl>
       <button class="sm" id="kn-one">${S.cards[b.dataset.id]?"In your deck":"Add to reviews"}</button><h3 style="margin-top:18px">Stroke order</h3>${strokeBox(it.c)}`;
     mountStrokes($("#kn-d")); const sbx = $("#kn-d .sb"); if (sbx && sbx._paths) animate(sbx);
@@ -536,7 +536,7 @@ function kanjiDetail(ch){
   <dt>Kun'yomi</dt><dd class="jp">${esc((k.kun||[]).join("、")||"—")} <span class="muted small">${esc((k.kun||[]).map(x=>K.kanaToRomaji(x.replace(/[.\-]/g,""))).join(", "))}</span></dd></dl>
   <h3>Stroke order</h3>${strokeBox(k.k)}
   ${k.tip?`<p><b>Memory story:</b> ${esc(k.tip)}</p>`:""}
-  <h3>Examples</h3>${(k.ex||[]).map(e=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="jp" style="font-size:22px">${esc(e.w)}</span><span class="muted small">${esc(e.r)} · ${esc(romaOf(e.r))}</span><span class="sp"></span><span>${esc(e.m)}</span><button class="sm say" data-say="${esc(e.r)}">▶</button></div>`).join("")}
+  <h3>Examples</h3>${(k.ex||[]).map(e=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="jp" style="font-size:22px">${esc(e.w)}</span><span class="muted small">${esc(e.r)} · ${esc(romaOf(e.r))}</span><span class="sp"></span><span>${esc(e.m)}</span><button class="sm say" data-say="${esc(e.r)}">▶</button>${window.SPEAK?SPEAK.btn(e.w,e.r,e.m,""):""}</div>`).join("")}
   <div class="row" style="margin-top:12px"><button class="sm ${S.cards[id]?"":"pri"}" id="kj-one">${S.cards[id]?"In your deck":"Add to reviews"}</button></div>`;
   $("#kj-one").onclick = e=>{ addCards([id]); e.target.textContent="In your deck"; kanjiView(); };
   mountStrokes($("#kj-detail")); const sbx = $("#kj-detail .sb"); if (sbx && sbx._paths && kjAnim!==ch){ kjAnim = ch; animate(sbx); }
@@ -564,7 +564,7 @@ function wordsView(){
   $("#w-cat").innerHTML = `<option value="">All categories</option>` + cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
   const list = wordsList();
   $("#w-count").textContent = `${list.length} words · ${list.filter(v=>S.cards[vid(v)]).length} in your reviews`;
-  $("#w-body").innerHTML = list.slice(0,wShow).map(v=>`<tr><td class="jp">${v.pic?`<span class="wem" aria-hidden="true">${esc(v.pic)}</span>`:""}${esc(v.jp)}</td><td><span class="jp">${esc(v.kana)}</span><br><span class="small muted">${esc(romaOf(v.kana))}</span></td><td>${esc(v.en)}</td><td class="small muted">${esc(v.pos||"")} · ${LV[v.lvl]||""}</td><td style="white-space:nowrap"><button class="sm say" data-say="${esc(v.kana)}" aria-label="Play">▶</button> <button class="sm" data-add="${esc(vid(v))}">${S.cards[vid(v)]?"✓":"+"}</button></td></tr>`).join("") || `<tr><td class="muted">No words match.</td></tr>`;
+  $("#w-body").innerHTML = list.slice(0,wShow).map(v=>`<tr><td class="jp">${v.pic?`<span class="wem" aria-hidden="true">${esc(v.pic)}</span>`:""}${esc(v.jp)}</td><td><span class="jp">${esc(v.kana)}</span><br><span class="small muted">${esc(romaOf(v.kana))}</span></td><td>${esc(v.en)}</td><td class="small muted">${esc(v.pos||"")} · ${LV[v.lvl]||""}</td><td style="white-space:nowrap"><button class="sm say" data-say="${esc(v.kana)}" aria-label="Play">▶</button> ${window.SPEAK?SPEAK.btn(v.jp,v.kana,v.en,vid(v)):""} <button class="sm" data-add="${esc(vid(v))}">${S.cards[vid(v)]?"✓":"+"}</button></td></tr>`).join("") || `<tr><td class="muted">No words match.</td></tr>`;
   $("#w-more").hidden = list.length <= wShow;
 }
 const vIds = list => { const ids = list.map(vid); if (S.set.reverse) list.forEach(v=>ids.push("vr:"+v.jp+"|"+v.kana)); return ids; };
@@ -590,7 +590,7 @@ function sentView(){
   $("#s-cat").innerHTML = `<option value="">All situations</option>` + cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
   const hide = $("#s-hide").checked;
   $("#s-list").innerHTML = sentList().map(s=>`<div class="sent" data-id="${esc(s.id)}">
-    <div class="row"><span class="jp" style="font-size:24px">${esc(s.jp)}</span><button class="sm say" data-say="${esc(s.jp)}" aria-label="Play">▶</button><span class="sp"></span><span class="chip">${esc(s.cat)}</span><button class="sm" data-add="s:${esc(s.id)}">${S.cards["s:"+s.id]?"✓ In reviews":"+ Review"}</button></div>
+    <div class="row"><span class="jp" style="font-size:24px">${esc(s.jp)}</span><button class="sm say" data-say="${esc(s.jp)}" aria-label="Play">▶</button>${window.SPEAK?SPEAK.btn(s.jp,(s.kana||"").replace(/\s/g,""),s.en,"s:"+s.id):""}<span class="sp"></span><span class="chip">${esc(s.cat)}</span><button class="sm" data-add="s:${esc(s.id)}">${S.cards["s:"+s.id]?"✓ In reviews":"+ Review"}</button></div>
     <div class="small muted">${esc(romaOf(s.kana))}</div>
     <div class="reveal" ${hide?"hidden":""}>${toksHTML(s.parts||[])}
     <div class="lit"><b>Literal (Japanese order):</b> ${esc(s.lit)}</div><div style="font-size:18px;margin-top:4px"><b>${esc(s.en)}</b></div>
@@ -722,6 +722,7 @@ function buildQueue(){
 function reviewView(){
   $("#rv-new").value = String(S.set.newPerDay); $("#rv-rev").checked = !!S.set.reverse;
   buildQueue(); sessionDone = 0; nextCard();
+  window.SPEAK?.renderList();
 }
 function nextCard(){
   const body = $("#rv-body");
