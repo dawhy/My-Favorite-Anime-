@@ -28,4 +28,16 @@ rembg i -m u2net frame.png frame-cutout.png
 npx hyperframes --help
 ```
 
+## Enemy highlight
+
+House style for every edit: on the key beats (an enemy appears, attacks, or gets hit), the enemy turns into a glowing neon-violet silhouette for a short burst (about 0.5 to 1.5 seconds), then back to normal. The game stays untouched around it.
+
+```bash
+python3 video-kit/highlight.py edit.mp4 edit-highlighted.mp4 spec.json
+```
+
+`spec.json` lists the bursts, each with a start, an end, and boxes around the enemy keyed by time (in pixels of the finished edit). Boxes in between are interpolated. Inside each box, rembg's SAM model cuts out the enemy. See `examples-world-serpent-highlight.json`. The default color is `#B04CFF`; set `"color"` to change it.
+
+It runs last, on the finished edit, so the boxes match what is on screen. It takes about 2 seconds a frame on a CPU.
+
 Only download videos you own or have permission to use.
