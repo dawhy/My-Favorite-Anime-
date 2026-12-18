@@ -38,6 +38,8 @@ python3 video-kit/highlight.py edit.mp4 edit-highlighted.mp4 spec.json
 
 `spec.json` lists the bursts, each with a start, an end, and boxes around the enemy keyed by time (in pixels of the finished edit). Boxes in between are interpolated. Inside each box, rembg's SAM model cuts out the enemy. See `examples-world-serpent-highlight.json`. The default color is `#B04CFF`; set `"color"` to change it.
 
-It runs last, on the finished edit, so the boxes match what is on screen. It takes about 2 seconds a frame on a CPU.
+It runs last, on the finished edit, so the boxes match what is on screen. It takes about 2 seconds a frame on a CPU, and uses a lot of memory: run one at a time.
+
+Fast, crowded fights: add `"track": true` so the box follows the enemy from frame to frame (only the first box is needed). If the enemy is too tangled up with the scene to follow, use `"freeze": true`: the picture holds on one frame with the enemy glowing while the audio keeps running. Add `"points"` on the enemy's body when the cutout picks the wrong thing. Always check every highlighted frame before delivering.
 
 Only download videos you own or have permission to use.

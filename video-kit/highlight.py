@@ -15,6 +15,14 @@ few tenths of a second:
      "color": "#B04CFF"}
 
 The target in each frame is cut out with rembg's SAM model, prompted by the box.
+With "track": true a burst needs only its first box: after that the box follows
+the target, taken from where it was cut out on the previous frame. If the cutout
+suddenly grows past "guard" times its first size (default 1.6; null turns it off),
+it has slipped off the target and the burst ends there.
+With "freeze": true the picture holds on the burst's first frame, with the target
+glowing, until the burst ends; audio keeps running, so timing does not shift. Use it
+when the target is too tangled up with the scene to follow in motion. "points"
+([[x, y], ...] on the target) helps the cutout pick the right thing.
 Frames outside every burst are copied untouched; audio is copied.
 """
 import json, subprocess, sys
@@ -86,23 +94,55 @@ def main(src, dst, spec_path):
                             "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p",
                             "-c:a", "copy", "-movflags", "+faststart", dst], stdin=subprocess.PIPE)
     i, size = 0, w * h * 3
+    state = {}
     while True:
         buf = dec.stdout.read(size)
         if len(buf) < size:
             break
         t = i / fps
         frame = np.frombuffer(buf, np.uint8).reshape(h, w, 3)
-        for b in bursts:
+        for bi, b in enumerate(bursts):
             if b["start"] <= t <= b["end"]:
                 amount = min(1, (t - b["start"]) / FADE, (b["end"] - t) / FADE)
-                x1, y1, x2, y2 = [int(round(v)) for v in box_at(b["boxes"], t)]
+                st = state.setdefault(bi, {})
+                if st.get("lost"):
+                    break
+                if b.get("freeze"):
+                    # hold the first frame of the burst, glowing; audio keeps running underneath
+                    if "frame" not in st:
+                        x1, y1, x2, y2 = [int(round(v)) for v in box_at(b["boxes"], t)]
+                        prompt = [{"type": "rectangle", "data": [x1, y1, x2, y2], "label": 1}] + \
+                                 [{"type": "point", "data": q, "label": 1} for q in b.get("points", [])]
+                        m = remove(Image.fromarray(frame), session=session, only_mask=True, sam_prompt=prompt)
+                        st["frame"], st["mask"] = frame.copy(), np.asarray(m.convert("L"), np.float32) / 255
+                    frame = neon(st["frame"], st["mask"], color, max(0, amount))
+                    break
+                if b.get("track") and "box" in st:
+                    x1, y1, x2, y2 = st["box"]       # follow the target from the previous frame
+                else:
+                    x1, y1, x2, y2 = [int(round(v)) for v in box_at(b["boxes"], t)]
                 m = remove(Image.fromarray(frame), session=session, only_mask=True,
                            sam_prompt=[{"type": "rectangle", "data": [x1, y1, x2, y2], "label": 1}])
                 mask = np.asarray(m.convert("L"), np.float32) / 255
                 pad = 30  # keep the cutout near its box so a stray mask can't light up the scene
                 keep = np.zeros_like(mask)
                 keep[max(0, y1-pad):y2+pad, max(0, x1-pad):x2+pad] = 1
-                frame = neon(frame, mask * keep, color, max(0, amount))
+                mask *= keep
+                ys, xs = np.nonzero(mask > 0.5)
+                # safety stop: if the cutout suddenly balloons it has slipped off the target,
+                # so end this burst rather than light up the scene
+                area = len(xs)
+                if "area0" not in st:
+                    st["area0"] = max(area, 1)
+                elif b.get("guard", 1.6) and (area > b.get("guard", 1.6) * st["area0"] or area < 0.3 * st["area0"]):
+                    st["lost"] = True
+                    print(f"burst {bi}: target lost at {t:.2f}s, ending it there", file=sys.stderr)
+                    break
+                if b.get("track") and len(xs) > 50:
+                    gx, gy = (xs.max() - xs.min()) * 0.12, (ys.max() - ys.min()) * 0.12
+                    st["box"] = [int(max(0, xs.min() - gx)), int(max(0, ys.min() - gy)),
+                                 int(min(w - 1, xs.max() + gx)), int(min(h - 1, ys.max() + gy))]
+                frame = neon(frame, mask, color, max(0, amount))
                 break
         enc.stdin.write(frame.tobytes())
         i += 1
