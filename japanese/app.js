@@ -379,7 +379,7 @@ function quiz(ids, title){
     for (const o of pool){ if (opts.size>=4) break; const v = face(o)[key]; if (v) opts.add(v); }
     const arr = [...opts].sort(()=>Math.random()-.5);
     openDlg(`<div class="progress"><div style="width:${qi/qs.length*100}%"></div></div><div class="row"><b>${esc(title)}</b><span class="sp"></span><span class="small muted">${qi+1} / ${qs.length} · score ${score}</span></div>
-      <div class="fcard" style="min-height:200px;cursor:default">${rev?`<div class="big">${esc(f.ans)}</div><div class="small muted">Which kana is this?</div>`:f.front}</div>
+      <div class="fcard" style="min-height:200px;cursor:default">${rev?`<div class="qz-q">Which kana makes this sound?</div><div class="big">${esc(f.ans)}</div>`:f.front}</div>
       <div class="opts">${arr.map(o=>`<button class="${rev||/[぀-鿿]/.test(o)?"jp":""}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><div id="qz-fb"></div>`);
     $("#dlg-body").querySelector(".opts").onclick = e=>{
       const b = e.target.closest("button"); if (!b || b.disabled) return;
