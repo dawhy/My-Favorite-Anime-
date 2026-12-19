@@ -101,7 +101,7 @@ function addSlide(clip) {
   <div class="vbar"><div class="vt"><b>${esc(clip.title)}</b><span>${esc(clip.ch)}</span></div>
   <div class="vfit">${fitBadge(clip)}<span class="sp"></span><button data-a="hard" title="Show me easier clips">😵 Too hard</button><button data-a="easy" title="I know these words: show harder clips">😎 Too easy</button></div>
   <div class="vc"><button data-a="prev" aria-label="Previous line">⏮</button><button data-a="replay" aria-label="Replay line">⟲</button><button data-a="next" aria-label="Next line">⏭</button><button data-a="say" aria-label="Say this line" title="Say this line">🎤</button><button data-a="parrot" class="${pref.parrot ? "on" : ""}" aria-label="Repeat after each line" title="Parrot Back: pause after each line so you can repeat it">🦜</button><button data-a="lvl" aria-label="My level" title="My level">🎯</button>
-  <button data-a="slow" class="${pref.slow ? "on" : ""}" aria-label="Slow down">0.75×</button><button data-a="furi" class="${pref.furi ? "on" : ""}" aria-label="Furigana">あ</button><button data-a="ro" class="${pref.ro ? "on" : ""}" aria-label="Romaji">Ro</button><button data-a="en" class="${pref.en ? "on" : ""}" aria-label="English">EN</button>
+  <button data-a="slow" class="${pref.slow ? "on" : ""}" aria-label="Slow down">0.75×</button><button data-a="furi" class="${pref.furi ? "on" : ""}" aria-label="Furigana">あ</button><button data-a="ro" class="${pref.ro ? "on" : ""}" aria-label="Romaji">Ro</button><button data-a="en" class="${pref.en ? "on" : ""}" aria-label="English">EN</button><button data-a="guess" class="${pref.guess ? "on" : ""}" aria-label="Guess first" title="Guess first: the English stays blurred until you tap it">🤔</button>
   ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" aria-label="Open the original video">↗</a>` : ""}</div></div>`;
   el._clip = clip; el._line = -1; el._asked = new Set(); el._asking = false;
   showLine(el, 0, true);
@@ -119,6 +119,8 @@ function showLine(el, li, force) {
   const en = el.querySelector(".en"), lit = L.en ? "" : literal(c, L);
   en.innerHTML = L.en ? esc(L.en) + (L.mt ? ` <span class="mt" title="Machine translation">auto</span>` : "") : lit ? `<span class="lit">≈ ${esc(lit)}</span>` : "";
   en.hidden = !pref.en || !en.innerHTML;
+  en.classList.toggle("blur", !!pref.guess && !!L.en);   // guess first: tap to see the English
+  en.onclick = () => en.classList.remove("blur");
 }
 /* romaji for a whole line, built from each word's reading; endings stick to their word */
 const PUNCT = {"。": ".", "、": ",", "？": "?", "！": "!", "?": "?", "!": "!", "…": "…", "「": "\"", "」": "\""};
@@ -379,7 +381,7 @@ root.addEventListener("click", e => {
   else if (a === "prev") seekLine(el._line - 1);
   else if (a === "next") seekLine(el._line + 1);
   else if (a === "slow") { pref.slow = !pref.slow; savePref(); document.querySelectorAll('[data-a="slow"]').forEach(x => x.classList.toggle("on", pref.slow)); if (player) player.setPlaybackRate(pref.slow ? .75 : 1); }
-  else if (a === "furi" || a === "en" || a === "ro") { pref[a] = !pref[a]; savePref(); document.querySelectorAll(`[data-a="${a}"]`).forEach(x => x.classList.toggle("on", pref[a])); slides.forEach(s => showLine(s, s._line, true)); }
+  else if (a === "furi" || a === "en" || a === "ro" || a === "guess") { if (a === "guess" && !pref.guess) { pref.en = true; document.querySelectorAll('[data-a="en"]').forEach(x => x.classList.add("on")); toast("Guess first: work out each line, then tap the blurred English to check."); } pref[a] = !pref[a]; savePref(); document.querySelectorAll(`[data-a="${a}"]`).forEach(x => x.classList.toggle("on", pref[a])); slides.forEach(s => showLine(s, s._line, true)); }
 });
 $("#w-start").onclick = () => { started = true; pref.sound = true; savePref(); $("#wstart").hidden = true; const i = active < 0 ? 0 : active; active = -1; activate(i); };
 document.addEventListener("keydown", e => {

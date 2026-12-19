@@ -162,15 +162,18 @@
       let finished = false; const finish = v => { if (finished) return; finished = true; resolve(v); };
       box.innerHTML = `<div class="sp-card">
         <div class="small muted">${esc(opts.title || "Say it out loud")}</div>
+        ${opts.hide ? `<div class="sp-reveal" hidden>` : ""}
         <div class="sp-big jp">${esc(target.jp)}</div>
         ${target.kana && target.kana !== target.jp ? `<div class="jp muted">${esc(target.kana)}</div>` : ""}
         <div class="small" style="color:#d08a2e">${esc(target.ro || K.sentenceRomaji(target.kana || target.jp))}</div>
-        ${target.en ? `<div class="small muted">${esc(target.en)}</div>` : ""}
-        <div class="row sp-btns"><button class="sp-mic pri">🎤 Tap and speak</button><button class="sm sp-hear">▶ Hear it</button><span class="sp"></span>${opts.skip !== false ? `<button class="sm sp-skip">${esc(opts.skipLabel || "Skip")}</button>` : ""}</div>
+        ${target.en && !opts.hide ? `<div class="small muted">${esc(target.en)}</div>` : ""}
+        ${opts.hide ? `</div>` : ""}
+        <div class="row sp-btns"><button class="sp-mic pri">🎤 Tap and speak</button>${opts.hide ? "" : `<button class="sm sp-hear">▶ Hear it</button>`}<span class="sp"></span>${opts.skip !== false ? `<button class="sm sp-skip">${esc(opts.skipLabel || "Skip")}</button>` : ""}</div>
         <div class="sp-live small muted" aria-live="polite"></div>
         <div class="sp-out"></div></div>`;
       const mic = box.querySelector(".sp-mic"), live = box.querySelector(".sp-live"), out = box.querySelector(".sp-out");
-      box.querySelector(".sp-hear").onclick = () => N.say(target.kana || target.jp);
+      const hr = box.querySelector(".sp-hear"); if (hr) hr.onclick = () => N.say(target.kana || target.jp);
+      const unhide = () => { const rv = box.querySelector(".sp-reveal"); if (rv) rv.hidden = false; };
       const sk = box.querySelector(".sp-skip"); if (sk) sk.onclick = () => { try { rec && rec.abort(); } catch (e) {} finish(null); };
       const go = async () => {
         mic.disabled = true; mic.classList.add("rec"); mic.textContent = "● Listening…"; live.textContent = "Speak now."; out.innerHTML = "";
@@ -179,7 +182,7 @@
           const alts = await listen(t => { live.textContent = t ? "… " + t : "Speak now."; });
           const r = compare(target, alts);
           const saved = alts.length ? record(target, r) : "";
-          out.innerHTML = resultHTML(target, r, saved); live.textContent = "";
+          out.innerHTML = resultHTML(target, r, saved); live.textContent = ""; unhide();
           mic.textContent = r.score >= 0.92 ? "🎤 Say it again" : "🎤 Try again";
           if (opts.onResult) opts.onResult(r);
           if (opts.closeOnResult && alts.length) setTimeout(() => finish(r), r.score >= 0.92 ? 1600 : 3800);

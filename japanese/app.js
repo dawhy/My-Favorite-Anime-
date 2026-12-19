@@ -536,8 +536,10 @@ function kanjiDetail(ch){
   <dt>Kun'yomi</dt><dd class="jp">${esc((k.kun||[]).join("、")||"—")} <span class="muted small">${esc((k.kun||[]).map(x=>K.kanaToRomaji(x.replace(/[.\-]/g,""))).join(", "))}</span></dd></dl>
   <h3>Stroke order</h3>${strokeBox(k.k)}
   ${k.tip?`<p><b>Memory story:</b> ${esc(k.tip)}</p>`:""}
+  <div class="rv-elab"><label class="small"><b>✍️ Your own story</b> (one you make up sticks better than ours; it's shown on the card when you review):</label><div class="row"><input id="kj-el" value="${esc(SK.elab[id]||"")}" placeholder="e.g. a sun peeking through a window"><button class="sm" id="kj-el-s">Save</button></div></div>
   <h3>Examples</h3>${(k.ex||[]).map(e=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="jp" style="font-size:22px">${esc(e.w)}</span><span class="muted small">${esc(e.r)} · ${esc(romaOf(e.r))}</span><span class="sp"></span><span>${esc(e.m)}</span><button class="sm say" data-say="${esc(e.r)}">▶</button>${window.SPEAK?SPEAK.btn(e.w,e.r,e.m,""):""}</div>`).join("")}
   <div class="row" style="margin-top:12px"><button class="sm ${S.cards[id]?"":"pri"}" id="kj-one">${S.cards[id]?"In your deck":"Add to reviews"}</button></div>`;
+  $("#kj-el-s").onclick = e=>{ const v = $("#kj-el").value.trim(); if (v) SK.elab[id] = v; else delete SK.elab[id]; skSave(); e.target.textContent = "Saved"; };
   $("#kj-one").onclick = e=>{ addCards([id]); e.target.textContent="In your deck"; kanjiView(); };
   mountStrokes($("#kj-detail")); const sbx = $("#kj-detail .sb"); if (sbx && sbx._paths && kjAnim!==ch){ kjAnim = ch; animate(sbx); }
 }
@@ -640,10 +642,19 @@ function grammarView(){
   <div class="ab"><div class="a"><h4>A · English</h4>${esc(g.en)}</div><div class="b"><h4>B · Japanese</h4>${esc(g.ja)}</div></div>
   <p>${esc(g.explain)}</p>
   ${(g.compare||[]).map(c=>`<div style="margin:22px 0"><div class="row"><b>${esc(c.en)}</b><span class="muted">→</span><span class="jp" style="font-size:20px">${esc(c.ja)}</span><button class="sm say" data-say="${esc(c.ja)}">▶</button></div>${cmpHTML(c.enOrder||[], c.jaOrder||[], c.map||[])}</div>`).join("")}
-  <h3>Examples</h3>${(g.examples||[]).map(x=>`<div class="sent"><div class="row"><span class="jp" style="font-size:21px">${esc(x.jp)}</span><button class="sm say" data-say="${esc(x.jp)}">▶</button></div><div class="small muted">${esc(romaOf(x.kana))}</div><div>${esc(x.en)}</div></div>`).join("")}
+  <h3>Examples <span class="small muted" style="font-weight:400">· try each one yourself first</span></h3>${(g.examples||[]).map((x,j)=>`<div class="sent"><div><b>${esc(x.en)}</b></div>
+    <div class="gx-try" data-j="${j}"><input placeholder="How would you say it? (kana or romaji, optional)" autocomplete="off"><button class="sm pri">Show</button></div>
+    <div class="gx-hid" data-x="${j}"><div class="row"><span class="jp" style="font-size:21px">${esc(x.jp)}</span><button class="sm say" data-say="${esc(x.jp)}">▶</button></div><div class="small muted">${esc(romaOf(x.kana))}</div><div class="small gx-fb"></div></div></div>`).join("")}
   ${g.pitfall?`<div class="notice" style="background:var(--redbg)"><b>Common mistake:</b> ${esc(g.pitfall)}</div>`:""}
   <div class="row" style="margin-top:14px"><button class="sm pri" id="g-add">Add examples to reviews</button><span class="sp"></span><button class="sm" id="g-prev">← Previous</button><button class="sm" id="g-next">Next lesson →</button></div></div>`;
   wireCmp($("#g-body"));
+  $("#g-body").querySelectorAll(".gx-try").forEach(t=>{
+    const j = +t.dataset.j, x = g.examples[j], inp = t.querySelector("input");
+    const show = ()=>{ const box = $(`#g-body [data-x="${j}"]`); box.classList.remove("gx-hid"); const a = inp.value.trim();
+      if (a){ const ok = asKana(a)===kanaNorm(x.kana); box.querySelector(".gx-fb").innerHTML = ok ? `<span class="fb ok">Exactly right!</span>` : `<span class="muted">You wrote: ${esc(a)}. Trying first makes the real answer stick, right or wrong.</span>`; }
+      t.remove(); say(x.jp); };
+    t.querySelector("button").onclick = show; inp.onkeydown = e=>{ if (e.key==="Enter") show(); };
+  });
   const i = D.gram.indexOf(g);
   $("#g-prev").disabled = i===0; $("#g-next").disabled = i===D.gram.length-1;
   $("#g-prev").onclick = ()=>{ gSel = D.gram[i-1].id; grammarView(); scrollTo({top:0}); };
@@ -709,81 +720,229 @@ $("#wr-save").onclick = e=>{
   e.target.textContent = n?"Added to reviews":"Already in reviews";
 };
 
-/* ---------- review ---------- */
-let queue = [], rvCur = null, shown = false, sessionDone = 0;
+/* ---------- Make It Stick: shared learning log ---------- */
+const SKL = "nihongo.stick";
+const SK = Object.assign({start:null, cal:[], elab:{}, miss:{}, log:{}, refl:[], tests:[], gread:[]}, (()=>{ try { return JSON.parse(localStorage.getItem(SKL)||"{}"); } catch(e){ return {}; } })());
+function skSave(){ try { const ks = Object.keys(SK.log).sort(); while (ks.length > 60) delete SK.log[ks.shift()]; if (SK.cal.length > 800) SK.cal = SK.cal.slice(-800); localStorage.setItem(SKL, JSON.stringify(SK)); } catch(e){} }
+const dayLog = (d=today()) => (SK.log[d] = SK.log[d] || {n:0, ss:[], intro:[], vis:[], last:0});
+function logGrade(){ const L = dayLog(), now = Date.now(); if (now - (L.last||0) > 2*3600e3) L.ss.push(now); L.last = now; L.n++; skSave(); }
+// put cards into the deck as "just learned" (they start their 1 min / 10 min steps now, outside the new-card limit)
+function introduce(ids, xs){
+  const L = dayLog(); let n = 0;
+  ids.forEach((id,i)=>{ if (S.cards[id] || !(item(id) || (xs&&xs[i]))) return; const c = newCard(id, xs && xs[i]); c.st="learn"; c.step=0; c.due=Date.now()+STEPS[0]; S.cards[id]=c; push(c); n++; if (!L.intro.includes(id)) L.intro.push(id); });
+  if (n){ S.set.newLog[today()] = (S.set.newLog[today()]||0)+n; pushSet(); }
+  saveLocal(); skSave(); refreshCounts(); return n;
+}
+// bring cards back now (forgotten in a brain dump, missed in a test)
+function pullForward(ids){ const now = Date.now(); ids.forEach(id=>{ const c = S.cards[id]; if (c && c.st!=="new" && c.due > now){ S.cards[id] = {...c, due:now, t:now}; push(S.cards[id]); } }); saveLocal(); refreshCounts(); }
+
+/* ---------- answer checking ---------- */
+const kanaNorm = s => K.toH(String(s||"")).replace(/[\s、。，．,.!?！？「」・〜~…\-'"（）()]/g,"");
+const asKana = s => { s = String(s||"").trim(); if (/[a-z]/i.test(s)) s = K.romajiToKana(s.toLowerCase()); return kanaNorm(s); };
+const STOPW = new Set("a an the to of be is are am it its one ones someone something sb sth do does".split(" "));
+const enWords = s => String(s||"").toLowerCase().replace(/\(.*?\)/g," ").split(/[^a-z0-9']+/).filter(w=>w.length>1 && !STOPW.has(w)).map(w=>w.replace(/(ies)$/,"y").replace(/([^s])s$/,"$1"));
+function meaningOk(input, en){
+  const inp = String(input||"").toLowerCase().replace(/^\s*(to|a|an|the)\s+/,"").trim(); if (!inp) return false;
+  const gl = String(en||"").toLowerCase().split(/[,;/]/).map(g=>g.replace(/\(.*?\)/g,"").replace(/^\s*(to|a|an|the)\s+/,"").trim()).filter(Boolean);
+  if (gl.some(g=>g===inp || (inp.length>=3 && g.includes(inp) && inp.length >= g.length*0.5))) return true;
+  const iw = enWords(inp), ew = new Set(enWords(en));
+  return iw.length>0 && iw.filter(w=>ew.has(w)).length/iw.length >= 0.5 && iw.some(w=>ew.has(w));
+}
+function gistScore(input, en){ const ew = [...new Set(enWords(en))], iw = new Set(enWords(input)); if (!ew.length) return 0; return ew.filter(w=>iw.has(w)).length/ew.length; }
+const kindOf = id => { const p = id.split(":")[0]; return p==="h"||p==="k" ? "kana" : p==="v"||p==="vr" ? "word" : p==="kj" ? "kanji" : "sent"; };
+
+/* look-alike groups, used for answer choices and for look-alike rounds */
+const LOOK = {
+  kana:[["さ","ち"],["き","さ"],["ぬ","め"],["ね","れ","わ"],["る","ろ"],["は","ほ"],["い","り"],["あ","お"],["た","な"],["ま","も"],["う","ら"],["ソ","ン"],["シ","ツ"],["ク","ケ","タ"],["ウ","ワ","フ"],["コ","ユ"],["ノ","メ"],["チ","テ"],["ア","マ"],["ヌ","ス"],["ナ","メ"],["シ","ン","ソ","ツ"]],
+  kanji:[["日","目","白"],["人","入","八"],["大","犬","太","天"],["土","士"],["末","未"],["千","干"],["右","石"],["午","牛"],["休","体"],["見","貝"],["白","百"],["王","玉"],["力","刀"],["木","本","休"],["間","問","聞"],["待","持"],["左","右"],["今","会"],["話","語","読"],["行","後"],["小","少"],["子","字","学"]]
+};
+const lookFor = ch => { const set = new Set(); [...LOOK.kana, ...LOOK.kanji].forEach(g=>{ if (g.includes(ch)) g.forEach(x=>set.add(x)); }); set.delete(ch); return [...set]; };
+const kanaByChar = new Map(); // filled lazily
+function kanaId(ch){ if (!kanaByChar.size) for (const [id,it] of ITEMS) if ((it.kind==="hira"||it.kind==="kata") && !kanaByChar.has(it.c)) kanaByChar.set(it.c, id); return kanaByChar.get(ch); }
+
+/* ---------- varied practice: every card can be asked several ways ---------- */
+const SR_OK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+function sentWith(v){
+  if (!v || v.jp.length < 2) return null;
+  const s = D.sent.find(x=>x.jp.includes(v.jp) && x.jp.length > v.jp.length+2); return s || null;
+}
+function modesFor(id){
+  const it = item(id); if (!it) return ["mean"];
+  if (it.kind==="hira"||it.kind==="kata") return ["read","pick","listen"];
+  if (it.kind==="kanji") return it.d.ex?.length ? ["mean","word","pick"] : ["mean","pick"];
+  if (it.kind==="vocab"){ const m = it.rev ? ["produce","listen"] : ["mean","produce","listen"]; if (sentWith(it.d)) m.push("cloze"); if (SR_OK) m.push("say"); return m; }
+  const m = ["gist","listen"]; if (SR_OK) m.push("say"); return m;
+}
+function pickMode(c){
+  const ms = modesFor(c.id);
+  if (c.st==="new" || !c.reps) return ms[0];           // first time: the plain way
+  const i = ms.indexOf(c.lm); return ms[(i+1) % ms.length];   // then rotate, never the same way twice running
+}
+function options(right, pool, n=4){
+  const out = [right]; for (const o of pool){ if (out.length>=n) break; if (o && !out.includes(o)) out.push(o); }
+  return out.sort(()=>Math.random()-.5);
+}
+const shuffle = a => { a = [...a]; for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+// builds the question side for one card in one mode. check(answer) -> {ok, part, note}
+function ask(id, mode){
+  const it = item(id), f = face(id), q = {mode, front:"", input:"text", ph:"", opts:null, check:null, audio:null, hint:""};
+  const eye = t => `<div class="muted small rv-how">${t}</div>`;
+  if (it.kind==="hira"||it.kind==="kata"){
+    const same = [...ITEMS.values()].filter(x=>x.kind===it.kind && x.set==="basic").map(x=>x.c);
+    if (mode==="read"){ q.front = `<div class="big jp">${esc(it.c)}</div>`+eye("How is it read? Type the romaji."); q.ph="romaji"; q.check = a=>({ok: a.trim().toLowerCase()===it.r || asKana(a)===K.toH(it.c)}); }
+    else if (mode==="pick"){ q.front = `<div class="big">${esc(it.r)}</div>`+eye("Which "+(it.kind==="hira"?"hiragana":"katakana")+" is this? Watch out for look-alikes."); q.input="opts"; q.opts = options(it.c, [...lookFor(it.c), ...shuffle(same)]); q.check = a=>({ok:a===it.c}); }
+    else { q.audio = it.c; q.front = `<div class="big">🔊</div>`+eye("Listen. Which one did you hear?"); q.input="opts"; q.opts = options(it.c, [...lookFor(it.c), ...shuffle(same)]); q.check = a=>({ok:a===it.c}); }
+    return q;
+  }
+  if (it.kind==="kanji"){ const k = it.d;
+    if (mode==="word" && k.ex?.[0]){ const e = k.ex[0]; q.front = `<div class="big s jp">${esc(e.w)}</div>`+eye(`A word with ${esc(k.k)}. Type its reading (kana or romaji).`); q.ph="reading"; q.check = a=>({ok: asKana(a)===kanaNorm(e.r)}); return q; }
+    if (mode==="pick"){ const pool = [...lookFor(k.k), ...shuffle(D.kanji.filter(x=>x.lvl===k.lvl).map(x=>x.k))]; q.front = `<div class="big s">${esc(k.m.split(/[,;]/)[0])}</div>`+eye("Which kanji means this?"); q.input="opts"; q.opts = options(k.k, pool); q.check = a=>({ok:a===k.k}); return q; }
+    q.front = `<div class="big jp">${esc(k.k)}</div>`+eye("What does it mean? Type it in English."); q.ph="meaning"; q.check = a=>({ok: meaningOk(a, k.m)}); return q;
+  }
+  if (it.kind==="vocab"){ const v = it.d, hasK = v.jp!==v.kana;
+    const rd = a => asKana(a)===kanaNorm(v.kana) || a.trim()===v.jp;
+    if (mode==="produce"){ q.front = `${picBox(v.pic,"","lg")}<div class="big s">${esc(v.en)}</div>`+eye("Say it in Japanese: type it in kana or romaji."); q.ph="Japanese (kana or romaji)"; q.check = a=>({ok: rd(a)}); return q; }
+    if (mode==="listen"){ q.audio = v.kana; q.front = `<div class="big">🔊</div>`+eye("Listen. Type what it means, or what you heard."); q.ph="meaning or what you heard"; q.check = a=>({ok: meaningOk(a, v.en) || rd(a)}); return q; }
+    if (mode==="cloze"){ const s = sentWith(v); q.front = `<div class="big s jp">${esc(s.jp.replace(v.jp, "＿＿"))}</div><div class="muted">${esc(s.en)}</div>`+eye("Which word fills the gap? Type it in kana or romaji."); q.ph="the missing word"; q.check = a=>({ok: rd(a)}); q.ctx = s; return q; }
+    if (mode==="say"){ q.input="say"; q.front = `${picBox(v.pic,"","lg")}<div class="big s">${esc(v.en)}</div>`+eye("Say it out loud in Japanese."); q.target = {jp:v.jp, kana:v.kana, en:v.en, id}; return q; }
+    q.front = `<div class="big jp ${v.jp.length>3?"s":""}">${esc(v.jp)}</div>`+eye(hasK?"What does it mean? (Typing the reading counts as half.)":"What does it mean? Type it in English."); q.ph="meaning";
+    q.check = a=>{ if (meaningOk(a, v.en)) return {ok:true}; if (hasK && rd(a)) return {ok:false, part:true, note:"Reading right, but what does it mean?"}; return {ok:false}; };
+    return q;
+  }
+  const s = it.d || it;
+  if (mode==="say"){ q.input="say"; q.front = `<div class="big s">${esc(s.en)}</div>`+eye("Read it out loud. The app listens and checks."); q.target = {jp:s.jp, kana:s.kana, en:s.en, id}; q.show = true; return q; }
+  if (mode==="listen"){ q.audio = s.kana||s.jp; q.front = `<div class="big">🔊</div>`+eye("Listen. What do you think it means? Guess in English: half right still helps."); }
+  else q.front = `<div class="big s jp">${esc(s.jp)}</div>`+eye("Before you look: what do you think it means? Take a guess in English.");
+  q.ph = "your guess"; q.gist = true; q.check = a=>{ const g = gistScore(a, s.en); return {ok: g>=0.6, part: g>=0.3 && g<0.6, score:g}; };
+  return q;
+}
+
+/* ---------- review session ---------- */
+let queue = [], rvCur = null, shown = false, sessionDone = 0, rvQ = null, rvRes = null, rvT0 = 0;
+function interleave(ids){
+  // mix kinds so two cards of the same kind rarely sit next to each other
+  const rest = [...ids], out = [];
+  while (rest.length){ const last = out.length ? kindOf(out[out.length-1]) : null; let i = rest.findIndex((id,j)=>j<8 && kindOf(id)!==last); if (i<0) i = 0; out.push(rest.splice(i,1)[0]); }
+  return out;
+}
 function buildQueue(){
   const due = dueList().sort((a,b)=>a.due-b.due);
   const nw = newList().slice(0, newLeft());
-  // interleave: mix new cards among reviews
   const q = []; let ni = 0; due.forEach((c,i)=>{ q.push(c.id); if (i%4===3 && ni<nw.length) q.push(nw[ni++].id); });
   while (ni<nw.length) q.push(nw[ni++].id);
-  queue = q;
+  queue = interleave(q);
 }
 function reviewView(){
   $("#rv-new").value = String(S.set.newPerDay); $("#rv-rev").checked = !!S.set.reverse;
   buildQueue(); sessionDone = 0; nextCard();
   window.SPEAK?.renderList();
 }
+const MODE_NAME = {read:"Read it", pick:"Pick it", listen:"Listen", mean:"Meaning", word:"In a word", produce:"Say it in Japanese", cloze:"Fill the gap", say:"Speak", gist:"Guess the meaning"};
 function nextCard(){
   const body = $("#rv-body");
-  // pull learning cards that came due
   if (!queue.length){
     const soon = Object.values(S.cards).filter(c=>(c.st==="learn"||c.st==="relearn") && item(c.id)).sort((a,b)=>a.due-b.due)[0];
     const total = Object.keys(S.cards).length;
     if (soon && soon.due - Date.now() < 15*MIN){ queue.push(soon.id); }
     else {
       const nextDue = Object.values(S.cards).filter(c=>c.st!=="new").sort((a,b)=>a.due-b.due)[0];
-      body.innerHTML = `<div class="flash"><div class="fcard" style="cursor:default"><div class="big s">${total?"お疲れさま！":"Your deck is empty"}</div><p class="muted">${total ? (sessionDone?`${sessionDone} reviews done. `:"")+"Nothing is due right now."+(nextDue?` Next card is due in ${fmtIvl(Math.max(0,nextDue.due-Date.now()))}.`:"") : "Add hiragana, words, kanji or sentences with the buttons on each tab. Start with hiragana."}</p>
-      <div class="row" style="justify-content:center"><button class="pri" onclick="location.hash='${total?"#words":"#hiragana"}'">${total?"Learn new words":"Start with hiragana"}</button>${total?`<button onclick="location.hash='#kanji'">Kanji</button>`:""}</div></div></div>`;
+      body.innerHTML = `<div class="flash"><div class="fcard" style="cursor:default"><div class="big s">${total?"お疲れさま！":"Your deck is empty"}</div><p class="muted">${total ? (sessionDone?`${sessionDone} reviews done. `:"")+"Nothing is due right now."+(nextDue?` Next card is due in ${fmtIvl(Math.max(0,nextDue.due-Date.now()))}.`:"") : "Open Today for your day's plan, or add hiragana, words, kanji or sentences from their tabs."}</p>
+      <div class="row" style="justify-content:center"><button class="pri" onclick="location.hash='#today'">Back to Today</button>${total?`<button onclick="window.STICK&&STICK.lookalike()">Look-alike round</button>`:""}</div></div></div>`;
       refreshCounts(); return;
     }
   }
-  rvCur = queue.shift(); shown = false;
+  rvCur = queue.shift(); shown = false; rvRes = null;
   const c = S.cards[rvCur], f = face(rvCur);
   if (!f){ nextCard(); return; }
-  const it = item(rvCur), isKana = it.kind==="hira"||it.kind==="kata";
+  let mode = pickMode(c), q;
+  try { q = ask(rvCur, mode); } catch(e){ q = ask(rvCur, modesFor(rvCur)[0]); }
+  if (q.input==="say" && !window.SPEAK) q = ask(rvCur, modesFor(rvCur)[0]);
+  rvQ = q; rvT0 = Date.now();
   const left = queue.length + 1;
+  const ans = q.input==="opts"
+    ? `<label class="small muted rv-guess"><input type="checkbox" id="rv-unsure"> 🤔 I'm guessing</label><div class="opts rv-opts">${q.opts.map(o=>`<button class="${/[぀-鿿]/.test(o)?"jp":""}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`
+    : q.input==="say" ? `<div id="rv-say"></div>`
+    : `<input id="rv-type" placeholder="${esc(q.ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" lang="${/Japanese|reading|romaji|kana|word/.test(q.ph)?"ja":"en"}">
+       <div class="row rv-check"><button class="pri" id="rv-sure">Check: I'm sure <span class="small">(Enter)</span></button><button id="rv-unsure-b">Check: not sure</button><button class="sm" id="rv-idk">I don't know</button></div>`;
   body.innerHTML = `<div class="flash"><div class="progress"><div style="width:${sessionDone/(sessionDone+left)*100}%"></div></div>
-  <div class="row small muted" style="margin-bottom:8px"><span>${left} left</span><span class="sp"></span><span>${c.st==="new"?"New card":c.st==="rev"?"Review · last gap "+c.ivl+"d":"Learning"}</span></div>
-  <div class="fcard" id="rv-card"><div>${f.front}</div>
-  ${isKana?`<input id="rv-type" placeholder="Type the romaji, then Enter" autocomplete="off" style="margin-top:12px;text-align:center;width:min(280px,100%)">`:""}
-  <div class="ans" id="rv-ans" hidden>${f.back}</div></div>
-  <div id="rv-ctrl"><button class="pri" id="rv-show" style="width:100%;margin-top:14px">Show answer <span class="small">(space)</span></button></div></div>`;
+  <div class="row small muted" style="margin-bottom:8px"><span>${left} left</span><span class="sp"></span><span class="chip">${esc(MODE_NAME[q.mode]||"")}</span><span>${c.st==="new"?"New card":c.st==="rev"?"Last gap "+c.ivl+"d":"Learning"}</span></div>
+  <div class="fcard" id="rv-card" style="cursor:default"><div>${q.front}</div>${q.audio?`<button class="sm say" data-say="${esc(q.audio)}">▶ Play again</button>`:""}
+  <div class="rv-in">${ans}</div>
+  <div class="ans" id="rv-ans" hidden></div></div>
+  <div id="rv-ctrl"></div></div>`;
+  if (q.audio) say(q.audio);
   const inp = $("#rv-type");
-  if (inp){ inp.focus(); inp.onkeydown = e=>{ if (e.key==="Enter"){ e.preventDefault(); reveal(inp.value.trim().toLowerCase()===it.r); } }; }
-  $("#rv-show").onclick = ()=>reveal();
-  $("#rv-card").onclick = e=>{ if (!shown && !e.target.closest("input,button")) reveal(); };
+  if (inp){
+    inp.focus();
+    inp.onkeydown = e=>{ if (e.key==="Enter"){ e.preventDefault(); submit(inp.value, !e.shiftKey); } };
+    $("#rv-sure").onclick = ()=>submit(inp.value, true);
+    $("#rv-unsure-b").onclick = ()=>submit(inp.value, false);
+    $("#rv-idk").onclick = ()=>submit("", false, true);
+  }
+  const op = $("#rv-card .rv-opts");
+  if (op) op.onclick = e=>{ const b = e.target.closest("button"); if (!b || shown) return; op.querySelectorAll("button").forEach(x=>{ x.disabled = true; if (x.dataset.o===q.opts.find(o=>q.check(o).ok)) x.classList.add("right"); }); const r = q.check(b.dataset.o); if (!r.ok) b.classList.add("wrong"); submit(b.dataset.o, !$("#rv-unsure").checked, false, r); };
+  if (q.input==="say"){
+    const box = $("#rv-say");
+    window.SPEAK.ask(q.target, box, {title: q.show ? "Read it out loud" : "Say it in Japanese", hide: !q.show, skipLabel:"I don't know", onResult: r=>{ if (!shown) setTimeout(()=>submit("", true, false, {ok:r.score>=0.92, part:r.score>=0.7 && r.score<0.92, spoken:true}), 900); }})
+      .then(r=>{ if (r===null && !shown) submit("", false, true); });
+  }
 }
-function reveal(typedOk){
+function submit(answer, sure, idk, pre){
+  if (shown) return;
+  if (!idk && !pre && !String(answer).trim()){ $("#rv-type")?.focus(); return; }
+  const q = rvQ, r = pre || (idk ? {ok:false} : q.check(answer));
+  rvRes = {...r, sure: !!sure && !idk, idk, answer};
+  if (!r.spoken && !idk) { SK.cal.push({d:today(), s:rvRes.sure?1:0, k:r.ok?1:0, id:rvCur}); }
+  reveal();
+}
+function reveal(){
   if (shown) return; shown = true;
+  const c = S.cards[rvCur], f = face(rvCur), r = rvRes || {ok:false, idk:true}, q = rvQ;
+  const note = SK.elab[rvCur];
+  $("#rv-ans").innerHTML = f.back + (q && q.ctx ? `<div class="small" style="margin-top:8px"><span class="jp">${esc(q.ctx.jp)}</span> · ${esc(q.ctx.en)}</div>` : "") + (note ? `<div class="rv-note">✍️ <b>Your note:</b> ${esc(note)}</div>` : "");
   $("#rv-ans").hidden = false; mountStrokes($("#rv-ans"));
-  const c = S.cards[rvCur], f = face(rvCur); if (f.say) say(f.say);
+  const ti = $("#rv-type"); if (ti) ti.disabled = true; $("#rv-card .rv-check")?.remove();
+  if (f.say && !(q && q.audio)) say(f.say);
+  // grade the answer for you; you can still change it
+  const g = r.ok ? (r.sure===false ? 2 : 3) : (r.part ? 2 : 1);
   const lab = g => { const n = sched(c, g, true); return fmtIvl(n.due - Date.now()); };
-  $("#rv-ctrl").innerHTML = `${typedOk===true?`<p class="fb ok">Typed correctly</p>`:typedOk===false?`<p class="fb no">Typed answer didn't match</p>`:""}
-  <div class="grades"><button class="g1" data-g="1">Again<small>${lab(1)}</small></button><button data-g="2">Hard<small>${lab(2)}</small></button><button class="g3" data-g="3">Good<small>${lab(3)}</small></button><button data-g="4">Easy<small>${lab(4)}</small></button></div>
-  <p class="small muted" style="text-align:center">Keys 1–4</p>`;
+  const msg = r.idk ? `<p class="fb no">No problem. Read it, say it, and it comes back soon.</p>`
+    : r.ok ? `<p class="fb ok">${r.sure===false?"Right, even though you weren't sure: it comes back a bit sooner.":"Correct"}</p>`
+    : r.part ? `<p class="fb">${esc(r.note || (q.gist ? `Close: about ${Math.round((r.score||0)*100)}% of the meaning. Compare with the answer.` : "Close. Check the part that was off."))}</p>`
+    : `<p class="fb no">${q && q.gist ? "Not quite. Compare your guess with the answer: guessing first still helps it stick." : r.sure ? "Not quite, and you felt sure: that's a blind spot worth fixing." : "Not quite."}${rvRes?.answer && !r.spoken ? ` <span class="muted">You answered: ${esc(rvRes.answer)}</span>` : ""}</p>`;
+  const kind = kindOf(rvCur), canNote = (kind==="word"||kind==="kanji") && (c.st==="new" || !r.ok);
+  $("#rv-ctrl").innerHTML = `${msg}
+  <div class="grades">${[1,2,3,4].map(n=>`<button class="${n===1?"g1":n===3?"g3":""} ${n===g?"sug":""}" data-g="${n}">${["","Again","Hard","Good","Easy"][n]}<small>${lab(n)}</small></button>`).join("")}</div>
+  <p class="small muted" style="text-align:center">The app picked <b>${["","Again","Hard","Good","Easy"][g]}</b> from your answer. Enter accepts it, or press 1–4 / tap to change it.</p>
+  ${canNote ? `<div class="rv-elab"><label class="small"><b>✍️ Make it stick</b> (optional): ${r.ok?"write your own sentence with it, or link it to something in your life.":"write a memory hook so it sticks next time."}</label>
+    <div class="row"><input id="rv-elab" value="${esc(note||"")}" placeholder="${r.ok?"e.g. 毎日 coffee を のみます: I drink coffee every day":"e.g. 目 looks like an eye turned on its side"}"><button class="sm" id="rv-elab-s">Save</button></div></div>` : ""}`;
   $("#rv-ctrl .grades").onclick = e=>{ const b = e.target.closest("[data-g]"); if (b) grade(+b.dataset.g); };
-  const pref = typedOk===false ? "1" : typedOk===true ? "3" : null;
-  if (pref) $(`#rv-ctrl [data-g="${pref}"]`).focus();
+  rvRes = {...r, sug:g};
+  const es = $("#rv-elab-s"); if (es) es.onclick = ()=>{ const v = $("#rv-elab").value.trim(); if (v) SK.elab[rvCur] = v; else delete SK.elab[rvCur]; skSave(); es.textContent = "Saved"; };
+  $(`#rv-ctrl [data-g="${g}"]`).focus({preventScroll:true});
 }
 function grade(g){
   const c = S.cards[rvCur]; if (!c) return;
   const wasNew = c.st==="new";
-  const n = sched(c, g, false); S.cards[rvCur] = n;
+  const n = sched(c, g, false); if (rvQ) n.lm = rvQ.mode; S.cards[rvCur] = n;
   if (wasNew){ const d = today(); S.set.newLog[d] = (S.set.newLog[d]||0)+1; }
   const d = today(); if (!(S.set.days||[]).includes(d)){ S.set.days = [...(S.set.days||[]), d].slice(-400); pushSet(); }
   if (wasNew) pushSet();
-  // keep the newLog small
   Object.keys(S.set.newLog).forEach(k=>{ if (k < d.slice(0,8)+"00" && Object.keys(S.set.newLog).length>40) delete S.set.newLog[k]; });
+  // mistakes are fuel: remember misses, and celebrate them once they're fixed
+  const m = SK.miss[rvCur];
+  if (g===1) SK.miss[rvCur] = {n:(m?.n||0)+1, d, fixed:null};
+  else if (m && !m.fixed && rvRes?.ok) m.fixed = d;
+  logGrade();
   saveLocal(); push(n); sessionDone++;
-  if (n.st==="learn"||n.st==="relearn") queue.splice(Math.min(queue.length, 4), 0, rvCur); // see again soon, after a few others
+  if (n.st==="learn"||n.st==="relearn") queue.splice(Math.min(queue.length, 4), 0, rvCur);
   refreshCounts(); nextCard();
 }
 document.addEventListener("keydown", e=>{
-  if (location.hash!=="#review" || dlg.open) return;
-  if (e.target.matches("input,textarea,select") && !(e.target.id==="rv-type" && shown)) return;
-  if (e.key===" " && !shown){ e.preventDefault(); reveal(); }
-  else if (shown && /^[1-4]$/.test(e.key)) grade(+e.key);
+  if (location.hash!=="#review" || dlg.open || !shown) return;
+  if (e.target.matches("input,textarea,select")) return;
+  if (e.key==="Enter" && rvRes?.sug && !e.target.closest("button")){ e.preventDefault(); grade(rvRes.sug); }
+  else if (/^[1-4]$/.test(e.key)) grade(+e.key);
 });
 $("#rv-new").onchange = e=>{ S.set.newPerDay = +e.target.value; saveLocal(); pushSet(); reviewView(); refreshCounts(); };
 $("#rv-rev").onchange = e=>{
@@ -843,13 +1002,14 @@ if (standalone) $("#pwa-state").textContent = "You're using the installed app.";
 try { if ("serviceWorker" in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register("sw.js").then(()=>{ if (!standalone) $("#pwa-state").textContent = "Works offline once loaded."; }).catch(()=>{}); } catch(e){}
 
 /* ---------- routing ---------- */
-const VIEWS = {quests:()=>window.QUESTS?.show(), toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();}, hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
+const VIEWS = {quests:()=>window.QUESTS?.show(), toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();window.STICK?.homeBadge();}, today:()=>window.STICK?.show(), hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
 function route(){
   const h = (location.hash||"#home").slice(1); const v = VIEWS[h] ? h : "home";
   if (v!=="watch") window.WATCH?.hide();
   if (v!=="game") window.GAME?.hide();
   if (v!=="toons") window.TOONS?.hide();
   if (v!=="quests") window.QUESTS?.hide();
+  window.STICK?.visit(v);
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on", x.id==="v-"+v));
   document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+v));
   const a = document.querySelector(`#nav a[href="#${v}"]`);
@@ -874,7 +1034,7 @@ document.addEventListener("keydown", e=>{
 });
 const setHH = ()=>document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px");
 setHH(); addEventListener("resize", setHH);
-window.NIHONGO = {esc, say, addCards, D, romaOf, cards: ()=>S.cards};
+window.NIHONGO = {esc, say, addCards, D, romaOf, cards: ()=>S.cards, items: ITEMS, item, face, SK, skSave, dayLog, introduce, pullForward, today, asKana, kanaNorm, meaningOk, LOOK, kanaId, openDlg, quiz, flipDeck, dueCount: ()=>dueList().length, picBox, mountStrokes, openGrammar: id=>{ gSel = id; location.hash = "#grammar"; if (location.hash==="#grammar") grammarView(); }};
 addEventListener("load", ()=>{ if (location.hash==="#watch") route(); });
 route(); refreshCounts();
 

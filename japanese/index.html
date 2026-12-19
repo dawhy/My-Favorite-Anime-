@@ -470,6 +470,40 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 #w-toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,20px);opacity:0;z-index:70;background:#1d1d22;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100vw - 32px);transition:.25s;pointer-events:none}
 #w-toast.show{opacity:1;transform:translate(-50%,0)}
 .slide.bad .vtitle{display:none}
+/* Make It Stick */
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card,transparent);color:inherit;font-weight:600;text-decoration:none;white-space:nowrap}
+a.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}a.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.td-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-bottom:14px}.td-head>div:first-child{flex:1;min-width:220px}
+.td-day{font-size:34px;font-weight:800;line-height:1}.td-day span{font-size:16px;color:var(--mute);font-weight:600}
+.td-bar{flex:1;min-width:200px;height:10px;border-radius:99px;background:var(--line);overflow:hidden}.td-bar div{height:100%;background:var(--red)}
+.td-steps{display:grid;gap:8px}
+.td-step{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,transparent)}
+.td-step.done{opacity:.62}.td-step.done .td-ck{background:var(--ok);color:#fff;border-color:var(--ok)}
+.td-ck{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800}
+.td-tx{flex:1;min-width:0}
+@media (max-width:520px){.td-step{flex-wrap:wrap}.td-tx{flex:1 1 calc(100% - 50px)}.td-step>:last-child:not(.td-tx){margin-left:46px}}
+.td-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.chip.ok{background:#e3f4e8;color:#1d7a46}.chip.no{background:var(--redbg);color:var(--red)}
+.td-cb{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 10px}.td-cb div{height:100%}.td-cb .ok{background:var(--ok)}.td-cb .mid{background:#d08a2e}
+.td-tt{width:100%;border-collapse:collapse;margin:8px 0}.td-tt td,.td-tt th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}.td-tt th{font-size:13px;color:var(--mute)}
+.td-more{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.td-more summary{cursor:pointer;font-weight:700}
+.td-j{padding:8px 0;border-bottom:1px solid var(--line)}
+.td-hist{display:flex;gap:14px;align-items:flex-end;overflow-x:auto}.td-hist>div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.td-hb{width:30px;height:90px;background:var(--line);border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}.td-hb div{width:100%;background:var(--ind)}
+.rv-how{margin-top:10px}
+.rv-in{margin-top:12px}.rv-in #rv-type{width:min(340px,100%);text-align:center}
+.rv-check{justify-content:center;margin-top:10px;flex-wrap:wrap}
+.rv-guess{display:block;margin-bottom:6px}.rv-guess input{min-height:auto}
+.grades button.sug{outline:3px solid var(--ind);outline-offset:2px}
+.rv-note{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--indbg);font-size:14px}
+.rv-elab{margin-top:12px}.rv-elab .row input,.rv-elab>input{flex:1;width:100%;min-width:0}
+.gmap{margin:0 0 18px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.gmap summary{cursor:pointer;font-weight:700}
+.gm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
+.gm{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.gm h4{margin:0 0 6px}.gm-wide{grid-column:1/-1}
+.gm-sk{display:flex;flex-wrap:wrap;gap:6px}.gm-sk span{padding:4px 8px;border-radius:8px;background:var(--indbg)}.gm-sk .v{background:var(--redbg);font-weight:700}
+.gm-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}.gm-p div{display:flex;gap:8px;align-items:baseline}.gm-p b{font-size:20px;min-width:52px}.gm-p span{font-size:14px;color:var(--mute)}
+.gx-hid{display:none}.gx-try{display:flex;gap:6px;margin-top:6px}.gx-try input{flex:1;min-width:0}
+.en.blur{filter:blur(7px);cursor:pointer}
 </style>
 </head>
 <body>
@@ -479,6 +513,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <button class="menu-btn" id="navbtn" aria-haspopup="true" aria-expanded="false" aria-controls="nav"><span class="mb-ic" id="navic">家</span><span id="navcur">Home</span><b class="due" id="navdue2" hidden></b><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <nav id="nav" hidden>
 <a href="#home"><span>家</span>My Home</a>
+<a href="#today"><span>今</span>Today</a>
 <div class="ng">Play &amp; watch</div>
 <a href="#game"><span>遊</span>Game</a>
 <a href="#watch"><span>観</span>Watch</a>
@@ -512,7 +547,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <div class="stat"><b id="st-mature">0</b><span>remembered 3+ weeks</span></div>
 <div class="stat"><b id="st-streak">0</b><span>day streak</span></div>
 </div>
-<div class="row"><button class="pri" id="go-review">Start today's review</button><button id="go-next">Learn something new</button><a class="g-cta" href="#game">🎮 Play Dojo Quest</a><a class="g-cta" href="#toons">🎬 Watch cartoons</a><a class="g-cta" href="#quests">🗺️ Start a quest</a></div>
+<div class="row"><a class="g-cta" id="go-today" href="#today" style="background:var(--red)">📅 Start the 30-day plan</a><button class="pri" id="go-review">Start today's review</button><button id="go-next">Learn something new</button><a class="g-cta" href="#game">🎮 Play Dojo Quest</a><a class="g-cta" href="#toons">🎬 Watch cartoons</a><a class="g-cta" href="#quests">🗺️ Start a quest</a></div>
 <p class="small muted" id="savestate">Progress is saved in this browser.</p>
 </div>
 <div class="stage" id="stage"><div class="sun"></div><div class="paper" id="paper" title="Tap for a new character"><div><div class="big" id="p-ch">あ</div><small id="p-ro">a</small><small id="p-tip"></small></div></div><div class="cap">Tap the card for another character</div></div>
@@ -596,6 +631,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <section class="view" id="v-grammar">
 <h2>Grammar: English (A) vs Japanese (B)</h2>
 <p class="lead">Japanese is not English with different words. The verb goes last, particles mark each word's job, the subject is often left out, and modifiers come before what they modify. Each lesson shows the two side by side, with lines matching the same meaning across both word orders.</p>
+<div id="g-maps"></div>
 <div class="lessons"><div class="llist" id="g-list"><div class="loading">Loading…</div></div><div id="g-body"></div></div>
 </section>
 
@@ -611,11 +647,17 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </section>
 
 <!-- REVIEW -->
+<section class="view" id="v-today">
+<h2>Today</h2>
+<p class="lead">Your plan for the day, built on the learning science in <i>Make It Stick</i>. Work down the list: about 30–45 minutes, split between morning and evening.</p>
+<div id="td-body"></div>
+</section>
+
 <section class="view" id="v-review">
-<div class="row" style="margin-bottom:8px"><h2 style="margin:0">Review</h2><span class="sp"></span>
+<div class="row" style="margin-bottom:8px"><h2 style="margin:0">Mixed review</h2><span class="sp"></span>
 <label class="small">New cards a day <select id="rv-new" aria-label="New cards per day"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></label>
 <label class="small"><input type="checkbox" id="rv-rev" style="min-height:auto"> Also English → Japanese</label></div>
-<p class="lead">Look, recall the answer in your head (or out loud), then flip and grade yourself honestly. "Again" brings it back in a few minutes; "Good" pushes it out to the moment you're about to forget it.</p>
+<p class="lead">Kana, words, kanji and sentences, all mixed together. Answer before you see it: type it, pick it or say it, and say whether you're sure. Each card is asked a different way each time. The app grades you from your answer, and you can change the grade.</p>
 <div id="rv-body"></div>
 <div class="panel" style="margin-top:24px">
 <h3 style="margin-top:0">🎤 Say it again <span class="muted small" id="sp-count"></span></h3>
@@ -657,5 +699,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <script src="game.js"></script>
 <script src="toons.js"></script>
 <script src="quests.js"></script>
+<script src="stick.js"></script>
 </body>
 </html>
