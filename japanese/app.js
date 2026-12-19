@@ -242,9 +242,9 @@ function trace(el, btn){
   cv.onpointerdown = e=>{ down = true; cv.setPointerCapture(e.pointerId); last = [e.offsetX,e.offsetY]; };
   cv.onpointermove = e=>{ if (!down) return; g.beginPath(); g.moveTo(...last); g.lineTo(e.offsetX,e.offsetY); g.stroke(); last = [e.offsetX,e.offsetY]; };
   cv.onpointerup = cv.onpointercancel = ()=>{ down = false; };
-  btn.onclick = ev=>{ ev.stopPropagation(); g.clearRect(0,0,cv.width,cv.height); };
+  el._clear = ()=>{ g.save(); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height); g.restore(); };
   const done = document.createElement("button"); done.className="sm"; done.textContent="Done tracing";
-  done.onclick = ev=>{ ev.stopPropagation(); cv.hidden = true; el.classList.remove("tracing"); btn.textContent="✍ Trace it"; btn.onclick=null; done.remove(); setStep(el, el._paths.length); };
+  done.onclick = ev=>{ ev.stopPropagation(); cv.hidden = true; el.classList.remove("tracing"); btn.textContent="✍ Trace it"; el._clear=null; done.remove(); setStep(el, el._paths.length); };
   btn.after(done);
 }
 document.addEventListener("click", e=>{
@@ -254,7 +254,7 @@ document.addEventListener("click", e=>{
   if (a==="play") animate(el);
   else if (a==="prev") setStep(el, el._step-1);
   else if (a==="next") setStep(el, el._step>=el._paths.length ? 1 : el._step+1);
-  else if (a==="trace" && !b.onclick) trace(el, b);
+  else if (a==="trace"){ if (el._clear) el._clear(); else trace(el, b); }   // while tracing, this button is "Clear"
 }, true);
 
 /* ---------- item faces ---------- */
