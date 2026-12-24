@@ -138,7 +138,7 @@ function beep(kind) {
   } catch (e) {}
   if (kind === "bad" && navigator.vibrate) navigator.vibrate(60);
 }
-function toast(msg) { const t = document.createElement("div"); t.className = "g-toast"; t.innerHTML = msg; $("#v-game").append(t); setTimeout(() => t.remove(), 2600); }
+function toast(msg) { const t = document.createElement("div"); t.className = "g-toast"; t.innerHTML = msg; document.body.append(t); setTimeout(() => t.remove(), 2600); }
 function confetti(el) { const box = document.createElement("div"); box.className = "g-conf"; box.innerHTML = Array.from({length: 24}, (_, i) => `<i style="left:${rnd(100)}%;animation-delay:${(i % 8) * 60}ms">${pick(["🎉", "✨", "🌸", "⭐", "🎊"])}</i>`).join(""); el.append(box); setTimeout(() => box.remove(), 2200); }
 
 /* ---------- rewards, quests, badges ---------- */
@@ -475,6 +475,6 @@ function hide() {
   away = true;
   if (screen === "arcade") { clearTimers(); screen = "hub"; } else if (screen === "battle") clearTimers();
 }
-window.GAME = {show, hide, state: () => ({screen, run, G})};
+window.GAME = {reward: (xp, coins) => { reward(xp, coins); questTick("arc"); }, beep, confetti, show, hide, state: () => ({screen, run, G})};
 if (location.hash === "#game") addEventListener("load", show);
 })();

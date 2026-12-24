@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nihongo dojo</title>
-<meta name="claude:search" content="A Japanese course app that runs from the first hiragana to business keigo, with tabs for hiragana, katakana, romaji, kanji, words, sentences, grammar and a swipeable feed of Japanese video clips with tappable subtitles. Learners flip through flashcard decks, take quizzes, compare English and Japanese word order, write their own sentences, and review on a spaced-repetition schedule. Ink-and-vermilion look like a calligraphy notebook; similar to Anki, WaniKani or a JLPT study guide.">
+<meta name="claude:search" content="A Japanese course app that runs from the first hiragana to business keigo, with tabs for hiragana, katakana, romaji, kanji, words, sentences, grammar, letter puzzles and a swipeable feed of Japanese video clips with tappable subtitles. Learners flip through flashcard decks, take quizzes, compare English and Japanese word order, write their own sentences, and review on a spaced-repetition schedule. Ink-and-vermilion look like a calligraphy notebook; similar to Anki, WaniKani or a JLPT study guide.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#c8291c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -504,6 +504,42 @@ a.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}a.btn.sm{min-
 .gm-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}.gm-p div{display:flex;gap:8px;align-items:baseline}.gm-p b{font-size:20px;min-width:52px}.gm-p span{font-size:14px;color:var(--mute)}
 .gx-hid{display:none}.gx-try{display:flex;gap:6px;margin-top:6px}.gx-try input{flex:1;min-width:0}
 .en.blur{filter:blur(7px);cursor:pointer}
+/* picture letters */
+ov-tile{display:inline-block;width:104px;vertical-align:top;border-radius:12px}
+ov-tile .ov-svg{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+ov-tile.small{padding:16px 12px 0}
+.ov-txt{display:grid;place-items:center;aspect-ratio:1;font-size:52px;color:#1b1720;background:#fffdf7;border:1px solid var(--line);border-radius:12px}
+.ov-cap{font-size:14px;margin:6px 0 0}
+.ov-word{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.hk .ov-word{justify-content:flex-start}.hk ov-tile{width:clamp(58px,17vw,88px);cursor:pointer}
+.ov-one{text-align:center}.ov-one>ov-tile,.ov-one .ov-word ov-tile{width:150px}.ov-one p{margin:6px auto;max-width:34em}
+.ov-pair{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}.ov-pair ov-tile{width:150px}
+.kgrid.pics .kc{aspect-ratio:auto;padding:5px}.kgrid.pics .ov-word{margin:0;width:100%;flex-wrap:nowrap;gap:2px}.kgrid.pics ov-tile{width:auto;flex:1 1 0;max-width:120px}
+.kgrid.pics .ov-svg{border:0}#kj-detail ov-tile{width:140px}
+button.on{border-color:var(--ind)}
+.hook{margin:12px auto;padding:12px 14px;border-radius:14px;background:var(--indbg);max-width:34em}
+.hook p{margin:6px 0 0;font-size:16px}.hook-p{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.hook-p .em{font-size:44px}.hook-p i{font-style:normal;color:var(--mute);font-size:22px}
+.hook-c{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--indbg);font-size:16px}
+/* puzzles */
+.pz-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-top:18px}
+.pz-list button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;text-align:left;height:auto;padding:16px;border-radius:16px;white-space:normal}
+.pz-list button>span{font-size:38px;grid-row:span 3}.pz-list i{font-style:normal;color:var(--mute);font-size:15px;line-height:1.35}.pz-list em{font-style:normal;font-size:13px;font-weight:700;color:var(--ok)}
+.pz{max-width:620px;margin:0 auto}.pz-q{font-size:18px;margin:12px 0}
+.pz-g{display:grid;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pz-g button{aspect-ratio:1;padding:0;min-height:0;font:600 clamp(18px,5.4vw,30px)/1 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;border-radius:9px;touch-action:none}
+.pz-g button.sel{background:var(--indbg);border-color:var(--ind)}.pz-g button.hit{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.pz-g button.bad{background:var(--redbg);border-color:var(--red)}
+.pz-g.tap{touch-action:auto}.pz-g.tap button{touch-action:manipulation}
+.pz-clue{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pz-clue>span{padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}.pz-clue>span.got{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.pz-slot{min-width:52px;min-height:52px;font-size:26px;border:2px dashed var(--line)}.pz-slot.act{border-color:var(--red)}.pz-slot.ok{border:2px solid var(--ok);background:var(--okbg);color:var(--ok)}
+.pz-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:6px}.pz-row>*{display:grid;place-items:center;min-height:52px;min-width:0;font-size:26px;border-radius:10px;background:var(--card);border:1px solid var(--line);padding:0}.pz-row>.pz-slot{border:2px dashed var(--red)}.pz-row>.pz-slot.act{background:var(--redbg)}.pz-row>.pz-slot.ok{border:2px solid var(--ok);background:var(--okbg)}
+.pz-tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}.pz-tray button{min-width:54px;min-height:54px;font-size:24px}.pz-tray button:disabled{opacity:.2}.pz-tray .bad{background:var(--redbg);border-color:var(--red)}
+.pz-kw{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.pz-kw .jp{font-size:28px}
+.pz-j{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(100%,330px);margin:0 auto}
+.pz-j button{padding:0;aspect-ratio:1;overflow:hidden;border-radius:6px;min-height:0}.pz-j button.sel{outline:3px solid var(--red);outline-offset:-3px}.pz-j svg{display:block;width:100%;height:100%;pointer-events:none}.pz-j.done{gap:0}.pz-j.done button{border-color:transparent;border-radius:0}
+.pz-art{width:min(70vw,240px);margin:0 auto}.pz-art svg{display:block;width:100%;border-radius:16px;border:1px solid var(--line)}.pz-art.hide .ov-ink{opacity:0}.pz-art .ov-ink{transition:opacity .5s}
+.pz-pic{font-size:84px;text-align:center;line-height:1.1}
+.pz .g-opts.jp button{font-size:30px}
+@media(prefers-reduced-motion:reduce){.pz-art .ov-ink{transition:none}}
 </style>
 </head>
 <body>
@@ -516,6 +552,7 @@ a.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}a.btn.sm{min-
 <a href="#today"><span>今</span>Today</a>
 <div class="ng">Play &amp; watch</div>
 <a href="#game"><span>遊</span>Game</a>
+<a href="#puzzles"><span>解</span>Puzzles</a>
 <a href="#watch"><span>観</span>Watch</a>
 <a href="#toons"><span>絵</span>Cartoons</a>
 <div class="ng">Alphabets</div>
@@ -547,7 +584,7 @@ a.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}a.btn.sm{min-
 <div class="stat"><b id="st-mature">0</b><span>remembered 3+ weeks</span></div>
 <div class="stat"><b id="st-streak">0</b><span>day streak</span></div>
 </div>
-<div class="row"><a class="g-cta" id="go-today" href="#today" style="background:var(--red)">📅 Start the 30-day plan</a><button class="pri" id="go-review">Start today's review</button><button id="go-next">Learn something new</button><a class="g-cta" href="#game">🎮 Play Dojo Quest</a><a class="g-cta" href="#toons">🎬 Watch cartoons</a><a class="g-cta" href="#quests">🗺️ Start a quest</a></div>
+<div class="row"><a class="g-cta" id="go-today" href="#today" style="background:var(--red)">📅 Start the 30-day plan</a><button class="pri" id="go-review">Start today's review</button><button id="go-next">Learn something new</button><a class="g-cta" href="#game">🎮 Play Dojo Quest</a><a class="g-cta" href="#puzzles">🧩 Letter puzzles</a><a class="g-cta" href="#toons">🎬 Watch cartoons</a><a class="g-cta" href="#quests">🗺️ Start a quest</a></div>
 <p class="small muted" id="savestate">Progress is saved in this browser.</p>
 </div>
 <div class="stage" id="stage"><div class="sun"></div><div class="paper" id="paper" title="Tap for a new character"><div><div class="big" id="p-ch">あ</div><small id="p-ro">a</small><small id="p-tip"></small></div></div><div class="cap">Tap the card for another character</div></div>
@@ -677,6 +714,11 @@ a.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}a.btn.sm{min-
 <p class="lead">Kitsune-sensei and Mochi act out every word in the word list: they say it, explain it and use it in a sentence. Pick a topic or a level, press Play and keep watching.</p>
 <div id="tc-body"></div>
 </section>
+<section class="view" id="v-puzzles">
+<h2>Puzzles</h2>
+<p class="lead">Find the letters, find the words. Pick an alphabet, then a puzzle.</p>
+<div id="pz-body"></div>
+</section>
 <section class="view" id="v-game">
 <h2>Dojo Quest</h2>
 <p class="lead">Battle your way from Kana Village to the summit of Mt. Fuji using the words, kanji and sentences you study here.</p>
@@ -693,6 +735,7 @@ a.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}a.btn.sm{min-
 
 <dialog id="dlg"><div id="dlg-body"></div><div class="row" style="margin-top:14px"><span class="sp"></span><button id="dlg-x">Close</button></div></dialog>
 <script src="kana.js"></script>
+<script src="overlay.js"></script>
 <script src="app.js"></script>
 <script src="speak.js"></script>
 <script src="watch.js"></script>
@@ -700,5 +743,6 @@ a.btn.pri{background:var(--ind);border-color:var(--ind);color:#fff}a.btn.sm{min-
 <script src="toons.js"></script>
 <script src="quests.js"></script>
 <script src="stick.js"></script>
+<script src="puzzles.js"></script>
 </body>
 </html>

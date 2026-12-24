@@ -13,7 +13,7 @@ const STAGES = [
   {key:1,name:"N1 · Professional",sub:"Keigo, academic, business",go:"#grammar"}];
 
 /* ---------- data ---------- */
-const D = {kanji:[], vocab:[], sent:[], gram:[], mem:null};
+const D = {kanji:[], vocab:[], sent:[], gram:[], mem:null, hooks:{}};
 const ITEMS = new Map();
 const HIRA = K.table(false), KATA = K.table(true);
 function regKana(t, pre, kind){
@@ -181,9 +181,35 @@ document.addEventListener("click", e=>{ const b = e.target.closest("[data-say]")
 const picBox = (emoji, cap, size) => emoji ? `<div class="pic ${size||""}"><span class="em" aria-hidden="true">${esc(emoji)}</span>${cap?`<span class="cap">${cap}</span>`:""}</div>` : "";
 const kanaPic = it => it.pic ? picBox(it.pic[1], `<span class="jp">${esc(it.pic[0]).replace(esc(it.c), `<b>${esc(it.c)}</b>`)}</span> · ${esc(it.pic[2])}`) : "";
 
+/* ---------- picture memory hooks for words ---------- */
+// Hand-written hook, or the loanword it comes from, or the pictures of its kanji. null when there is none.
+function wordHook(v){
+  const h = D.hooks[v.jp+"|"+v.kana];
+  if (h) return {pics:[h[0], v.pic], text:h[1]};
+  if (/^[ァ-ヶー・]+$/.test(v.jp)) return {pics:["🗣️", v.pic], text:`A borrowed word. Say ${K.kanaToRomaji(v.kana).toUpperCase()} out loud and listen for "${v.en.split(/[;(,]/)[0].trim()}".`};
+  const ks = [...new Set(v.jp)].map(c=>ITEMS.get("kj:"+c)).filter(Boolean).map(i=>i.d);
+  if (!ks.length) return null;
+  return {pics:[...ks.map(k=>k.pic), v.pic], text:ks.map(k=>`${k.k} ${k.m.split(/[,;]/)[0].trim()}`).join(" + ")+` → ${v.en.split(/[;(]/)[0].trim()}.`};
+}
+const hookHTML = v => { const h = wordHook(v), own = SK.elab[vid(v)];
+  return (h ? `<div class="hook"><div class="hook-p" aria-hidden="true">${h.pics.filter(Boolean).map((p,i,a)=>`<span class="em">${esc(p)}</span>${i<a.length-1?`<i>${i===a.length-2?"→":"+"}</i>`:""}`).join("")}</div><p>${esc(h.text)}</p></div>` : "")
+    + (own ? `<div class="rv-note">✍️ <b>Your hook:</b> ${esc(own)}</div>` : ""); };
+const wordPics = v => (v.jp!==v.kana ? OVERLAY.word(v.jp) : "") + OVERLAY.word(v.kana);
+function hookDlg(v){
+  const id = vid(v);
+  openDlg(`<div class="hk"><div class="row"><h3 class="jp" style="margin:0;font-size:32px">${esc(v.jp)}</h3><span class="muted">${esc(romaOf(v.kana))}</span><button class="sm say" data-say="${esc(v.kana)}">▶ Hear</button></div>
+    <p style="font-size:20px;margin:6px 0"><b>${esc(v.en)}</b></p>${hookHTML(v)}
+    <h3>The letters as pictures</h3>${wordPics(v)}<p class="small muted">Tap a letter to see what it's drawn as.</p><div id="hk-cap"></div>
+    <label class="small" for="hk-own"><b>✍️ Your own hook</b> (shown when you review this word)</label>
+    <div class="row"><input id="hk-own" style="flex:1" value="${esc(SK.elab[id]||"")}" placeholder="What does it sound or look like to you?"><button class="sm" id="hk-save">Save</button></div></div>`);
+  $("#hk-save").onclick = e=>{ const t = $("#hk-own").value.trim(); if (t) SK.elab[id] = t; else delete SK.elab[id]; skSave(); e.target.textContent = "Saved"; };
+  $("#dlg-body .hk").onclick = e=>{ const t = e.target.closest("ov-tile"); if (!t) return; const c = t.getAttribute("ch"), k = ITEMS.get("kj:"+c);
+    $("#hk-cap").innerHTML = `<p class="hook-c"><b class="jp">${esc(c)}</b> ${esc(OVERLAY.caption(c) || (k ? k.d.m+". "+(k.d.tip||"") : c==="ー" ? "Hold the sound for one more beat." : "No drawing for this one yet."))}</p>`; };
+}
+
 /* ---------- stroke order (KanjiVG) ---------- */
 let STROKES = null, strokesP = null;
-function loadStrokes(){ if (!strokesP) strokesP = getJSON("strokes").then(d=>{ STROKES = d||{}; mountStrokes(document); return STROKES; }); return strokesP; }
+function loadStrokes(){ if (!strokesP) strokesP = OVERLAY.strokes().then(d=>{ STROKES = d||{}; mountStrokes(document); return STROKES; }); return strokesP; }
 const RM = matchMedia("(prefers-reduced-motion: reduce)");
 function strokeBox(ch, compact){
   loadStrokes();
@@ -269,16 +295,16 @@ function face(id){
   const sayBtn = t => `<button class="sm say" data-say="${esc(t)}" aria-label="Play audio">▶</button>`;
   switch(it.kind){
     case "hira": case "kata": return {front:`<div class="big jp">${esc(it.c)}</div><div class="muted small">${it.kind==="hira"?"Hiragana":"Katakana"}: how is it read?</div>`,
-      back:`<div class="rd">${esc(it.r)} ${sayBtn(it.c)}</div>${strokeBox(it.c,true)}${kanaPic(it)}${it.tip?`<p class="small muted">${esc(it.tip)}</p>`:""}`, ans:it.r, q:it.c, say:it.c};
+      back:`<div class="rd">${esc(it.r)} ${sayBtn(it.c)}</div><div class="ov-one">${OVERLAY.word(it.c)}<p class="small">${esc(it.c.length===1?OVERLAY.caption(it.c):"")}</p></div>${strokeBox(it.c,true)}${kanaPic(it)}`, ans:it.r, q:it.c, say:it.c};
     case "kanji": { const k = it.d; const ex = (k.ex||[]).slice(0,2).map(e=>`<div><span class="jp">${esc(e.w)}</span> <span class="muted">${esc(e.r)} · ${esc(romaOf(e.r))}</span> — ${esc(e.m)}</div>`).join("");
       return {front:`<div class="big jp">${esc(k.k)}</div><div class="muted small">Kanji ${LV[k.lvl]||""}: meaning?</div>`,
-      back:`${picBox(k.pic)}<div class="rd"><b>${esc(k.m)}</b></div>${strokeBox(k.k,true)}<div class="small">On: <span class="jp">${esc((k.on||[]).join("、"))}</span> · Kun: <span class="jp">${esc((k.kun||[]).join("、"))}</span></div><div class="small" style="margin-top:8px">${ex}</div>${k.ex?.[0]?sayBtn(k.ex[0].r):""}`,
+      back:`<div class="ov-one">${OVERLAY.tile(k.k)}<p class="small">${esc(OVERLAY.caption(k.k)||k.tip||"")}</p></div><div class="rd"><b>${esc(k.m)}</b></div>${strokeBox(k.k,true)}<div class="small">On: <span class="jp">${esc((k.on||[]).join("、"))}</span> · Kun: <span class="jp">${esc((k.kun||[]).join("、"))}</span></div><div class="small" style="margin-top:8px">${ex}</div>${k.ex?.[0]?sayBtn(k.ex[0].r):""}`,
       ans:(k.m||"").split(/[,;]/)[0].trim(), q:k.k, say:k.ex?.[0]?.r}; }
     case "vocab": { const v = it.d;
       if (it.rev) return {front:`${picBox(v.pic,"","lg")}<div class="big s">${esc(v.en)}</div><div class="muted small">Say it in Japanese</div>`,
-        back:`<div class="big s jp">${esc(v.jp)}</div><div class="rd jp">${esc(v.kana)} <span class="muted">${esc(romaOf(v.kana))}</span> ${sayBtn(v.kana)}</div>`, ans:v.jp, q:v.en, say:v.kana};
+        back:`<div class="big s jp">${esc(v.jp)}</div><div class="rd jp">${esc(v.kana)} <span class="muted">${esc(romaOf(v.kana))}</span> ${sayBtn(v.kana)}</div>${hookHTML(v)}`, ans:v.jp, q:v.en, say:v.kana};
       return {front:`<div class="big jp ${v.jp.length>3?"s":""}">${esc(v.jp)}</div><div class="muted small">Word ${LV[v.lvl]||""}: reading and meaning?</div>`,
-      back:`${picBox(v.pic,"","lg")}<div class="rd jp">${esc(v.kana)} <span class="muted">${esc(romaOf(v.kana))}</span> ${sayBtn(v.kana)}</div><div style="font-size:20px;margin-top:6px"><b>${esc(v.en)}</b></div><div class="small muted">${esc(v.pos||"")} · ${esc(v.cat||"")}</div>`,
+      back:`${picBox(v.pic,"","lg")}<div class="rd jp">${esc(v.kana)} <span class="muted">${esc(romaOf(v.kana))}</span> ${sayBtn(v.kana)}</div><div style="font-size:20px;margin-top:6px"><b>${esc(v.en)}</b></div>${hookHTML(v)}<div class="small muted">${esc(v.pos||"")} · ${esc(v.cat||"")}</div>`,
       ans:v.en, q:v.jp, say:v.kana}; }
     case "sent": case "custom": { const s = it.d || it;
       return {front:`<div class="big s jp">${esc(s.jp)}</div><div class="muted small">What does it mean?</div>`,
@@ -396,6 +422,7 @@ function quiz(ids, title){
 }
 
 /* ---------- kana views ---------- */
+let kanaPics = true; try { kanaPics = localStorage.getItem("nihongo.kanapics")!=="0"; } catch(e){}
 const kanaSel = {hiragana:"basic", katakana:"basic"};
 const KANA_INFO = {
   hiragana:`<h2>Hiragana ひらがな</h2><p class="lead">The first script to learn: 46 curvy characters, each one a syllable. Hiragana writes native Japanese words, grammar endings (食<b>べる</b>) and particles (は, を, に). Children's books use only hiragana, so once you know it you can read anything, just slowly.</p>`,
@@ -426,9 +453,9 @@ function kanaView(name){
   const v = $("#v-"+name);
   v.innerHTML = KANA_INFO[name] + `
   <div class="row" style="margin-bottom:14px"><div class="seg" id="ks">${sets.map(([k,l])=>`<button data-k="${k}" class="${k===set?"on":""}">${l}</button>`).join("")}</div><span class="sp"></span>
-  <button class="sm" id="kn-flip">Flip through</button><button class="sm" id="kn-quiz">Quiz me</button><button class="sm pri" id="kn-add">Add these to reviews</button></div>
+  <button class="sm ${kanaPics?"on":""}" id="kn-pics" aria-pressed="${kanaPics}">🖼️ Pictures ${kanaPics?"on":"off"}</button><button class="sm" id="kn-flip">Flip through</button><button class="sm" id="kn-quiz">Quiz me</button><button class="sm pri" id="kn-add">Add these to reviews</button></div>
   <p class="small muted">${notes[set]}</p>
-  <div class="split"><div class="kgrid ${set==="yo"?"c3":""}">${cells.map(o=>o?`<button class="kc ${S.cards[idOf(o)]?"known":""}" data-id="${esc(idOf(o))}"><span class="big jp">${esc(o.c)}</span><small>${esc(o.r)}</small>${o.pic?`<span class="kp" aria-hidden="true">${esc(o.pic[1])}</span>`:""}</button>`:`<div class="kc blank"></div>`).join("")}</div>
+  <div class="split"><div class="kgrid ${set==="yo"?"c3":""} ${kanaPics?"pics":""}">${cells.map(o=>o?`<button class="kc ${S.cards[idOf(o)]?"known":""}" data-id="${esc(idOf(o))}">${kanaPics?OVERLAY.word(o.c):`<span class="big jp">${esc(o.c)}</span>`}<small>${esc(o.r)}</small>${o.pic&&!kanaPics?`<span class="kp" aria-hidden="true">${esc(o.pic[1])}</span>`:""}</button>`:`<div class="kc blank"></div>`).join("")}</div>
   <div class="detail panel" id="kn-d"><p class="muted">Tap a character.</p>${name==="hiragana"?`<h3>Three rules worth knowing now</h3><p class="small"><b>Small っ</b> doubles the next consonant: きって <i>kitte</i> (stamp).<br><b>Long vowels</b>: おかあさん <i>okaasan</i>; え+い and お+う are often long e/o: せんせい <i>sensei</i>, がっこう <i>gakkou</i>.<br><b>Particles</b>: は is read <i>wa</i>, へ is <i>e</i>, を is <i>o</i>.</p>`:`<h3>Long vowels and the small ッ</h3><p class="small">ー stretches the vowel: ケーキ <i>keeki</i> (cake). ッ doubles the next consonant: ベッド <i>beddo</i> (bed). Loanwords follow Japanese sound rules, so "McDonald's" becomes マクドナルド <i>makudonarudo</i>.</p>`}</div></div>`;
   v.querySelector("#ks").onclick = e=>{ const b = e.target.closest("button"); if (b){ kanaSel[name]=b.dataset.k; kanaView(name); } };
   v.querySelector(".kgrid").onclick = e=>{
@@ -436,12 +463,13 @@ function kanaView(name){
     v.querySelectorAll(".kc.sel").forEach(x=>x.classList.remove("sel")); b.classList.add("sel");
     const it = item(b.dataset.id); say(it.pic && !/^\(/.test(it.pic[0]) ? it.c+"、"+it.pic[0] : it.c);
     const other = name==="hiragana" ? K.toK(it.c) : K.toH(it.c);
-    $("#kn-d").innerHTML = `<div class="dbig jp">${esc(it.c)}</div><div class="row" style="justify-content:center"><b style="font-size:26px">${esc(it.r)}</b><button class="sm say" data-say="${esc(it.c)}">▶ Hear</button>${window.SPEAK?SPEAK.btn(it.c,it.c,it.r,""):""}</div>
-      ${kanaPic(it)}${it.tip?`<p><b>Memory hook:</b> ${esc(it.tip)}</p>`:""}<dl class="kv"><dt>${name==="hiragana"?"Katakana":"Hiragana"}</dt><dd class="jp" style="font-size:24px">${esc(other)}</dd><dt>In review</dt><dd>${S.cards[b.dataset.id]?"Yes":"Not yet"}</dd></dl>
+    $("#kn-d").innerHTML = `<div class="ov-pair"><div class="dbig jp">${esc(it.c)}</div>${OVERLAY.word(it.c)}</div>${[...it.c].map(c=>OVERLAY.caption(c)).filter(Boolean).map(t=>`<p class="hook-c">${esc(t)}</p>`).join("")}<div class="row" style="justify-content:center"><b style="font-size:26px">${esc(it.r)}</b><button class="sm say" data-say="${esc(it.c)}">▶ Hear</button>${window.SPEAK?SPEAK.btn(it.c,it.c,it.r,""):""}</div>
+      ${kanaPic(it)}<dl class="kv"><dt>${name==="hiragana"?"Katakana":"Hiragana"}</dt><dd class="jp" style="font-size:24px">${esc(other)}</dd><dt>In review</dt><dd>${S.cards[b.dataset.id]?"Yes":"Not yet"}</dd></dl>
       <button class="sm" id="kn-one">${S.cards[b.dataset.id]?"In your deck":"Add to reviews"}</button><h3 style="margin-top:18px">Stroke order</h3>${strokeBox(it.c)}`;
     mountStrokes($("#kn-d")); const sbx = $("#kn-d .sb"); if (sbx && sbx._paths) animate(sbx);
     $("#kn-one").onclick = ev=>{ addCards([b.dataset.id]); ev.target.textContent="In your deck"; b.classList.add("known"); };
   };
+  $("#kn-pics").onclick = ()=>{ kanaPics = !kanaPics; try { localStorage.setItem("nihongo.kanapics", kanaPics?"1":"0"); } catch(e){} kanaView(name); };
   $("#kn-flip").onclick = ()=>flipDeck(ids, name[0].toUpperCase()+name.slice(1));
   $("#kn-quiz").onclick = ()=>quiz(ids, name[0].toUpperCase()+name.slice(1));
   $("#kn-add").onclick = e=>{ const n = addCards(ids); e.target.textContent = n?`Added ${n}`:"All in reviews"; kanaView(name); };
@@ -530,7 +558,7 @@ function kanjiView(){
 function kanjiDetail(ch){
   const k = D.kanji.find(x=>x.k===ch); if (!k) return; kjSel = ch;
   const id = "kj:"+k.k;
-  $("#kj-detail").innerHTML = `<div class="row"><span class="chip">${LV[k.lvl]}</span><span class="small muted">${k.s?k.s+" strokes":""}</span></div><div class="row" style="justify-content:center;gap:24px"><div class="dbig jp">${esc(k.k)}</div>${k.pic?`<span class="em" style="font-size:80px" aria-hidden="true">${esc(k.pic)}</span>`:""}</div>
+  $("#kj-detail").innerHTML = `<div class="row"><span class="chip">${LV[k.lvl]}</span><span class="small muted">${k.s?k.s+" strokes":""}</span></div><div class="row" style="justify-content:center;gap:24px"><div class="dbig jp">${esc(k.k)}</div>${OVERLAY.tile(k.k)}</div>${OVERLAY.caption(k.k)?`<p class="hook-c">${esc(OVERLAY.caption(k.k))}</p>`:""}
   <h3 style="text-align:center">${esc(k.m)}</h3>
   <dl class="kv"><dt>On'yomi</dt><dd class="jp">${esc((k.on||[]).join("、")||"—")} <span class="muted small">${esc((k.on||[]).map(x=>K.kanaToRomaji(x)).join(", "))}</span></dd>
   <dt>Kun'yomi</dt><dd class="jp">${esc((k.kun||[]).join("、")||"—")} <span class="muted small">${esc((k.kun||[]).map(x=>K.kanaToRomaji(x.replace(/[.\-]/g,""))).join(", "))}</span></dd></dl>
@@ -566,7 +594,7 @@ function wordsView(){
   $("#w-cat").innerHTML = `<option value="">All categories</option>` + cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
   const list = wordsList();
   $("#w-count").textContent = `${list.length} words · ${list.filter(v=>S.cards[vid(v)]).length} in your reviews`;
-  $("#w-body").innerHTML = list.slice(0,wShow).map(v=>`<tr><td class="jp">${v.pic?`<span class="wem" aria-hidden="true">${esc(v.pic)}</span>`:""}${esc(v.jp)}</td><td><span class="jp">${esc(v.kana)}</span><br><span class="small muted">${esc(romaOf(v.kana))}</span></td><td>${esc(v.en)}</td><td class="small muted">${esc(v.pos||"")} · ${LV[v.lvl]||""}</td><td style="white-space:nowrap"><button class="sm say" data-say="${esc(v.kana)}" aria-label="Play">▶</button> ${window.SPEAK?SPEAK.btn(v.jp,v.kana,v.en,vid(v)):""} <button class="sm" data-add="${esc(vid(v))}">${S.cards[vid(v)]?"✓":"+"}</button></td></tr>`).join("") || `<tr><td class="muted">No words match.</td></tr>`;
+  $("#w-body").innerHTML = list.slice(0,wShow).map(v=>`<tr><td class="jp">${v.pic?`<span class="wem" aria-hidden="true">${esc(v.pic)}</span>`:""}${esc(v.jp)}</td><td><span class="jp">${esc(v.kana)}</span><br><span class="small muted">${esc(romaOf(v.kana))}</span></td><td>${esc(v.en)}</td><td class="small muted">${esc(v.pos||"")} · ${LV[v.lvl]||""}</td><td style="white-space:nowrap"><button class="sm" data-hook="${esc(vid(v))}" aria-label="Memory picture for ${esc(v.jp)}" title="Memory picture">🖼️</button> <button class="sm say" data-say="${esc(v.kana)}" aria-label="Play">▶</button> ${window.SPEAK?SPEAK.btn(v.jp,v.kana,v.en,vid(v)):""} <button class="sm" data-add="${esc(vid(v))}">${S.cards[vid(v)]?"✓":"+"}</button></td></tr>`).join("") || `<tr><td class="muted">No words match.</td></tr>`;
   $("#w-more").hidden = list.length <= wShow;
 }
 const vIds = list => { const ids = list.map(vid); if (S.set.reverse) list.forEach(v=>ids.push("vr:"+v.jp+"|"+v.kana)); return ids; };
@@ -574,7 +602,7 @@ $("#w-lv").onclick = e=>{ const b = e.target.closest("button"); if (b){ wLv=+b.d
 $("#w-cat").onchange = ()=>{ wShow=150; wordsView(); };
 $("#w-q").oninput = ()=>{ wShow=150; wordsView(); };
 $("#w-more").onclick = ()=>{ wShow+=200; wordsView(); };
-$("#w-body").onclick = e=>{ const b = e.target.closest("[data-add]"); if (b){ const v = item(b.dataset.add).d; addCards(vIds([v])); b.textContent="✓"; } };
+$("#w-body").onclick = e=>{ const hk = e.target.closest("[data-hook]"); if (hk) return hookDlg(item(hk.dataset.hook).d); const b = e.target.closest("[data-add]"); if (b){ const v = item(b.dataset.add).d; addCards(vIds([v])); b.textContent="✓"; } };
 $("#w-flip").onclick = ()=>flipDeck(wordsList().slice(0,300).map(vid), "Words");
 $("#w-quiz").onclick = ()=>quiz(wordsList().map(vid), "Words");
 $("#w-add").onclick = e=>{ const n = addCards(vIds(wordsList())); e.target.textContent = n?`Added ${n}`:"All in reviews"; wordsView(); };
@@ -899,7 +927,7 @@ function reveal(){
   if (shown) return; shown = true;
   const c = S.cards[rvCur], f = face(rvCur), r = rvRes || {ok:false, idk:true}, q = rvQ;
   const note = SK.elab[rvCur];
-  $("#rv-ans").innerHTML = f.back + (q && q.ctx ? `<div class="small" style="margin-top:8px"><span class="jp">${esc(q.ctx.jp)}</span> · ${esc(q.ctx.en)}</div>` : "") + (note ? `<div class="rv-note">✍️ <b>Your note:</b> ${esc(note)}</div>` : "");
+  $("#rv-ans").innerHTML = f.back + (q && q.ctx ? `<div class="small" style="margin-top:8px"><span class="jp">${esc(q.ctx.jp)}</span> · ${esc(q.ctx.en)}</div>` : "") + (note && kindOf(rvCur)!=="word" ? `<div class="rv-note">✍️ <b>Your note:</b> ${esc(note)}</div>` : "");
   $("#rv-ans").hidden = false; mountStrokes($("#rv-ans"));
   const ti = $("#rv-type"); if (ti) ti.disabled = true; $("#rv-card .rv-check")?.remove();
   if (f.say && !(q && q.audio)) say(f.say);
@@ -1002,7 +1030,7 @@ if (standalone) $("#pwa-state").textContent = "You're using the installed app.";
 try { if ("serviceWorker" in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register("sw.js").then(()=>{ if (!standalone) $("#pwa-state").textContent = "Works offline once loaded."; }).catch(()=>{}); } catch(e){}
 
 /* ---------- routing ---------- */
-const VIEWS = {quests:()=>window.QUESTS?.show(), toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();window.STICK?.homeBadge();}, today:()=>window.STICK?.show(), hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
+const VIEWS = {puzzles:()=>window.PUZZLES?.show(), quests:()=>window.QUESTS?.show(), toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();window.STICK?.homeBadge();}, today:()=>window.STICK?.show(), hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
 function route(){
   const h = (location.hash||"#home").slice(1); const v = VIEWS[h] ? h : "home";
   if (v!=="watch") window.WATCH?.hide();
@@ -1034,13 +1062,14 @@ document.addEventListener("keydown", e=>{
 });
 const setHH = ()=>document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px");
 setHH(); addEventListener("resize", setHH);
-window.NIHONGO = {esc, say, addCards, D, romaOf, cards: ()=>S.cards, items: ITEMS, item, face, SK, skSave, dayLog, introduce, pullForward, today, asKana, kanaNorm, meaningOk, LOOK, kanaId, openDlg, quiz, flipDeck, dueCount: ()=>dueList().length, picBox, mountStrokes, openGrammar: id=>{ gSel = id; location.hash = "#grammar"; if (location.hash==="#grammar") grammarView(); }};
-addEventListener("load", ()=>{ if (location.hash==="#watch") route(); });
+window.NIHONGO = {hookHTML, hookDlg, wordHook, esc, say, addCards, D, romaOf, cards: ()=>S.cards, items: ITEMS, item, face, SK, skSave, dayLog, introduce, pullForward, today, asKana, kanaNorm, meaningOk, LOOK, kanaId, openDlg, quiz, flipDeck, dueCount: ()=>dueList().length, picBox, mountStrokes, openGrammar: id=>{ gSel = id; location.hash = "#grammar"; if (location.hash==="#grammar") grammarView(); }};
+addEventListener("load", ()=>{ if (location.hash==="#watch"||location.hash==="#puzzles") route(); });
 route(); refreshCounts();
 
 /* ---------- load data ---------- */
 (async()=>{
-  const [kanji, vocab, sent, gram, mem] = await Promise.all(["kanji","vocab","sentences","grammar","memory"].map(getJSON));
+  const [kanji, vocab, sent, gram, mem, hooks] = await Promise.all([...["kanji","vocab","sentences","grammar","memory","hooks"].map(getJSON), OVERLAY.art()]);
+  D.hooks = hooks || {};
   D.kanji = Array.isArray(kanji)?kanji:[]; D.vocab = Array.isArray(vocab)?vocab:[]; D.sent = Array.isArray(sent)?sent:[]; D.gram = Array.isArray(gram)?gram:[]; D.mem = mem;
   D.kanji.forEach(k=>ITEMS.set("kj:"+k.k,{kind:"kanji",d:k,stage:k.lvl}));
   D.vocab.forEach(v=>{ ITEMS.set(vid(v),{kind:"vocab",d:v,stage:v.lvl}); ITEMS.set("vr:"+v.jp+"|"+v.kana,{kind:"vocab",d:v,rev:true,stage:v.lvl}); });
