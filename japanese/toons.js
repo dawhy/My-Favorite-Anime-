@@ -1,6 +1,7 @@
 /* Cartoons: two animated characters act out each vocabulary word and talk it through.
    Sensei Kitsune (a fox) teaches, Mochi (a cat) repeats and answers. Built live from the app's own data,
-   so every word in the word list is an episode. Voices use the device's speech engine. */
+   so every word in the word list is an episode. Voices are recordings in voices/ (made by
+   scripts/build_voices.py); a line with no recording falls back to the device's speech engine. */
 (() => {
   const N = window.NIHONGO, $ = s => document.querySelector(s), esc = N.esc;
   const PK = "nihongo.toons";
@@ -47,13 +48,66 @@
     "Time & calendar": ["#e0ecf7", "#b4cfe8"], "School & work": ["#e6f0d8", "#c3dca2"], "Feelings & personality": ["#ffe3ef", "#ffb3d1"],
     "Business & formal": ["#e3e6ec", "#bcc4d2"], "Colors & shapes": ["#fff1b8", "#ffd66b"], "People & family": ["#ffe9d6", "#ffc89e"]};
 
-  /* ---------- speech: returns a promise that ends when the line is spoken ---------- */
+  /* ---------- recorded voices ----------
+     voices/index.json: {common: {name: [offset, length]}, words: {"jp|kana": [pack, offset, fox, cat, english]},
+     sentences: {id: [pack, offset, length]}}. A pack is plain MP3 clips one after another, cut by byte range. */
+  let vIndex = null, audio = null, audioUrl = null, endLine = null;
+  const packs = new Map();
+  function loadIndex() {
+    return vIndex = vIndex || fetch("voices/index.json").then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => { vIndex = null; return null; });
+  }
+  function loadPack(name) {
+    if (!packs.has(name)) {
+      packs.set(name, fetch(`voices/${name}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { packs.delete(name); return null; }));
+      if (packs.size > 24) packs.delete([...packs.keys()].find(k => k !== "common" && k !== name));
+    }
+    return packs.get(name);
+  }
+  // a clip is "intro" (common), "f:"/"c:"/"e:" + jp|kana (fox, cat, English), or "s:" + sentence id
+  async function clip(id) {
+    const ix = await loadIndex(); if (!ix) return null;
+    const k = id.slice(2); let at;
+    if (id[1] !== ":") at = ix.common[id] && ["common", ...ix.common[id]];
+    else if (id[0] === "s") at = ix.sentences[k];
+    else { const w = ix.words[k]; at = w && {f: [w[0], w[1], w[2]], c: [w[0], w[1] + w[2], w[3]], e: [w[0], w[1] + w[2] + w[3], w[4]]}[id[0]]; }
+    if (!at) return null;
+    const buf = await loadPack(at[0]);
+    return buf && buf.slice(at[1], at[1] + at[2]);
+  }
+  const player = () => { if (!audio) { audio = new Audio(); audio.preload = "auto"; audio.preservesPitch = audio.webkitPreservesPitch = true; } return audio; };
+  const setRate = () => { if (audio) audio.defaultPlaybackRate = audio.playbackRate = pref.slow ? 0.75 : 1; };
+  // say one line: its recording if there is one, else the device's voice. Ends when the line has been spoken or stop() is pressed.
+  async function sayLine(line, my) {
+    const parts = await Promise.all((line.rec || []).map(clip));
+    if (my !== run) return;
+    if (parts.length && parts.every(Boolean) && await playRec(parts, line.who)) return;
+    if (my !== run) return;
+    await speak(line.jp.replace(/[「」]/g, ""), line.lang, line.who);
+  }
+  function playRec(parts, who) {   // resolves false if the browser would not play it
+    return new Promise(res => {
+      const a = player(), bytes = parts.reduce((n, p) => n + p.byteLength, 0);
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl = URL.createObjectURL(new Blob(parts, {type: "audio/mpeg"}));
+      let done = false;
+      const fin = ok => { if (done) return; done = true; endLine = null; clearTimeout(t); a.onended = a.onerror = a.onplaying = null; talk(who, false); res(ok); };
+      const t = setTimeout(() => { a.pause(); fin(true); }, bytes / 5000 / 0.75 * 1000 + 4000);   // 40 kbit/s; only if "ended" never comes
+      endLine = () => { a.pause(); fin(true); };
+      a.onended = () => fin(true); a.onerror = () => fin(false); a.onplaying = () => talk(who, true);
+      a.src = audioUrl; setRate();
+      a.play().catch(() => fin(false));
+    });
+  }
+
+  /* ---------- device speech (fallback): returns a promise that ends when the line is spoken ---------- */
   const voices = () => { try { return speechSynthesis.getVoices(); } catch (e) { return []; } };
   function pickVoice(lang, who) {
     const vs = voices().filter(v => lang === "ja" ? /^ja/i.test(v.lang) : /^en/i.test(v.lang));
     if (!vs.length) return null;
     // two different voices if the device has them, so the characters sound different
-    const male = vs.find(v => /otoya|ichiro|keita|male|daniel|alex|fred/i.test(v.name)), fem = vs.find(v => /kyoko|haruka|ayumi|nanami|female|samantha|karen/i.test(v.name));
+    const best = v => /natural|neural|premium|enhanced|siri|online|google/i.test(v.name) ? 1 : 0;
+    vs.sort((a, b) => best(b) - best(a));   // the clearest voices first
+    const male = vs.find(v => /otoya|ichiro|keita|\bmale|daniel|alex|fred/i.test(v.name)), fem = vs.find(v => /kyoko|haruka|ayumi|nanami|female|samantha|karen/i.test(v.name));
     return (who === "fox" ? male || vs[0] : fem || vs[vs.length - 1] || vs[0]);
   }
   function speak(text, lang, who, id) {
@@ -67,7 +121,7 @@
         const u = new SpeechSynthesisUtterance(text);
         u.lang = lang === "ja" ? "ja-JP" : "en-US";
         const v = pickVoice(lang, who); if (v) u.voice = v;
-        u.pitch = who === "cat" ? 1.45 : 0.85; u.rate = (lang === "ja" ? 0.9 : 1) * (pref.slow ? 0.75 : 1);
+        u.pitch = who === "cat" ? 1.2 : 0.95; u.rate = (lang === "ja" ? 0.9 : 1) * (pref.slow ? 0.75 : 1);
         u.onend = fin; u.onerror = () => setTimeout(fin, est);
         window.__toonUtt = u;
         if (!v && lang === "ja" && voices().length) { setTimeout(fin, est); return; }   // no Japanese voice: keep the cartoon moving on captions
@@ -103,18 +157,19 @@
   }
   function script(v) {
     const ex = exampleFor(v), en = shortEn(v.en);
+    const k = v.jp + "|" + v.kana, F = "f:" + k, C = "c:" + k;
     const L = [
-      {who: "fox", lang: "ja", jp: `今日の言葉は「${v.jp}」です。`, kana: `きょう の ことば は 「${v.kana}」 です。`, en: `Today's word is "${v.jp}".`, prop: "in"},
-      {who: "cat", lang: "ja", jp: `${v.kana}！`, kana: v.kana, en: "(repeating)", prop: "bounce"},
-      ...(pref.mic && window.SPEAK?.supported ? [{who: "fox", lang: "ja", jp: "一緒に言ってみて！", kana: "いっしょ に いって みて！", en: "Your turn: say it!", you: 1}] : []),
-      {who: "fox", lang: "ja", jp: `${v.jp}は英語で何ですか？`, kana: `${v.kana} は えいご で なん です か？`, en: `What is ${v.jp} in English?`},
-      {who: "cat", lang: "en", jp: `${en}!`, en: `It means "${v.en}".`, prop: "spin"},
+      {who: "fox", lang: "ja", jp: `今日の言葉は…「${v.jp}」。`, kana: `きょう の ことば は… 「${v.kana}」。`, en: `Today's word is… "${v.jp}".`, prop: "in", rec: ["intro", F]},
+      {who: "cat", lang: "ja", jp: `${v.kana}！`, kana: v.kana, en: "(repeating)", prop: "bounce", rec: [C]},
+      ...(pref.mic && window.SPEAK?.supported ? [{who: "fox", lang: "ja", jp: "一緒に言ってみて！", kana: "いっしょ に いって みて！", en: "Your turn: say it!", you: 1, rec: ["your"]}] : []),
+      {who: "fox", lang: "ja", jp: `「${v.jp}」。英語で何ですか？`, kana: `「${v.kana}」。 えいご で なん です か？`, en: `"${v.jp}". What is it in English?`, rec: [F, "ask"]},
+      {who: "cat", lang: "en", jp: /[?!]$/.test(en) ? en : `${en}!`, en: `It means "${v.en}".`, prop: "spin", rec: ["e:" + k]},
     ];
-    if (ex) L.push({who: "fox", lang: "ja", jp: ex.jp, kana: ex.kana, en: ex.en, ex: 1},
-                   {who: "cat", lang: "ja", jp: "なるほど！", kana: "なるほど！", en: "I see!"});
-    else L.push({who: "fox", lang: "ja", jp: `もう一度。${v.jp}。`, kana: `もう いちど。${v.kana}。`, en: `One more time: ${v.jp}.`},
-                {who: "cat", lang: "ja", jp: `${v.kana}！`, kana: v.kana, en: "(repeating)", prop: "bounce"});
-    L.push({who: "fox", lang: "ja", jp: "よくできました！", kana: "よく できました！", en: "Well done!", prop: "out"});
+    if (ex) L.push({who: "fox", lang: "ja", jp: ex.jp, kana: ex.kana, en: ex.en, ex: 1, rec: ["s:" + ex.id]},
+                   {who: "cat", lang: "ja", jp: "なるほど！", kana: "なるほど！", en: "I see!", rec: ["see"]});
+    else L.push({who: "fox", lang: "ja", jp: `もう一度。${v.jp}。`, kana: `もう いちど。${v.kana}。`, en: `One more time: ${v.jp}.`, rec: ["again", F]},
+                {who: "cat", lang: "ja", jp: `${v.kana}！`, kana: v.kana, en: "(repeating)", prop: "bounce", rec: [C]});
+    L.push({who: "fox", lang: "ja", jp: "よくできました！", kana: "よく できました！", en: "Well done!", prop: "out", rec: ["done"]});
     return L;
   }
   function setScene(v) {
@@ -137,10 +192,12 @@
   }
   async function episode(v, my) {
     setScene(v);
-    for (const line of script(v)) {
+    const lines = script(v);
+    lines.forEach(l => (l.rec || []).forEach(clip));   // fetch this word's recordings up front, so there are no gaps
+    for (const line of lines) {
       if (my !== run) return;
       showLine(line);
-      await speak(line.jp.replace(/[「」]/g, ""), line.lang, line.who);
+      await sayLine(line, my);
       if (my !== run) return;
       if (line.you) {   // the learner's turn: listen, check, react
         const box = $("#tc-speak");
@@ -148,10 +205,10 @@
           {title: "Your turn: say it", auto: true, closeOnResult: true, skipLabel: "Skip"});
         box.innerHTML = "";
         if (my !== run) return;
-        if (r && r.score >= 0.92) { showLine({who: "cat", lang: "ja", jp: "すごい！", kana: "すごい！", en: "Amazing!", prop: "spin"}); await speak("すごい！", "ja", "cat"); }
-        else if (r) {
-          const again = {who: "fox", lang: "ja", jp: `おしい！「${v.kana}」です。`, kana: `おしい！「${v.kana}」 です。`, en: `So close! It's "${v.kana}".`};
-          showLine(again); await speak(again.jp.replace(/[「」]/g, ""), "ja", "fox");
+        if (r) {
+          const reply = r.score >= 0.92 ? {who: "cat", lang: "ja", jp: "すごい！", kana: "すごい！", en: "Amazing!", prop: "spin", rec: ["wow"]}
+            : {who: "fox", lang: "ja", jp: `おしい！「${v.kana}」。`, kana: `おしい！「${v.kana}」。`, en: `So close! It's "${v.kana}".`, rec: ["close", "f:" + v.jp + "|" + v.kana]};
+          showLine(reply); await sayLine(reply, my);
         }
         if (my !== run) return;
       }
@@ -169,17 +226,24 @@
     }
   }
   let cur = null;
+  const SILENCE = (() => {   // 0.05 s of silence as a WAV
+    const n = 400, h = [0x52,0x49,0x46,0x46, 36+n&255,36+n>>8,0,0, 0x57,0x41,0x56,0x45, 0x66,0x6d,0x74,0x20, 16,0,0,0, 1,0,1,0, 0x40,0x1f,0,0, 0x40,0x1f,0,0, 1,0,8,0, 0x64,0x61,0x74,0x61, n&255,n>>8,0,0];
+    return "data:audio/wav;base64," + btoa(String.fromCharCode(...h, ...Array(n).fill(128)));
+  })();
   function play() {
     if (playing) return;
     playing = true; run++; setBtn();
     try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
     // iPhone only allows speech that starts inside a tap: say a silent blip now to unlock it
     try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+    // the same rule for the recordings: start the shared player inside the tap, with a moment of silence
+    try { const a = player(); a.src = SILENCE; a.play().catch(() => {}); } catch (e) {}
     if (cur && !word) word = cur;
     loop(run);
   }
   function stop() {
     playing = false; run++; setBtn();
+    if (endLine) endLine(); else if (audio) audio.pause();
     try { speechSynthesis.cancel(); } catch (e) {}
     talk("fox", false); talk("cat", false);
   }
@@ -223,12 +287,12 @@
         <label class="small">Topic <select id="tc-cat-f"><option value="">All topics</option>${cats.map(c => `<option ${c === pref.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
         <label class="small">Level <select id="tc-lvl-f"><option value="">All levels</option>${[5, 4, 3, 2, 1].map(l => `<option value="${l}" ${String(l) === pref.lvl ? "selected" : ""}>JLPT N${l}</option>`).join("")}</select></label>
       </div>
-      <p class="small muted">The characters speak with your device's voices. If you hear nothing, install a Japanese voice (iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese; Android: Settings → Text-to-speech → Google → Install voice data → Japanese). Captions keep playing either way.</p>
+      <p class="small muted">Voices: Kitsune-sensei is <span class="jp">VOICEVOX:玄野武宏</span>, Mochi is <span class="jp">VOICEVOX:ずんだもん</span>, and Mochi's English is Kokoro. If a recording can't load, your device's own voice reads the line. No sound? Check the volume and the silent switch.</p>
     </div>`;
     $("#tc-play").onclick = () => playing ? stop() : play();
     $("#tc-next").onclick = () => skip(1);
     $("#tc-prev").onclick = () => skip(-1);
-    $("#tc-slow").onclick = e => { pref.slow = !pref.slow; savePref(); e.target.textContent = pref.slow ? "0.75×" : "1×"; };
+    $("#tc-slow").onclick = e => { pref.slow = !pref.slow; savePref(); setRate(); e.target.textContent = pref.slow ? "0.75×" : "1×"; };
     $("#tc-ro").onclick = e => { pref.ro = !pref.ro; savePref(); e.target.classList.toggle("on", pref.ro); };
     $("#tc-mic").onclick = e => { pref.mic = !pref.mic; savePref(); e.target.classList.toggle("on", pref.mic);
       if (pref.mic && !window.SPEAK?.supported) $("#tc-speak").innerHTML = `<p class="small" style="color:var(--red)">This browser can't listen. Use Chrome or Edge (computer or Android), or Safari on iPhone.</p>`; };
@@ -243,7 +307,7 @@
   function show() {
     if (!(N.D.vocab || []).length) { $("#tc-body").innerHTML = `<p class="muted">Loading words…</p>`; setTimeout(show, 300); return; }
     if (!built) build();
-    voices();
+    voices(); loadIndex(); loadPack("common");
   }
   function hide() { if (playing) stop(); }
   window.TOONS = {show, hide};
