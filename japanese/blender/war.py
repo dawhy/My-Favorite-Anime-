@@ -36,6 +36,20 @@ def norms(Q,fs):
         if len(f)>3: a=a+np.cross(Q[f[2]]-Q[f[0]],Q[f[3]]-Q[f[0]])
         N_[f]+=a
     return N_/np.maximum(np.linalg.norm(N_,axis=1,keepdims=True),1e-9)
+def shoefront(Q,fs,za):
+    """one closed toe instead of five: hull the front of each foot and weld it to the boot"""
+    import bmesh
+    from scipy.spatial import ConvexHull
+    VV=[tuple(x) for x in Q]; FF=[list(f) for f in fs]; me=bpy.data.meshes.new('b'); me.from_pydata(VV,[],FF); bm=bmesh.new(); bm.from_mesh(me); r=bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary],sides=0); bmesh.ops.triangulate(bm,faces=r['faces']); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.verts.ensure_lookup_table(); bm.verts.index_update()
+    n0=len(fs); cap=[[v.index for v in f.verts] for f in bm.faces if all(v.is_valid for v in f.verts)]; have={frozenset(f) for f in FF}; cap=[f for f in cap if frozenset(f) not in have]; VV=[tuple(v.co) for v in bm.verts]
+    for x_ in(1,-1):
+        s=Q[(Q[:,0]*x_>0)&(Q[:,2]<za)]; tip=s[:,1].min()
+        for y0,y1,zt in((-1,.075,.2),(.045,.12,.2),(.09,.165,.07)):
+            q=s[(s[:,1]>tip+y0)&(s[:,1]<tip+y1)&(s[:,2]<zt)]; h=ConvexHull(q); c=q.mean(0); vs=[bm.verts.new(q[i]) for i in h.vertices]; m={int(i):k for k,i in enumerate(h.vertices)}
+            for t in h.simplices:
+                A,B_,C_=q[t]; t=t if np.cross(B_-A,C_-A)@(A-c)>0 else t[::-1]; bm.faces.new([vs[m[int(i)]] for i in t])
+    bm.to_mesh(me); bm.free(); o=bpy.data.objects.new('b',me); bpy.context.scene.collection.objects.link(o); r_=o.modifiers.new('r','REMESH'); r_.mode='VOXEL'; r_.voxel_size=.0055; m=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); R=np.array([x.co[:] for x in m.vertices]); rf=[list(p.vertices) for p in m.polygons]
+    ct=BVHTree.FromPolygons(VV,cap); bt=BVHTree.FromPolygons(VV,FF); dc=np.array([ct.find_nearest(Vector(x))[3] for x in R]); db=np.array([bt.find_nearest(Vector(x))[3] for x in R]); cut=(dc<.0055)&(dc<db-.0005)&(R[:,2]>za*.6); keep=[f for f in rf if not cut[f].all()]; u=np.unique(np.concatenate(keep)); mp=np.full(len(R),-1); mp[u]=np.arange(len(u)); keep=[[int(mp[i]) for i in f] for f in keep]; R=lap(R[u],keep,9,hold=edgehold(keep,len(u))); return R,keep
 def go(name):
     c=WAR[name]; t0=time.time(); parts={}; bpy.ops.wm.read_factory_settings(use_empty=True); fem=c['b'][1]=='female'
     b=c['b']; ex=FACE.get(c.get('face',name),()); v=base(*b,ex); P=bl(v); jn=lambda n:bl(joint(v,n)); j=dict(neck=jn('neck'),sh=jn('l-shoulder'),el=jn('l-elbow'),ha=jn('l-hand'),pel=jn('pelvis'),kn=jn('l-knee'),an=jn('l-ankle'),head=jn('head')); we=j['pel'][2]+.10
@@ -59,11 +73,16 @@ def go(name):
     solid=[]
     def shell(n,keep,off,mat,smooth=4,tris=1500,rough=0,W_=None,edge=.35):
         """a piece of clothing grown off the body: chosen faces, pushed out, relaxed until it hangs like cloth, edges turned in"""
-        fi=np.where(keep)[0]; us=np.unique(np.concatenate([bodyF[i] for i in fi])); mp=np.full(nb,-1); mp[us]=np.arange(len(us)); fs=[[int(mp[i]) for i in bodyF[k]] for k in fi]; sb=45 if n in('boots','shoes','feet','greave') else 70 if n in('top','tabtop','surtop','mail','plate','yoke') else 2 if n in('glove','hands','hood','mask','coif') else 14; Q0=lap(P[us],fs,sb,hold=np.where(np.isin(np.arange(len(us)),[i for i in range(len(us))]),1.,1.)*edgehold(fs,len(us))); gn=norms(Q0,fs)
+        # soften the outline first: how much each point of the body belongs to the garment
+        kf=np.asarray(keep,float); num=np.zeros(nb); den=np.zeros(nb)
+        for f,k_ in zip(bodyF,kf): num[f]+=k_; den[f]+=1
+        fld=num/np.maximum(den,1); thin=n in('mask','hood','gorget','wrist','glove','hands','cuff'); fld=lap(np.repeat(fld[:,None],3,1),bodyF,3 if thin else 9)[:,0]; keep=np.array([fld[f].max()>.5 for f in bodyF])
+        fi=np.where(keep)[0]; us=np.unique(np.concatenate([bodyF[i] for i in fi])); mp=np.full(nb,-1); mp[us]=np.arange(len(us)); fs=[[int(mp[i]) for i in bodyF[k]] for k in fi]; sb=45 if n in('boots','shoes','feet','greave') else 70 if n in('top','tabtop','surtop','mail','plate','fur','mask','und','mailtop','gorget') else 2 if n in('glove','hands','hood','coif') else 14; Q0=lap(P[us],fs,sb,hold=np.where(np.isin(np.arange(len(us)),[i for i in range(len(us))]),1.,1.)*edgehold(fs,len(us))); gn=norms(Q0,fs)
         if sb==70:   # keep the smoothed cloth outside the body everywhere, without following every bump
             m_=np.maximum(0,((P[us]-Q0)*gn).sum(1)); E_=np.array(sorted({tuple(sorted((f[q],f[(q+1)%len(f)]))) for f in fs for q in range(len(f))}))
             for _ in range(6): k_=m_.copy(); np.maximum.at(k_,E_[:,0],m_[E_[:,1]]*.93); np.maximum.at(k_,E_[:,1],m_[E_[:,0]]*.93); m_=k_
             Q0=Q0+gn*lap(np.repeat(m_[:,None],3,1),fs,12)[:,:1]
+        if n=='top' and fem: Q0=lap(Q0,fs,120,hold=edgehold(fs,len(us))*np.clip((j['sh'][2]-.02-Q0[:,2])/.05,0,1)); gn=norms(Q0,fs); Q0=Q0+gn*.012
         if n in('boots','shoes','feet'):   # a last: one smooth shape round all the toes
             for x_ in(1,-1):
                 sd=np.where((Q0[:,0]*x_>0)&(Q0[:,2]<j['an'][2]+.01))[0]; R_=Q0[sd].copy(); zc=.035; dr=np.linspace(0,2*np.pi,28,endpoint=False); D_=np.stack([np.cos(dr),np.sin(dr)],1); y1,y0=R_[:,1].max(),R_[:,1].min()
@@ -81,7 +100,26 @@ def go(name):
             if k==1: bd[list(e)]=True
         Q=lap(Q,fs,smooth,hold=np.where(bd,.6,1.)); d=((Q-Q0)*gn).sum(1); Q+=gn*np.maximum(0,off*.55-d)[:,None]
         if rough: h=np.sin(Q[:,0]*61+Q[:,2]*37)*np.sin(Q[:,1]*53-Q[:,2]*29); Q+=gn*(h*rough)[:,None]
-        Q[bd]=Q[bd]*(1-edge)+(Q0+gn*.003)[bd]*edge; solid.append((Q,fs)); add(n,Q,fs,np.stack([Q[:,0]*2,Q[:,2]*2],1),W_ or wts,mat,tris); return Q,fs
+        # cut along the smooth outline
+        fv=fld[us]; Q=list(Q); Q0=list(Q0); gn=list(gn); new={}; out_=[]
+        def cutp(a,b):
+            k_=(min(a,b),max(a,b))
+            if k_ not in new:
+                t=np.clip((.5-fv[k_[0]])/(fv[k_[1]]-fv[k_[0]]),.04,.96); new[k_]=len(Q)
+                for L_ in(Q,Q0,gn): L_.append(L_[k_[0]]*(1-t)+L_[k_[1]]*t)
+            return new[k_]
+        for f in fs:
+            for t_ in([f[0],f[1],f[2]],)+(([f[0],f[2],f[3]],) if len(f)>3 else ()):
+                pg=[]
+                for q in range(3):
+                    a,b=t_[q],t_[(q+1)%3]
+                    if fv[a]>.5: pg.append(a)
+                    if (fv[a]>.5)!=(fv[b]>.5): pg.append(cutp(a,b))
+                if len(pg)>2: out_.append(pg)
+        Q,Q0,gn=map(np.array,(Q,Q0,gn)); u_=np.unique(np.concatenate([np.array(f) for f in out_])); m_=np.full(len(Q),-1); m_[u_]=np.arange(len(u_)); fs=[[int(m_[i]) for i in f] for f in out_]; Q,Q0,gn=Q[u_],Q0[u_],gn[u_]; bd=edgehold(fs,len(Q))==0
+        Q[bd]=Q[bd]*(1-edge)+(Q0+gn*.003)[bd]*edge; 
+        if n in('boots','shoes','feet'): Q,fs=shoefront(Q,fs,j['an'][2])
+        solid.append((Q,fs)); add(n,Q,fs,np.stack([Q[:,0]*2,Q[:,2]*2],1),W_ or wts,mat,tris); return Q,fs
     def surf(): 
         vs=[tuple(x) for x in P[:nb]];fs=[f for f in bodyF]
         for Q,f in solid: o=len(vs); vs+=[tuple(x) for x in Q]; fs=fs+[[i+o for i in a] for a in f]
@@ -138,24 +176,24 @@ def go(name):
         trous('legs',.020,'lower',10); shell('top',body_|armU|armF,.013,'main',7,2400); shell('feet',(ft+shn>.5)&(z<j['an'][2]+.17),.007,'wrap',2,900); shell('gaunt',armF&(up<.2),.017,'leather',4,500); skq.append(skirt('tails',we+.02,j['pel'][2]-.15,'main',.10,.0,8,700)); belt('belt',we-.02,.075,'belt',.004)
         hk=(hd>.3)&(z>nz-.03)&~((abs(z-ez)<.0215)&(fr<ey+.055)); shell('hood',hk,.0085,'hood',5,1700,edge=.8); shell('mask',(hd>.3)&(z<ez-.012)&(z>nz-.02)&(fr<ey+.09),.0125,'hood',8,500); hide|=~((hd>.3)&(abs(z-ez)<.05)|(hn>.3))
     if name=='viking':
-        trous('legs',.017,'lower',6); shell('boots',(ft+shn>.5)&(z<j['kn'][2]-.09),.016,'leather',4,1300); shell('slv',(armU|armF)&(hn<.35),.012,'main',5,1000); shell('mail',body_|(up>.45)&(fo<.25),.019,'mail',9,2200); skq.append(skirt('tunic',we+.01,j['kn'][2]+.07,'main',.32,.05,13,1700)); skq.append(skirt('mailskirt',we+.015,j['pel'][2]-.16,'mail',.30,.03,11,1000,off=.018)); belt('belt',we-.015,.05,'leather',.004,.007); shell('brac',armF&(z<j['el'][2]-.03)&(hn<.25),.017,'leather',3,500); shell('fur',(torso+up>.5)&(z>j['sh'][2]-.015)&(z<nz+.02)&(X<j['sh'][0]+.055),.036,'fur',4,1000,.009); hide|=~((hd>.25)|(hn>.2))
+        trous('legs',.017,'lower',6); shell('boots',(ft+shn>.5)&(z<j['kn'][2]-.09),.016,'leather',4,1300); shell('slv',(armU|armF)&(hn<.35),.012,'main',5,1000); shell('und',body_,.009,'main',6,900); shell('mail',body_|(up>.45)&(fo<.25),.019,'mail',9,2200); skq.append(skirt('tunic',we+.01,j['kn'][2]+.07,'main',.32,.05,13,1700)); skq.append(skirt('mailskirt',we+.015,j['pel'][2]-.16,'mail',.30,.03,11,1000,off=.018)); belt('belt',we-.015,.05,'leather',.004,.007); shell('brac',armF&(z<j['el'][2]-.03)&(hn<.25),.017,'leather',3,500); shell('fur',(torso+up>.5)&(z>j['sh'][2]-.015)&(z<nz+.02)&(X<j['sh'][0]+.055),.044,'fur',4,1000,.009); hide|=~((hd>.25)|(hn>.2)|(z>nz-.075)&(X<.10)&(up<.1))
     if name=='musket':
         trous('legs',.030,'lower',10,zlo=j['kn'][2]-.06); shell('boots',(ft+shn+th>.5)&(z<j['kn'][2]+.05),.019,'leather',6,1500); shell('cuff',(shn+th>.5)&(abs(z-j['kn'][2]-.04)<.06),.034,'leather',5,500); shell('slv',(armU|armF)&(hn<.3),.026,'shirt',7,1500); shell('wrist',armF&(z<j['ha'][2]+.11)&(hn<.5),.02,'shirt',2,400,.004); shell('top',body_,.016,'under',8,1200)
-        Q=skirt('tabard',we+.06,j['kn'][2]+.05,'main',.24,.035,9,1700,off=.016); skq.append(Q); shell('tabtop',body_&(z>we-.03)&(up<.55),.027,'main',9,1500); cross(j['sh'][2]-.10,.034,.15,.05,.23,'trim'); belt('belt',we-.01,.05,'leather',.003); hide|=~((hd>.25)|(hn>.2))
+        Q=skirt('tabard',we+.06,j['kn'][2]+.05,'main',.24,.035,9,1700,off=.016); skq.append(Q); shell('tabtop',body_&(z>we-.03)&(up<.55),.027,'main',9,1500); cross(j['sh'][2]-.10,.034,.15,.05,.23,'trim'); belt('belt',we-.01,.05,'leather',.003); hide|=~((hd>.25)|(hn>.2)|(z>nz-.075)&(X<.10)&(up<.1))
     if name=='spain':
-        shell('hose',(th+shn>.4)&(ft<.5),.006,'under',2,1300); shell('shoes',(ft>.4)&(z<j['an'][2]+.03),.009,'leather',2,700); shell('trunkhose',leg&(z>j['kn'][2]+.17),.055,'main',12,1300,.006); shell('slvU',armU,.034,'main',9,1100,.004); shell('slvF',armF&(hn<.35),.012,'main',3,700); shell('plate',body_&(z>we-.02)&(up<.42),.024,'steel',16,1700); shell('gorget',(z>nz-.055)&(z<nz+.02)&(torso+hd>.5)&(X<.12),.03,'steel',6,500); skq.append(skirt('tasset',we+.0,j['pel'][2]-.09,'steel',.16,.0,8,500,off=.030,frames=4)); belt('belt',we-.015,.04,'leather',.012); hide|=~((hd>.25)|(hn>.2))
+        shell('hose',(th+shn>.4)&(ft<.5),.006,'under',2,1300); shell('shoes',(ft>.4)&(z<j['an'][2]+.03),.009,'leather',2,700); shell('trunkhose',leg&(z>j['kn'][2]+.17),.055,'main',12,1300,.006); shell('slvU',armU,.034,'main',9,1100,.004); shell('slvF',armF&(hn<.35),.012,'main',3,700); shell('und',body_,.010,'main',6,1000); shell('plate',body_&(z>we-.02)&(up<.42),.024,'steel',16,1700); shell('gorget',(z>nz-.055)&(z<nz+.02)&(torso+hd>.5)&(X<.12),.03,'steel',6,500); skq.append(skirt('tasset',we+.0,j['pel'][2]-.09,'steel',.16,.0,8,500,off=.030,frames=4)); belt('belt',we-.015,.04,'leather',.012); hide|=~((hd>.25)|(hn>.2)|(z>nz-.075)&(X<.10)&(up<.1))
     if name=='knight':
         shell('legs',leg,.013,'mail',4,1400); shell('greave',(shn>.5)&(z<j['kn'][2]-.0),.02,'steel',6,900); shell('knee',(abs(z-j['kn'][2])<.055)&(th+shn>.6)&(fr<j['kn'][1]+.02),.036,'steel',4,300); shell('shoes',(ft>.4)&(z<j['an'][2]+.05),.012,'steel',3,800); shell('slv',(armU|armF)&(hn<.35),.015,'mail',5,1500); shell('pauld',(up>.55)&(z>j['sh'][2]-.10),.03,'steel',6,500); shell('vamb',armF&(z<j['el'][2]-.02),.022,'steel',4,600); shell('hands',hn>.3,.006,'steel',1,1400)
-        shell('surtop',body_&(z>we-.03)&(up<.5),.024,'shirt',10,1500); skq.append(skirt('surcoat',we+.03,j['kn'][2]-.16,'shirt',.22,.06,11,2000,off=.012)); cross(j['sh'][2]-.11,.05,.24,.09,.30,'main'); belt('belt',we-.02,.045,'leather',.004); shell('coif',(hd>.3)&(z>nz-.03)|(z>nz-.06)&(torso>.4)&(X<.14),.02,'mail',5,1300); hide[:]=True
+        shell('mailtop',body_|(up>.4)&(fo<.2),.013,'mail',6,1300); shell('surtop',body_&(z>we-.03)&(up<.5),.024,'shirt',10,1500); skq.append(skirt('surcoat',we+.03,j['kn'][2]-.16,'shirt',.22,.06,11,2000,off=.012)); cross(j['sh'][2]-.11,.05,.24,.09,.30,'main'); belt('belt',we-.02,.045,'leather',.004); shell('coif',(hd>.3)&(z>nz-.03)|(z>nz-.06)&(torso>.4)&(X<.14),.02,'mail',5,1300); hide[:]=True
     if name=='zulu':
         skq.append(skirt('hide',we-.03,j['pel'][2]-.20,'hide',.28,.05,10,900)); belt('belt',we-.045,.045,'leather',.004); hide|=(th>.8)&(z>j['pel'][2]-.06)&False
     if name=='oni':
         skq.append(skirt('tiger',we+.0,j['kn'][2]+.05,'tiger',.30,.07,9,1200)); belt('belt',we-.02,.07,'rope',.006,.02); 
     if name=='pink':
-        trous('legs',.012,'lower',6); shell('boots',(ft+shn>.5)&(z<j['kn'][2]-.1),.015,'leather',3,1300); shell('top',(torso>.4)&(z<j['sh'][2]-.028)&(up<.3)&(z>we-.06),.009,'main',5,1700); s_=lambda q:(torso+up>.6)&(z>j['sh'][2]-.10)&(z<nz+.0)&(abs(X-.078)<.019); shell('straps',s_(0),.012,'leather',1,500,edge=.1); belt('belt',we-.05,.05,'leather',.004); shell('glove',(armF|(hn>.3))&(z<j['el'][2]-.12)&(side>0),.007,'leather',1,1200)
+        trous('legs',.012,'lower',6); shell('boots',(ft+shn>.5)&(z<j['kn'][2]-.1),.015,'leather',3,1300); shell('top',(torso>.4)&(z<j['sh'][2]+.012)&(up<.42)&(z>we-.06),.019,'main',5,1900); belt('belt',we-.05,.05,'leather',.004); shell('glove',(armF|(hn>.3))&(z<j['el'][2]-.12)&(side>0),.007,'leather',1,1200)
         hide|=(torso>.4)&(z<j['sh'][2]-.07)&(up<.15)|leg|(ft>.4)
     if name=='wine':
-        trous('legs',.009,'lower',4,1700); shell('boots',(ft+shn>.5)&(z<j['kn'][2]-.04),.013,'leather',3,1400); shell('top',(body_|armU|armF)&(hn<.4),.0085,'rib',4,3200); shell('yoke',(torso+up>.6)&(z>j['sh'][2]-.075)&(z<nz-.0),.0135,'main',4,900); belt('belt',we-.05,.045,'leather',.004); shell('glove',hn>.3,.004,'leather',0,1300); hide|=~((hd>.25))
+        trous('legs',.009,'lower',4,1700); shell('boots',(ft+shn>.5)&(z<j['kn'][2]-.04),.013,'leather',3,1400); shell('top',(body_|armU|armF)&(hn<.4)&((z>we-.035)|(up+fo>.4)),.0085,'rib',4,3200); belt('belt',we-.05,.045,'leather',.004); shell('glove',hn>.3,.004,'leather',0,1300); hide|=~((hd>.25))
     collarw=lambda p:np.tile(np.eye(16)[2]*.75+np.eye(16)[3]*.25,(len(p),1))
     if name in('pink','wine'):   # tall stand collar
         sg=44; n_=j['neck']; Q=[]; zz=[-.026,-.01,.012,.034,.054,.062,.052] if name=='wine' else [-.03,-.012,.01,.034,.052,.058,.048]; 
@@ -163,7 +201,7 @@ def go(name):
             for i in range(sg): t=i/sg*2*np.pi; r=.064+(.026 if k==0 else .010 if k==1 else .003+.004*np.sin(k*2.6)*(name=='pink')); r+=.004*(k>=4)-.006*(k==6); Q.append((np.sin(t)*r*1.02,n_[1]-.004+.10*dz-np.cos(t)*r*1.12,n_[2]+.012+dz-(.018*max(0,np.cos(t))**2*(k>2))))
         add('collar',np.array(Q),tube(range(len(zz)),sg),np.array([[i/sg*2,k/7*.3] for k in range(len(zz)) for i in range(sg)]),collarw,'leather' if name=='pink' else 'rib')
     show=[bodyT[i] for i in np.where(~hide)[0]]; low=nz-.055; hf=[f for f,i in zip(show,np.where(~hide)[0]) if C[i][2]>low]; rf=[f for f,i in zip(show,np.where(~hide)[0]) if C[i][2]<=low]
-    if hf: add('head',P,hf,VT,wts,'skin',2600 if name!='ninja' else 1400,True)
+    if hf: add('head',P,hf,VT,wts,'skin',7000 if name!='ninja' else 3500,True)
     if rf: add('limbs',P,rf,VT,wts,'skin',1500 if name not in('zulu','oni','pink') else 5200,True)
     if name!='knight':
         for s in 'lr':

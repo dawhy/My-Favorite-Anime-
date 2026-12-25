@@ -1,6 +1,8 @@
 import kimono as K
 from kimono import *
 from scipy.spatial import cKDTree
+import scipy.sparse as sp
+from war import lap as wlap,edgehold
 from PIL import Image
 CAST={'manb':dict(b=('african','male','young','average','average'),skin='middleage_african_male',hair='short01',g='robe'),'mali':dict(b=('african','male','young','average','average'),skin='young_african_male',g='robe'),'samurai':dict(b=('asian','male','young','average','average'),skin='young_asian_male',hair='ponytail01',g='hak'),
  'master':dict(b=('asian','male','old','average','average'),skin='old_asian_male',hair='ponytail01',g='hak'),
@@ -12,11 +14,14 @@ CAST={'manb':dict(b=('african','male','young','average','average'),skin='middlea
  'cityf':dict(b=('asian','female','young','average','average'),skin='young_asian_female',hair='bob01',c=['female_elegantsuit01','shoes03'])}
 from faces import FACE
 def go(name):
-    c=dict(CAST[name.split('_')[0]]); HQ='-hq' in sys.argv; c['b']=c['b']+((FACE.get({'lady':'lady_1','neon':'neon'}.get(name,name) if not HQ else name,()),) if (HQ or name in('lady','neon')) else ()); full=name; name=name.split('_')[0]; t0=time.time(); parts={}; g=c.get('g')
+    c=dict(CAST[name.split('_')[0]]); HQ='-hq' in sys.argv; c['b']=c['b']+((FACE.get({'lady':'lady_1','neon':'neon'}.get(name,name) if not HQ else name,()),) if 1 else ()); full=name; name=name.split('_')[0]; t0=time.time(); parts={}; g=c.get('g')
     if g=='hak': K.SLV=1.75 if name=='samurai' else 1.15
     if g=='robe': K.FLARE=.10 if 'lady'!=name else .02; K.PLEAT=.006; K.SLV=.8 if name in('man','manb') else 1.25; K.LEN=.1
     if name=='mali': K.FLARE=.42; K.PLEAT=.03; K.SLV=1.9; K.WS=1.35
-    if g: v,P,body,ob,out,j=build(c['b'])
+    if g:
+        ck=f'cast/sim_{name}.pkl'
+        if os.path.exists(ck) and '-fresh' not in sys.argv: bpy.ops.wm.read_factory_settings(use_empty=True); _,_,out,j=pickle.load(open(ck,'rb')); ob={}; v=base(*c['b']); P=bl(v)
+        else: v,P,body,ob,out,j=build(c['b']); pickle.dump((v,P,out,j),open(ck,'wb'))
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True); v=base(*c['b']); P=bl(v); ob={}; jn=lambda n:bl(joint(v,n)); j=dict(neck=jn('neck'),sh=jn('l-shoulder'),el=jn('l-elbow'),ha=jn('l-hand'),pel=jn('pelvis'),kn=jn('l-knee'),an=jn('l-ankle'))
     bodyF=[f for g_,f in F if g_=='body']; nb=13380; kd=cKDTree(P[:nb])
@@ -46,8 +51,8 @@ def go(name):
         p=np.array(p); hi=np.array([tuple(x.vector) for x in m.vertex_normals]); i0=cKDTree(Q).query(p)[1]; N=hi[i0]; W_=W(p); parts[n]=dict(p=p,n=N,uv=np.array(u),i=np.array(I),w=W_,mat=mat)
     # body skin that shows
     zc=lambda f:np.mean([P[i][2] for i,_ in f]); hw=W16[:,[6,9]].sum(1); fw=W16[:,[12,15]].sum(1); hd=W16[:,3]; low=j['neck'][2]-.055
-    fore=W16[:,[5,8]].sum(1); show=[f for f in bodyF if zc(f)>low and np.mean([hd[i] for i,_ in f])>.02 or np.mean([hw[i] for i,_ in f])>.3 or (g or name=='cityf') and (np.mean([fore[i] for i,_ in f])>.5) or (g and np.mean([fw[i] for i,_ in f])>.3) or (name=='cityf' and zc(f)<.55)]
-    headF=[f for f in show if zc(f)>low]; rest_=[f for f in show if zc(f)<=low]; add('head',P,headF,VT,lambda p:wts(p),'skin',2600,True); add('limbs',P,rest_,VT,lambda p:wts(p),'skin',1500,True)
+    fore=W16[:,[5,8]].sum(1); show=[f for f in bodyF if zc(f)>low and np.mean([hd[i] for i,_ in f])>.02 and (not g or np.mean([hd[i] for i,_ in f])>.3 or abs(np.mean([P[i][0] for i,_ in f]))<.078) or (g and zc(f)>j['neck'][2]-.17 and abs(np.mean([P[i][0] for i,_ in f]))<.078 and (zc(f)>j['neck'][2]-.04 or np.mean([P[i][1] for i,_ in f])<j['neck'][1])) or np.mean([hw[i] for i,_ in f])>.3 or (g or name=='cityf') and (np.mean([fore[i] for i,_ in f])>.5) or (g and np.mean([fw[i] for i,_ in f])>.3) or (name=='cityf' and zc(f)<.55)]
+    cut_=j['neck'][2]-.18 if g else low; headF=[f for f in show if zc(f)>cut_ and np.mean([hw[i]+fore[i] for i,_ in f])<.3]; hs_=set(map(id,headF)); rest_=[f for f in show if id(f) not in hs_]; add('head',P,headF,VT,lambda p:wts(p),'skin',7000,True); add('limbs',P,rest_,VT,lambda p:wts(p),'skin',1500,True)
     eye=np.zeros(16); eye[3]=1; only=lambda b:(lambda p:np.tile(np.eye(16)[GB.index(b)],(len(p),1)))
     for s in 'lr':
         hv=P[list(GV['helper-%s-eye'%s])]; ce=(hv.max(0)+hv.min(0))/2; r=(hv.max(0)-hv.min(0))[2]/2; bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=12,radius=1); so=bpy.context.object; Q=np.array([x.co[:] for x in so.data.vertices]); fa=[list(p.vertices) for p in so.data.polygons]; Q=np.stack([Q[:,0],-Q[:,2],Q[:,1]],1); uv=np.stack([.5+Q[:,0]*.5,.5+Q[:,2]*.5],1); uv[Q[:,1]>0]=[.02,.02]; add('eye'+s,Q*r*1.0+ce,fa,uv,only('head'),'eye')
@@ -70,8 +75,80 @@ def go(name):
             def f(p):
                 w=wts(p,8); W_=np.zeros_like(w); t=np.clip((j['el'][2]+.04-p[:,2])/.08,0,1); W_[:,a]=1-t; W_[:,b]=t; W_[:,2]=np.clip(w[:,2],0,.5); W_[:,a]*=1-W_[:,2]; W_[:,b]*=1-W_[:,2]; return W_
             return f
-        Q,fa,uv=out['top']; topQ=Q; add('top',Q,fa,uv,tw,'main',2600,smooth=1); 
-        for s in (1,-1): Q,fa,uv=out['slv%d'%s]; add('slv%d'%s,Q,fa,uv,sw(s),'main',1500,smooth=2)
+        topQ=np.array(out['top'][0]); sgT,sgS=96,44; lim=j['sh'][0]+.004; ex_=np.abs(topQ[:,0])-lim; topQ[:,0]=np.where(ex_>0,np.sign(topQ[:,0])*(lim+ex_*.18),topQ[:,0]); topQ=wlap(topQ,out['top'][1],14,hold=np.clip((topQ[:,2]-(j['sh'][2]-.24))/.08,0,1)*edgehold(out['top'][1],len(topQ))); out['top']=(topQ,)+tuple(out['top'][1:])
+        def frame(Q,sg,mu,mv):   # where on the flat cloth a point of the joined robe came from
+            Q=np.asarray(Q); n_=len(Q)//sg; fq=tube(range(n_),sg); tr=BVHTree.FromPolygons([tuple(x) for x in Q],fq)
+            def f(x):
+                h=tr.find_nearest(Vector(x)); k,i=h[2]//sg,h[2]%sg; q=fq[h[2]]; A=Q[q[0]]; e=Q[q[1]]-A; g_=Q[q[3]]-A; d=np.array(h[0])-A; return h[3],i+np.clip(d@e/max(e@e,1e-9),0,1),(k+np.clip(d@g_/max(g_@g_,1e-9),0,1))*mv
+            return f,fq,n_
+        src=[]; obs=[]; caps=[]
+        ttop=BVHTree.FromPolygons([tuple(x) for x in topQ],out['top'][1])
+        for key in('top','slv1','slv-1'):
+            Q=np.array(out[key][0]); sg=sgT if key=='top' else sgS; f,fq,n_=frame(Q,sg,1,1/((len(Q)//sg)-1)); src.append((f,sg)); s_=0 if key=='top' else 1 if key=='slv1' else -1
+            if s_:   # the lower sleeve must hang clear of the body, or the two would be welded together
+                for _ in range(2):
+                    for i,x in enumerate(Q):
+                        if x[2]<j['sh'][2]-.15:
+                            h=ttop.find_nearest(Vector(x)); nr=h[1]; o_=np.array([h[0][0],h[0][1]-j['pel'][1],0]); nr=nr if nr@Vector(o_)>0 else -nr; d=(Vector(x)-h[0])@nr
+                            if d<.02: Q[i]=x+np.array(nr)*(.02-d)
+                for k in range(len(Q)//sg):   # a flat sleeve still has two sides
+                    R_=Q[k*sg:(k+1)*sg]; m_=R_.mean(0); u_,s1,vt=np.linalg.svd(R_-m_,full_matrices=False); ax_=vt[1]; q_=(R_-m_)@ax_; a_=(R_-m_)@vt[0]; L_=max(np.abs(a_).max(),1e-4); want=.013*np.sqrt(np.clip(1-(a_/L_)**2,0,1))+.004; sg_=np.where(np.arange(sg)<sg/2,1,-1); side_=np.sign((q_*sg_).sum()) or 1; mid=np.zeros(sg)
+                    for i in range(sg): o_=(sg-i)%sg; mid[i]=(q_[i]+q_[o_])/2
+                    h_=(q_-mid)*sg_*side_; h_=np.maximum(h_,want); Q[k*sg:(k+1)*sg]=R_+((mid+h_*sg_*side_)-q_)[:,None]*ax_
+                Q=wlap(Q,fq,2,hold=edgehold(fq,len(Q)))
+                r0=Q[:sg]; c0=r0.mean(0); inn=[c0+(r0-c0)*k_+np.array([-s_*x_,0,z_]) for x_,z_,k_ in((.075,.012,.72),(.035,.008,.9))]; Q=np.concatenate([*inn,Q])
+            n2=len(Q)//sg; fa=[list(q) for q in tube(range(n2),sg)]; V=[tuple(x) for x in Q]; e0=len(V); V+= [tuple(Q[:sg].mean(0)),tuple(Q[-sg:].mean(0))]; c1=[(e0,(i+1)%sg,i) for i in range(sg)]; c2=[(e0+1,(n2-1)*sg+i,(n2-1)*sg+(i+1)%sg) for i in range(sg)]; fa+=c1+c2; obs.append((V,fa)); caps.append((V,(c1 if not s_ else [])+c2))
+        import bmesh
+        from scipy.spatial import ConvexHull
+        for s_,(V,fa) in zip((1,-1),obs[1:3]):   # a rounded shoulder that bridges body and sleeve
+            a_=np.array(V[sgS*3:sgS*8]); a_=a_[a_[:,2]>a_[:,2].max()-.11]; b_=topQ[(topQ[:,0]*s_>j['sh'][0]-.055)&(topQ[:,2]>j['sh'][2]-.075)]; q=np.concatenate([a_,b_]); h=ConvexHull(q); mm=q.mean(0); f_=[]
+            for t in h.simplices: A,B_,C_=q[t]; f_.append(list(map(int,t if np.cross(B_-A,C_-A)@(A-mm)>0 else t[::-1])))
+            obs.append(([tuple(x) for x in q],f_))
+        for V,fa in obs[1:3]:   # keep the hanging end of the sleeve in one volume even where its two sides cross
+            nr=(len(V)-2)//sgS
+            for k in range(int(nr*.5),nr-1):
+                q=np.array(V[k*sgS:(k+2)*sgS]); mm=q.mean(0); u_,s1,vt=np.linalg.svd(q-mm,full_matrices=False); q=np.concatenate([q+vt[2]*.007,q-vt[2]*.007]); h=ConvexHull(q); obs.append(([tuple(x) for x in q],[list(map(int,t if np.cross(q[t[1]]-q[t[0]],q[t[2]]-q[t[0]])@(q[t[0]]-mm)>0 else t[::-1])) for t in h.simplices]))
+        VV=[];FF=[]
+        for V,fa in obs: o0=len(VV); VV+=V; FF+=[[i+o0 for i in f] for f in fa]
+        me=bpy.data.meshes.new('robe'); me.from_pydata(VV,[],FF); bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new('robe',me); bpy.context.scene.collection.objects.link(o); r_=o.modifiers.new('r','REMESH'); r_.mode='VOXEL'; r_.voxel_size=.0065; dg=bpy.context.evaluated_depsgraph_get(); m=o.evaluated_get(dg).to_mesh(); Q=np.array([x.co[:] for x in m.vertices]); fr_=[list(p.vertices) for p in m.polygons]
+        ct=[BVHTree.FromPolygons(V,c) for V,c in caps]; dcap=np.array([min(t.find_nearest(Vector(x))[3] for t in ct) for x in Q]); rs=[[f(x) for x in Q] for f,_ in src]; dsrc=np.array([[a[0] for a in r] for r in rs]); rn=np.array([tuple(x.vector) for x in m.vertex_normals]); al=np.array([abs(Vector(q)@min((t.find_nearest(Vector(x)) for t in ct),key=lambda h:h[3])[1]) for x,q in zip(Q,rn)]); cut=(dcap<.0062)&(dcap<dsrc.min(0)-.0005)&(al>.45); sg0=np.array([min(np.linalg.norm(x-(A_+(B_-A_)*np.clip((x-A_)@(B_-A_)/((B_-A_)@(B_-A_)),0,1.15))) for A_,B_ in ((j['el']*[s_,1,1],j['ha']*[s_,1,1]) for s_ in(1,-1))) for x in Q]); own=dsrc.argmin(0); cut&=(own==0)|(sg0<.075);   # sleeves are sewn shut below the hand
+        keep=[f for f in fr_ if not cut[f].all()]
+        # biggest connected piece only, then relax the weld line
+        ec={}
+        for f in keep:
+            for q in range(len(f)): e=(f[q],f[(q+1)%len(f)]); ec[e]=1
+        nx_={b:a for a,b in ec if (b,a) not in ec}; loops=[]   # boundary loops, walked backwards so a fan faces out
+        while nx_:
+            a0,b0=nx_.popitem(); L_=[a0,b0]
+            while L_[-1] in nx_: L_.append(nx_.pop(L_[-1]))
+            if L_[-1]==a0: L_.pop()
+            loops.append(L_)
+        ln=[sum(np.linalg.norm(Q[L_[i]]-Q[L_[i-1]]) for i in range(len(L_))) for L_ in loops]; big4=set(np.argsort(ln)[-4:]); print('loops',[round(x,2) for x in sorted(ln)[::-1]][:9])
+        fillQ=[]
+        for i_,L_ in enumerate(loops):
+            if i_ in big4 or len(L_)<3: continue
+            fillQ.append(Q[L_].mean(0)); ci=len(Q)+len(fillQ)-1; keep+=[[ci,L_[i],L_[i-1]] for i in range(len(L_))]
+        if fillQ: Q=np.concatenate([Q,np.array(fillQ)]); ex=[[f(x) for x in fillQ] for f,_ in src]; rs=[r+e for r,e in zip(rs,ex)]; dsrc=np.concatenate([dsrc,np.array([[a[0] for a in r] for r in ex])],1)
+        us=np.unique(np.concatenate(keep)); mp=np.full(len(Q),-1); mp[us]=np.arange(len(us)); keep=[[int(mp[i]) for i in f] for f in keep]; Q=Q[us]; dsrc=dsrc[:,us]; rs=[[r[i] for i in us] for r in rs]
+        ed=np.array([(f[q],f[(q+1)%len(f)]) for f in keep for q in range(len(f))]); G_=sp.coo_matrix((np.ones(len(ed)),(ed[:,0],ed[:,1])),shape=(len(Q),)*2); from scipy.sparse.csgraph import connected_components as cc_; _,lab=cc_(G_,False); big=np.bincount(lab).argmax(); keep=[f for f in keep if lab[f[0]]==big]
+        cls=dsrc.argmin(0); wt=np.stack([tw(Q),sw(1)(Q),sw(-1)(Q)]); W0=wt[cls,np.arange(len(Q))]; dist=lambda x:np.clip((np.abs(np.sort(dsrc,0)[1]-np.sort(dsrc,0)[0]))/.05,0,1)
+        W0=wlap(W0,keep,34); W0=np.maximum(W0,0); W0/=W0.sum(1,keepdims=True); hold=1-dist(0)*.85; Q=wlap(Q,keep,26,hold=hold*edgehold(keep,len(Q)))
+        bt_=BVHTree.FromPolygons([tuple(x) for x in P[:nb]],[[i for i,_ in f] for f in bodyF])
+        for _ in range(3):   # the cloth always lies outside the skin
+            for i,x in enumerate(Q):
+                h=bt_.find_nearest(Vector(x),.03)
+                if h[0] is not None:
+                    d_=(Vector(x)-h[0])@h[1]
+                    if d_<.007: Q[i]=x+np.array(h[1])*(.007-d_)
+            Q=wlap(Q,keep,2,hold=edgehold(keep,len(Q)))
+        cf=[]; UV=[]; 
+        for f in keep:
+            c_=np.bincount(cls[f],minlength=3).argmax(); sg=src[c_][1]; it=np.array([rs[c_][i][1] for i in f]); vt=[rs[c_][i][2] for i in f]
+            if it.max()-it.min()>sg/2: it=np.where(it<sg/2,it+sg,it)
+            q=[]
+            for i,a_,b_ in zip(f,it,vt): UV.append((a_/sg*1.0,1-b_*.62) if c_==0 else (a_/sg*.62+2.,1-b_*.7)); q.append((i,len(UV)-1))
+            cf.append(q)
+        kq=cKDTree(Q); add('robe',Q,cf,np.array(UV),lambda p:W0[kq.query(p)[1]],'main',7000,True); print('robe',len(Q),len(keep),'open edges',int((edgehold(keep,len(Q))==0).sum()))
         Q,fa,uv=out['hak']; add('skirt',Q,fa,uv,lw,'lower' if g=='hak' else 'main',3800 if g=='hak' else 2000,smooth=1)
         ftop=out['top'][1]; tt=BVHTree.FromPolygons([tuple(x) for x in topQ],ftop); ax=j['pel'][1]
         def onto(x,z,back=False,off=.006):
@@ -150,6 +227,9 @@ def go(name):
             A=j['sh']*[s,1,1];E_=j['el']*[s,1,1];H_=j['ha']*[s,1,1]; strip('ga%d'%s,[ray((A+(E_-A)*t if t<1 else E_+(H_-E_)*(t-1))+np.array([s*.5,-.12,.12]),-np.array([s*.5,-.12,.12])/np.linalg.norm([.5,.12,.12])) for t in np.linspace(.15,1.8,22)],.01,mt,wts)
             ax_=(H_-E_)/np.linalg.norm(H_-E_); c0=H_-ax_*.035; u1=np.cross(ax_,[0,1,0]); u1/=np.linalg.norm(u1); u2=np.cross(ax_,u1)
             for q_,(of,mt2) in enumerate(((0,'glowO'),(-.022,'glowP' if s<0 else 'glowT'))): strip('br%d%d'%(s,q_),[c0+ax_*of+(u1*np.cos(t)+u2*np.sin(t))*.052 for t in np.linspace(0,2*np.pi,20)],.013,mt2,wts)
+    if g:   # open the robe between the collars before the shading is worked out
+        d=parts['robe']; t=d['i'].reshape(-1,3); m=d['p'][t].mean(1); jo=lambda q:bl(v[list(GV['joint-'+q])].mean(0)); cy_=jo('spine-2')[1] if 'joint-spine-2' in GV else j['neck'][1]; zt=jo('head')[2]-.055
+        f=(m[:,1]<j['neck'][1]+.0)&(m[:,2]>zt-.15)&(abs(m[:,0])<.068*(1-np.clip((zt-m[:,2])/.15,0,1))+.002); d['i']=t[~f].ravel()
     # baked soft shadow: how much sky each point sees
     vs=[];fs=[];o_=0
     for n,p in parts.items():
