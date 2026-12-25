@@ -1,5 +1,5 @@
 // Offline cache for Nihongo dojo. Bump VERSION when files change.
-const VERSION = "nihongo-v27";
+const VERSION = "nihongo-v28";
 const CORE = ["./","./index.html","./app.js","./overlay.js","./puzzles.js","./speak.js","./kana.js","./watch.js","./game.js","./toons.js","./quests.js","./village.js","./village3d.js","./vendor/three.min.js","./stick.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png",
   "./data/kanji.json","./data/vocab.json","./data/sentences.json","./data/grammar.json","./data/memory.json","./data/strokes.json","./data/hooks.json","./data/overlays.json","./voices/index.json","./voices/common.mp3","./voices/village.mp3","./voices/kana.mp3","./data/village.json"];
 // The Realistic look of the samurai game (about 11 MB). Never fetched at install: only kept for offline play once the player has chosen it.
