@@ -382,8 +382,9 @@ function arm(a, q, g, aim) {
   pa.copy(ua).applyQuaternion(qc).normalize(); qi.setFromUnitVectors(pa, u).multiply(qc); K["arm" + q].quaternion.copy(qc.invert().multiply(qi)); pa.copy(fa).applyQuaternion(qi).normalize(); qj.setFromUnitVectors(pa, f).multiply(qi); K["fore" + q].quaternion.copy(qi.invert().multiply(qj)); if (aim) K["hand" + q].quaternion.copy(qj.invert().multiply(qh)); else K["hand" + q].rotation.set(0, 0, 0);
 }
 /* weapon out; t is a slow clock for breathing (radians), 0 holds still */
-export function guard(a, t = 0) {
-  step(a, 0, 0); const {K} = a, g = {...GUARD._, ...GUARD[a.kind]}, b = a.k.b, B = C.bones[b], S = sole(b), br = Math.sin(t), rf = g.r ? "R" : "L", sg = q => q === "L" ? 1 : -1; a.stride = 0; a.wp.visible = !!a.k.weapon; a.sh.visible = true;
+export const stanceOf = kind => ({...GUARD._, ...GUARD[kind]});
+export function guard(a, t = 0, now = null) {
+  step(a, 0, 0); const {K} = a, g = {...GUARD._, ...GUARD[a.kind], ...now}, b = a.k.b, B = C.bones[b], S = sole(b), br = Math.sin(t), rf = g.r ? "R" : "L", sg = q => q === "L" ? 1 : -1; a.stride = 0; a.wp.visible = !!a.k.weapon; a.sh.visible = true;
   K.hips.rotation.set(0, g.tu, 0); const y = q => { const o = q === "L" ? 10 : 13, z = q === rf ? g.f : g.b, r = reach(b, 10, q === rf ? g.kb : g.kb * .7); v2.set(B[o][0] - B[0][0], B[o][1] - B[0][1], B[o][2] - B[0][2]).applyQuaternion(K.hips.quaternion); const x = sg(q) * g.w - v2.x, w = z - v2.z - B[0][2]; return S.roll(q === rf ? 0 : g.up)[1] + Math.sqrt(up(r * r - x * x - w * w)) - v2.y; };
   K.hips.position.set(0, Math.min(y("L"), y("R")) - .003 * (1 - br), B[0][2]); for (const q of ["L", "R"]) leg(a, q, sg(q) * g.w, 0, q === rf ? g.f : g.b, q === rf ? g.toe : g.bt, q === rf ? 0 : g.up); apron(a);
   K.spine.rotation.set(g.lean, -g.tu * .3 + g.cy * .5, 0); K.chest.rotation.set(g.lean * .3 + br * .008, -g.tu * .3 + g.cy * .5, 0); K.head.rotation.set(g.head - g.lean * .7, -g.tu * .4 - g.cy, 0);
