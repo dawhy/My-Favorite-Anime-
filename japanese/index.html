@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nihongo dojo</title>
-<meta name="claude:search" content="A Japanese course app that runs from the first hiragana to business keigo, with tabs for hiragana, katakana, romaji, kanji, words, sentences, grammar, letter puzzles and a swipeable feed of Japanese video clips with tappable subtitles. Learners flip through flashcard decks, take quizzes, compare English and Japanese word order, write their own sentences, and review on a spaced-repetition schedule. Ink-and-vermilion look like a calligraphy notebook; similar to Anki, WaniKani or a JLPT study guide.">
+<meta name="claude:search" content="A Japanese course app that runs from the first hiragana to business keigo, with tabs for hiragana, katakana, romaji, kanji, words, sentences, grammar, letter puzzles, a 3D samurai duel game and a swipeable feed of Japanese video clips with tappable subtitles. Learners flip through flashcard decks, take quizzes, compare English and Japanese word order, write their own sentences, and review on a spaced-repetition schedule. Ink-and-vermilion look like a calligraphy notebook; similar to Anki, WaniKani or a JLPT study guide.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#c8291c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -552,6 +552,7 @@ button.on{border-color:var(--ind)}
 <a href="#today"><span>今</span>Today</a>
 <div class="ng">Play &amp; watch</div>
 <a href="#game"><span>遊</span>Game</a>
+<a href="#village"><span>侍</span>Samurai game</a>
 <a href="#puzzles"><span>解</span>Puzzles</a>
 <a href="#watch"><span>観</span>Watch</a>
 <a href="#toons"><span>絵</span>Cartoons</a>
@@ -711,13 +712,18 @@ button.on{border-color:var(--ind)}
 </section>
 <section class="view" id="v-toons">
 <h2>Cartoons</h2>
-<p class="lead">Kitsune-sensei and Mochi act out every word in the word list: they say it, explain it and use it in a sentence. Pick a topic or a level, press Play and keep watching.</p>
+<p class="lead">The samurai master and his student Kenta act out every word in the word list: they say it, explain it and use it in a sentence. Pick a topic or a level, press Play and keep watching.</p>
 <div id="tc-body"></div>
 </section>
 <section class="view" id="v-puzzles">
 <h2>Puzzles</h2>
 <p class="lead">Find the letters, find the words. Pick an alphabet, then a puzzle.</p>
 <div id="pz-body"></div>
+</section>
+<section class="view" id="v-village">
+<h2>Kotoba Samurai</h2>
+<p class="lead">Explore a 3D castle town and duel warriors from Japan, Scandinavia, France, Spain, England, South Africa and Mali. Each one guards a rank, from kindergarten hiragana up to kanji.</p>
+<div id="vl-body"></div>
 </section>
 <section class="view" id="v-game">
 <h2>Dojo Quest</h2>
@@ -741,6 +747,7 @@ button.on{border-color:var(--ind)}
 <script src="watch.js"></script>
 <script src="game.js"></script>
 <script src="toons.js"></script>
+<script src="village.js"></script>
 <script src="quests.js"></script>
 <script src="stick.js"></script>
 <script src="puzzles.js"></script>

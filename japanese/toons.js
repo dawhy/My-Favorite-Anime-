@@ -1,5 +1,5 @@
 /* Cartoons: two animated characters act out each vocabulary word and talk it through.
-   Sensei Kitsune (a fox) teaches, Mochi (a cat) repeats and answers. Built live from the app's own data,
+   The samurai master ("fox" in the code, after the first drawing) teaches, his student Kenta ("cat") repeats and answers. Built live from the app's own data,
    so every word in the word list is an episode. Voices are recordings in voices/ (made by
    scripts/build_voices.py); a line with no recording falls back to the device's speech engine. */
 (() => {
@@ -11,36 +11,34 @@
 
   /* ---------- characters (SVG) ---------- */
   const fox = `<svg viewBox="0 0 200 230" class="tc-svg" aria-hidden="true">
-    <ellipse cx="100" cy="222" rx="62" ry="7" fill="#0002"/>
-    <path d="M60 225 Q60 150 100 148 Q140 150 140 225Z" fill="#3b5bb5"/><path d="M84 150 L100 178 L116 150" fill="#fff"/>
-    <path d="M100 178 L94 196 L100 206 L106 196Z" fill="#c8291c"/>
+    <ellipse cx="100" cy="222" rx="66" ry="7" fill="#0003"/>
+    <path d="M150 128 L182 34" stroke="#24242b" stroke-width="7" stroke-linecap="round"/><path d="M143 131 L160 137" stroke="#d9a62e" stroke-width="6" stroke-linecap="round"/>
+    <path d="M40 226 Q46 160 78 148 L122 148 Q154 160 160 226Z" fill="#2c3a5c"/><path d="M30 178 Q44 150 72 150 L66 196Z M170 178 Q156 150 128 150 L134 196Z" fill="#22304f"/>
+    <path d="M78 148 L100 196 L122 148Z" fill="#e4dfd2"/><path d="M78 148 L100 196 L104 188 L86 148Z M122 148 L100 196 L96 188 L114 148Z" fill="#1c2742"/><rect x="50" y="202" width="100" height="12" fill="#24242b"/>
     <g class="tc-head">
-      <path d="M38 40 L62 92 L30 92Z" fill="#e8742a"/><path d="M42 54 L56 88 L36 88Z" fill="#3a2418"/>
-      <path d="M162 40 L138 92 L170 92Z" fill="#e8742a"/><path d="M158 54 L144 88 L164 88Z" fill="#3a2418"/>
-      <path d="M30 96 Q34 60 100 58 Q166 60 170 96 Q168 140 100 158 Q32 140 30 96Z" fill="#f08a3c"/>
-      <path d="M58 118 Q100 104 142 118 Q132 152 100 158 Q68 152 58 118Z" fill="#fff6ea"/>
-      <g class="tc-eyes"><ellipse cx="74" cy="100" rx="7" ry="9" fill="#1d1a22"/><ellipse cx="126" cy="100" rx="7" ry="9" fill="#1d1a22"/>
-        <circle cx="76" cy="97" r="2.4" fill="#fff"/><circle cx="128" cy="97" r="2.4" fill="#fff"/></g>
-      <circle cx="74" cy="100" r="17" fill="none" stroke="#2a2a33" stroke-width="3"/><circle cx="126" cy="100" r="17" fill="none" stroke="#2a2a33" stroke-width="3"/>
-      <path d="M91 100 L109 100" stroke="#2a2a33" stroke-width="3"/>
-      <ellipse cx="100" cy="124" rx="7" ry="5" fill="#2a1a14"/>
-      <ellipse class="tc-mouth" cx="100" cy="139" rx="9" ry="2.5" fill="#7a1d22"/>
+      <path d="M90 32 Q100 12 110 32 L108 44 L92 44Z" fill="#cfcdc8"/><rect x="90" y="38" width="20" height="7" rx="2" fill="#a8231c"/>
+      <path d="M54 96 Q50 46 100 42 Q150 46 146 96 L138 84 Q100 66 62 84Z" fill="#cfcdc8"/>
+      <path d="M60 86 Q64 60 100 60 Q136 60 140 86 L138 118 Q130 148 100 152 Q70 148 62 118Z" fill="#e9bd92"/><path d="M57 96 q-7 8 4 20 M143 96 q7 8 -4 20" fill="#e0b083"/>
+      <path d="M62 116 Q68 126 82 124 Q100 114 118 124 Q132 126 138 116 Q138 160 100 190 Q62 160 62 116Z" fill="#ecebe6"/>
+      <g class="tc-eyes"><path d="M70 98 Q80 91 90 99 Q80 105 70 98Z M110 99 Q120 91 130 98 Q120 105 110 99Z" fill="#fff"/><circle cx="81" cy="98" r="4" fill="#1d1a22"/><circle cx="119" cy="98" r="4" fill="#1d1a22"/></g>
+      <path d="M66 84 L92 92 L91 86 L70 76Z M134 84 L108 92 L109 86 L130 76Z" fill="#dedcd6"/><path d="M126 78 L134 112" stroke="#a8604c" stroke-width="3" stroke-linecap="round"/>
+      <path d="M100 98 L95 114 L105 114" fill="none" stroke="#b98a62" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse class="tc-mouth" cx="100" cy="132" rx="9" ry="2.5" fill="#5a1d1a"/>
     </g></svg>`;
   const cat = `<svg viewBox="0 0 200 230" class="tc-svg" aria-hidden="true">
-    <ellipse cx="100" cy="222" rx="58" ry="7" fill="#0002"/>
-    <path d="M150 210 Q190 190 176 150" stroke="#f4f1ec" stroke-width="12" fill="none" stroke-linecap="round" class="tc-tail"/>
-    <path d="M64 225 Q62 156 100 152 Q138 156 136 225Z" fill="#ef6f8c"/><circle cx="100" cy="186" r="6" fill="#ffd34d"/>
+    <ellipse cx="100" cy="222" rx="66" ry="7" fill="#0003"/>
+    <path d="M46 126 L16 40" stroke="#24242b" stroke-width="7" stroke-linecap="round"/><path d="M39 135 L56 128" stroke="#d9a62e" stroke-width="6" stroke-linecap="round"/>
+    <path d="M44 226 Q50 162 80 150 L120 150 Q150 162 156 226Z" fill="#a8231c"/><path d="M26 160 L72 150 L68 190 L32 196Z M174 160 L128 150 L132 190 L168 196Z" fill="#24242b"/>
+    <path d="M30 170 L70 162 M31 182 L69 175 M170 170 L130 162 M169 182 L131 175" stroke="#d9a62e" stroke-width="3"/>
+    <path d="M60 172 L140 172 M57 188 L143 188 M54 204 L146 204" stroke="#24242b" stroke-width="5"/><path d="M80 150 L100 176 L120 150Z" fill="#24242b"/>
     <g class="tc-head">
-      <path d="M40 46 L70 84 L36 96Z" fill="#f4f1ec" stroke="#d9d2c7" stroke-width="2"/><path d="M46 60 L62 82 L42 88Z" fill="#f6b3c2"/>
-      <path d="M160 46 L130 84 L164 96Z" fill="#f4f1ec" stroke="#d9d2c7" stroke-width="2"/><path d="M154 60 L138 82 L158 88Z" fill="#f6b3c2"/>
-      <ellipse cx="100" cy="108" rx="68" ry="56" fill="#f4f1ec" stroke="#d9d2c7" stroke-width="2"/>
-      <path d="M100 52 Q92 66 100 74 Q108 66 100 52Z" fill="#a8a29a"/>
-      <g class="tc-eyes"><ellipse cx="74" cy="104" rx="9" ry="12" fill="#1d1a22"/><ellipse cx="126" cy="104" rx="9" ry="12" fill="#1d1a22"/>
-        <circle cx="77" cy="99" r="3.4" fill="#fff"/><circle cx="129" cy="99" r="3.4" fill="#fff"/></g>
-      <ellipse cx="58" cy="124" rx="9" ry="5" fill="#f6b3c2" opacity=".8"/><ellipse cx="142" cy="124" rx="9" ry="5" fill="#f6b3c2" opacity=".8"/>
-      <path d="M95 118 L105 118 L100 124Z" fill="#e5788f"/>
-      <path d="M40 116 L18 112 M40 124 L18 128 M160 116 L182 112 M160 124 L182 128" stroke="#b9b1a6" stroke-width="2"/>
-      <ellipse class="tc-mouth" cx="100" cy="133" rx="8" ry="2.5" fill="#7a1d22"/>
+      <path d="M50 92 L40 52 L62 58 L66 28 L88 46 L104 18 L118 44 L142 28 L142 58 L162 54 L150 92Z" fill="#17131a"/>
+      <path d="M58 84 Q62 58 100 58 Q138 58 142 84 L138 116 Q128 142 100 152 Q72 142 62 116Z" fill="#f0c8a0"/><path d="M56 94 q-7 8 5 20 M144 94 q7 8 -5 20" fill="#e6ba90"/>
+      <path d="M54 76 Q100 60 146 76 L146 90 Q100 74 54 90Z" fill="#f2efe8"/><circle cx="100" cy="75" r="6" fill="#c8291c"/><path d="M54 84 L30 96 L38 78Z" fill="#f2efe8"/>
+      <g class="tc-eyes"><path d="M68 104 Q80 94 92 105 Q80 113 68 104Z M108 105 Q120 94 132 104 Q120 113 108 105Z" fill="#fff"/><circle cx="81" cy="104" r="5" fill="#1d1a22"/><circle cx="119" cy="104" r="5" fill="#1d1a22"/></g>
+      <path d="M64 92 L92 100 L91 95 L66 86Z M136 92 L108 100 L109 95 L134 86Z" fill="#17131a"/>
+      <path d="M100 104 L96 119 L104 119" fill="none" stroke="#c4946c" stroke-width="3" stroke-linejoin="round"/><path d="M124 118 L134 126" stroke="#b0634c" stroke-width="3" stroke-linecap="round"/>
+      <ellipse class="tc-mouth" cx="100" cy="133" rx="9" ry="2.5" fill="#5a1d1a"/>
     </g></svg>`;
 
   const BG = {"Food & drink": ["#ffe7c2", "#ffcf8a"], "Nature & weather": ["#cdeccf", "#8fd19a"], "Places & travel": ["#d5e6ff", "#9cc2ff"],
@@ -50,7 +48,7 @@
 
   /* ---------- recorded voices ----------
      voices/index.json: {common: {name: [offset, length]}, words: {"jp|kana": [pack, offset, fox, cat, english]},
-     sentences: {id: [pack, offset, length]}}. A pack is plain MP3 clips one after another, cut by byte range. */
+     sentences: {id: [pack, offset, length]}, village: the same}. A pack is plain MP3 clips one after another, cut by byte range. */
   let vIndex = null, audio = null, audioUrl = null, endLine = null;
   const packs = new Map();
   function loadIndex() {
@@ -63,12 +61,15 @@
     }
     return packs.get(name);
   }
-  // a clip is "intro" (common), "f:"/"c:"/"e:" + jp|kana (fox, cat, English), or "s:" + sentence id
+  // a clip is "intro" (common), "f:"/"c:"/"e:" + jp|kana (fox, cat, English), "s:" + sentence id, "v:" + a line of the 3D game, "k:" + hiragana, or "j:" + a kanji
   async function clip(id) {
     const ix = await loadIndex(); if (!ix) return null;
     const k = id.slice(2); let at;
     if (id[1] !== ":") at = ix.common[id] && ["common", ...ix.common[id]];
     else if (id[0] === "s") at = ix.sentences[k];
+    else if (id[0] === "v") at = ix.village?.[k];
+    else if (id[0] === "k") at = ix.kana?.[k];
+    else if (id[0] === "j") at = ix.kanji?.[k];
     else { const w = ix.words[k]; at = w && {f: [w[0], w[1], w[2]], c: [w[0], w[1] + w[2], w[3]], e: [w[0], w[1] + w[2] + w[3], w[4]]}[id[0]]; }
     if (!at) return null;
     const buf = await loadPack(at[0]);
@@ -107,8 +108,8 @@
     // two different voices if the device has them, so the characters sound different
     const best = v => /natural|neural|premium|enhanced|siri|online|google/i.test(v.name) ? 1 : 0;
     vs.sort((a, b) => best(b) - best(a));   // the clearest voices first
-    const male = vs.find(v => /otoya|ichiro|keita|\bmale|daniel|alex|fred/i.test(v.name)), fem = vs.find(v => /kyoko|haruka|ayumi|nanami|female|samantha|karen/i.test(v.name));
-    return (who === "fox" ? male || vs[0] : fem || vs[vs.length - 1] || vs[0]);
+    const male = vs.find(v => /otoya|ichiro|keita|hattori|\bmale|daniel|alex|fred/i.test(v.name));
+    return (who === "fox" ? male || vs[0] : male || vs[vs.length - 1] || vs[0]);
   }
   function speak(text, lang, who, id) {
     return new Promise(res => {
@@ -121,7 +122,7 @@
         const u = new SpeechSynthesisUtterance(text);
         u.lang = lang === "ja" ? "ja-JP" : "en-US";
         const v = pickVoice(lang, who); if (v) u.voice = v;
-        u.pitch = who === "cat" ? 1.2 : 0.95; u.rate = (lang === "ja" ? 0.9 : 1) * (pref.slow ? 0.75 : 1);
+        u.pitch = who === "cat" ? 1 : 0.8; u.rate = (lang === "ja" ? 0.9 : 1) * (pref.slow ? 0.75 : 1);
         u.onend = fin; u.onerror = () => setTimeout(fin, est);
         window.__toonUtt = u;
         if (!v && lang === "ja" && voices().length) { setTimeout(fin, est); return; }   // no Japanese voice: keep the cartoon moving on captions
@@ -263,14 +264,14 @@
       <div class="tc-stage" id="tc-stage">
         <div class="tc-sun"></div><div class="tc-cloud c1"></div><div class="tc-cloud c2"></div>
         <div class="tc-ground"></div>
-        <div class="tc-char fox" id="tc-fox">${fox}<div class="tc-name">Kitsune-sensei</div></div>
+        <div class="tc-char fox" id="tc-fox">${fox}<div class="tc-name">The master</div></div>
         <div class="tc-prop" id="tc-prop"></div>
-        <div class="tc-char cat" id="tc-cat">${cat}<div class="tc-name">Mochi</div></div>
+        <div class="tc-char cat" id="tc-cat">${cat}<div class="tc-name">Kenta</div></div>
         <div class="tc-bubble fox" id="tb-fox" hidden></div>
         <div class="tc-bubble cat" id="tb-cat" hidden></div>
       </div>
       <div class="tc-speak" id="tc-speak"></div>
-      <div class="tc-cap" id="tc-cap"><p class="muted">Press <b>Play</b>: Kitsune-sensei and Mochi will act out a word, say it, and use it in a sentence. Episodes keep going, one word after another.</p></div>
+      <div class="tc-cap" id="tc-cap"><p class="muted">Press <b>Play</b>: The samurai master and his student Kenta will act out a word, say it, and use it in a sentence. Episodes keep going, one word after another.</p></div>
       <div class="row tc-ctl">
         <button id="tc-prev" class="sm" aria-label="Previous word">⏮</button>
         <button id="tc-play" class="pri">▶ Play</button>
@@ -287,7 +288,7 @@
         <label class="small">Topic <select id="tc-cat-f"><option value="">All topics</option>${cats.map(c => `<option ${c === pref.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
         <label class="small">Level <select id="tc-lvl-f"><option value="">All levels</option>${[5, 4, 3, 2, 1].map(l => `<option value="${l}" ${String(l) === pref.lvl ? "selected" : ""}>JLPT N${l}</option>`).join("")}</select></label>
       </div>
-      <p class="small muted">Voices: Kitsune-sensei is <span class="jp">VOICEVOX:玄野武宏</span>, Mochi is <span class="jp">VOICEVOX:ずんだもん</span>, and Mochi's English is Kokoro. If a recording can't load, your device's own voice reads the line. No sound? Check the volume and the silent switch.</p>
+      <p class="small muted">Voices: the master is <span class="jp">VOICEVOX:玄野武宏</span>, Kenta is <span class="jp">VOICEVOX:白上虎太郎</span>, and Kenta's English is Kokoro. If a recording can't load, your device's own voice reads the line. No sound? Check the volume and the silent switch.</p>
     </div>`;
     $("#tc-play").onclick = () => playing ? stop() : play();
     $("#tc-next").onclick = () => skip(1);
@@ -310,5 +311,20 @@
     voices(); loadIndex(); loadPack("common");
   }
   function hide() { if (playing) stop(); }
-  window.TOONS = {show, hide};
+  /* the same recordings for other parts of the app (the 3D samurai game) */
+  const voice = {
+    unlock() { try { const a = player(); a.src = SILENCE; a.play().catch(() => {}); } catch (e) {} },
+    load: ids => Promise.all(ids.map(clip)),
+    stop() { voice.n++; if (endLine) endLine(); if (audio) audio.volume = 1; try { speechSynthesis.cancel(); } catch (e) {} },
+    n: 0,
+    async play(ids, {text = "", lang = "ja", volume = 1, rate = 1, on} = {}) {   // resolves when spoken, or when something newer replaces it
+      voice.stop(); const my = voice.n, parts = await Promise.all(ids.map(clip)); if (my !== voice.n || !volume) return;
+      if (parts.length && parts.every(Boolean)) {
+        on?.(true); const p = playRec(parts, "none"); audio.volume = volume; audio.defaultPlaybackRate = audio.playbackRate = rate; const ok = await p; on?.(false); if (my === voice.n) audio.volume = 1;
+        if (ok || my !== voice.n) return;
+      }
+      if (text) { on?.(true); await speak(text, lang, "none"); on?.(false); }
+    }
+  };
+  window.TOONS = {show, hide, voice};
 })();

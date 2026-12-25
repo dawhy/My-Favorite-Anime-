@@ -1,0 +1,797 @@
+{
+ "words": {
+  "katana": {
+   "jp": "刀",
+   "kana": "かたな",
+   "en": "sword; katana",
+   "pic": "⚔️"
+  },
+  "water": {
+   "jp": "水",
+   "kana": "みず",
+   "en": "water",
+   "pic": "💧"
+  },
+  "ninja": {
+   "jp": "忍者",
+   "kana": "にんじゃ",
+   "en": "ninja",
+   "pic": "🥷"
+  },
+  "ramen": {
+   "jp": "ラーメン",
+   "kana": "ラーメン",
+   "en": "ramen",
+   "pic": "🍜"
+  },
+  "meat": {
+   "jp": "肉",
+   "kana": "にく",
+   "en": "meat",
+   "pic": "🍖"
+  },
+  "map": {
+   "jp": "地図",
+   "kana": "ちず",
+   "en": "map",
+   "pic": "🗺️"
+  },
+  "key": {
+   "jp": "鍵",
+   "kana": "かぎ",
+   "en": "key; lock",
+   "pic": "🔑"
+  },
+  "gate": {
+   "jp": "門",
+   "kana": "もん",
+   "en": "gate",
+   "pic": "⛩️"
+  },
+  "letter": {
+   "jp": "手紙",
+   "kana": "てがみ",
+   "en": "letter",
+   "pic": "✉️"
+  },
+  "fire": {
+   "jp": "火",
+   "kana": "ひ",
+   "en": "fire",
+   "pic": "🔥"
+  },
+  "horse": {
+   "jp": "馬",
+   "kana": "うま",
+   "en": "horse",
+   "pic": "🐎"
+  },
+  "medicine": {
+   "jp": "薬",
+   "kana": "くすり",
+   "en": "medicine",
+   "pic": "💊"
+  },
+  "boat": {
+   "jp": "船",
+   "kana": "ふね",
+   "en": "ship; boat",
+   "pic": "🚢"
+  },
+  "bridge": {
+   "jp": "橋",
+   "kana": "はし",
+   "en": "bridge",
+   "pic": "🌉"
+  },
+  "dog": {
+   "jp": "犬",
+   "kana": "いぬ",
+   "en": "dog",
+   "pic": "🐕"
+  },
+  "box": {
+   "jp": "箱",
+   "kana": "はこ",
+   "en": "box",
+   "pic": "📦"
+  },
+  "money": {
+   "jp": "お金",
+   "kana": "おかね",
+   "en": "money",
+   "pic": "💰"
+  },
+  "stone": {
+   "jp": "石",
+   "kana": "いし",
+   "en": "stone",
+   "pic": "🪨"
+  },
+  "shrine": {
+   "jp": "神社",
+   "kana": "じんじゃ",
+   "en": "Shinto shrine",
+   "pic": "⛩️"
+  },
+  "oni": {
+   "jp": "鬼",
+   "kana": "おに",
+   "en": "ogre; demon (oni)",
+   "pic": "👹"
+  }
+ },
+ "lines": {
+  "hello": {
+   "who": "master",
+   "voice": 11,
+   "jp": "よく来たな。ここは、侍の町だ。",
+   "kana": "よく きた な。 ここ は、 さむらい の まち だ。",
+   "en": "You made it. This is the samurai town."
+  },
+  "katana": {
+   "who": "master",
+   "voice": 11,
+   "jp": "刀を取れ！",
+   "kana": "かたな を とれ！",
+   "en": "Take the sword!"
+  },
+  "water": {
+   "who": "master",
+   "voice": 11,
+   "jp": "水を持ってこい！",
+   "kana": "みず を もって こい！",
+   "en": "Bring me water!"
+  },
+  "ninja": {
+   "who": "master",
+   "voice": 11,
+   "jp": "忍者だ！戦え！",
+   "kana": "にんじゃ だ！ たたかえ！",
+   "en": "A ninja! Fight!"
+  },
+  "goviking": {
+   "who": "master",
+   "voice": 11,
+   "jp": "次は、ラーメン屋へ行け！",
+   "kana": "つぎ は、 ラーメンや へ いけ！",
+   "en": "Next, go to the ramen shop!"
+  },
+  "order": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "腹が減ったか？何を食べる？",
+   "kana": "はら が へった か？ なに を たべる？",
+   "en": "Hungry? What will you eat?"
+  },
+  "served": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "ラーメンだ！食べろ！",
+   "kana": "ラーメン だ！ たべろ！",
+   "en": "Ramen! Eat up!"
+  },
+  "meat": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "肉を持ってこい！",
+   "kana": "にく を もって こい！",
+   "en": "Bring me meat!"
+  },
+  "viking": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "俺はバイキングだ！勝負だ！",
+   "kana": "おれ は バイキング だ！ しょうぶ だ！",
+   "en": "I'm a Viking! Fight me!"
+  },
+  "map": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "地図を探せ！",
+   "kana": "ちず を さがせ！",
+   "en": "Find the map!"
+  },
+  "musketeer": {
+   "who": "musketeer",
+   "voice": 12,
+   "jp": "俺はフランスの剣士だ。勝負だ！",
+   "kana": "おれ は フランス の けんし だ。 しょうぶ だ！",
+   "en": "I'm a swordsman from France. Fight me!"
+  },
+  "key": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "鍵を探せ！",
+   "kana": "かぎ を さがせ！",
+   "en": "Find the key!"
+  },
+  "gate": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "門を開けろ！",
+   "kana": "もん を あけろ！",
+   "en": "Open the gate!"
+  },
+  "letter": {
+   "who": "master",
+   "voice": 11,
+   "jp": "手紙を持ってこい！",
+   "kana": "てがみ を もって こい！",
+   "en": "Bring me the letter!"
+  },
+  "spaniard": {
+   "who": "spaniard",
+   "voice": 21,
+   "jp": "俺はスペインの剣士だ。行くぞ！",
+   "kana": "おれ は スペイン の けんし だ。 いく ぞ！",
+   "en": "I'm a swordsman from Spain. Here I come!"
+  },
+  "fire": {
+   "who": "master",
+   "voice": 11,
+   "jp": "火をつけろ！",
+   "kana": "ひ を つけろ！",
+   "en": "Light the fire!"
+  },
+  "horse": {
+   "who": "master",
+   "voice": 11,
+   "jp": "馬に乗れ！",
+   "kana": "うま に のれ！",
+   "en": "Get on the horse!"
+  },
+  "knight": {
+   "who": "knight",
+   "voice": 13,
+   "jp": "俺はイギリスの騎士だ。かかってこい！",
+   "kana": "おれ は イギリス の きし だ。 かかって こい！",
+   "en": "I'm a knight from England. Come at me!"
+  },
+  "medicine": {
+   "who": "master",
+   "voice": 11,
+   "jp": "薬を持ってこい！",
+   "kana": "くすり を もって こい！",
+   "en": "Bring me medicine!"
+  },
+  "boat": {
+   "who": "master",
+   "voice": 11,
+   "jp": "船を探せ！",
+   "kana": "ふね を さがせ！",
+   "en": "Find the boat!"
+  },
+  "bridge": {
+   "who": "master",
+   "voice": 11,
+   "jp": "橋を渡れ！",
+   "kana": "はし を わたれ！",
+   "en": "Cross the bridge!"
+  },
+  "zulu": {
+   "who": "zulu",
+   "voice": 83,
+   "jp": "俺はズールーの戦士だ。力を見せろ！",
+   "kana": "おれ は ズールー の せんし だ。 ちから を みせろ！",
+   "en": "I'm a Zulu warrior. Show me your strength!"
+  },
+  "dog": {
+   "who": "master",
+   "voice": 11,
+   "jp": "犬を探せ！",
+   "kana": "いぬ を さがせ！",
+   "en": "Find the dog!"
+  },
+  "box": {
+   "who": "master",
+   "voice": 11,
+   "jp": "箱を開けろ！",
+   "kana": "はこ を あけろ！",
+   "en": "Open the box!"
+  },
+  "money": {
+   "who": "master",
+   "voice": 11,
+   "jp": "お金を持ってこい！",
+   "kana": "おかね を もって こい！",
+   "en": "Bring me the money!"
+  },
+  "stone": {
+   "who": "master",
+   "voice": 11,
+   "jp": "石を押せ！",
+   "kana": "いし を おせ！",
+   "en": "Push the stone!"
+  },
+  "mali": {
+   "who": "mali",
+   "voice": 84,
+   "jp": "俺はマリの戦士だ。勇気を見せろ！",
+   "kana": "おれ は マリ の せんし だ。 ゆうき を みせろ！",
+   "en": "I'm a warrior from Mali. Show me your courage!"
+  },
+  "shrine": {
+   "who": "master",
+   "voice": 11,
+   "jp": "神社へ行け！",
+   "kana": "じんじゃ へ いけ！",
+   "en": "Go to the shrine!"
+  },
+  "oni": {
+   "who": "oni",
+   "voice": 82,
+   "jp": "俺は鬼だ！お前には負けない！",
+   "kana": "おれ は おに だ！ おまえ に は まけない！",
+   "en": "I'm the oni! I won't lose to you!"
+  },
+  "thanks_m": {
+   "who": "master",
+   "voice": 11,
+   "jp": "よくやった！",
+   "kana": "よく やった！",
+   "en": "Well done!"
+  },
+  "thanks_v": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "うまい！",
+   "kana": "うまい！",
+   "en": "Delicious!"
+  },
+  "sore_m": {
+   "who": "master",
+   "voice": 11,
+   "jp": "それは。",
+   "kana": "それ は。",
+   "en": "That is…"
+  },
+  "sore_v": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "それは。",
+   "kana": "それ は。",
+   "en": "That is…"
+  },
+  "where": {
+   "who": "master",
+   "voice": 11,
+   "jp": "どこだ？",
+   "kana": "どこ だ？",
+   "en": "Where is it?"
+  },
+  "ready": {
+   "who": "master",
+   "voice": 11,
+   "jp": "始めろ！",
+   "kana": "はじめろ！",
+   "en": "Begin!"
+  },
+  "lose": {
+   "who": "master",
+   "voice": 11,
+   "jp": "もう一度だ！",
+   "kana": "もう いちど だ！",
+   "en": "Once more!"
+  },
+  "rank": {
+   "who": "master",
+   "voice": 11,
+   "jp": "見事だ！次の段へ進め！",
+   "kana": "みごと だ！ つぎ の だん へ すすめ！",
+   "en": "Splendid! On to the next rank!"
+  },
+  "end": {
+   "who": "master",
+   "voice": 11,
+   "jp": "見事だ！お前は、本物の侍だ！",
+   "kana": "みごと だ！ おまえ は、 ほんもの の さむらい だ！",
+   "en": "Splendid! You're a true samurai!"
+  },
+  "win_ninja": {
+   "who": "ninja",
+   "voice": 86,
+   "jp": "参った。",
+   "kana": "まいった。",
+   "en": "I give up."
+  },
+  "win_viking": {
+   "who": "viking",
+   "voice": 81,
+   "jp": "強いな！",
+   "kana": "つよい な！",
+   "en": "You're strong!"
+  },
+  "win_musketeer": {
+   "who": "musketeer",
+   "voice": 12,
+   "jp": "見事だ！",
+   "kana": "みごと だ！",
+   "en": "Splendid!"
+  },
+  "win_spaniard": {
+   "who": "spaniard",
+   "voice": 21,
+   "jp": "お前の勝ちだ。",
+   "kana": "おまえ の かち だ。",
+   "en": "You win."
+  },
+  "win_knight": {
+   "who": "knight",
+   "voice": 13,
+   "jp": "いい勝負だった。",
+   "kana": "いい しょうぶ だった。",
+   "en": "That was a good fight."
+  },
+  "win_zulu": {
+   "who": "zulu",
+   "voice": 83,
+   "jp": "すごい力だ！",
+   "kana": "すごい ちから だ！",
+   "en": "What strength!"
+  },
+  "win_mali": {
+   "who": "mali",
+   "voice": 84,
+   "jp": "その勇気、見たぞ。",
+   "kana": "その ゆうき、 みた ぞ。",
+   "en": "I saw your courage."
+  },
+  "win_oni": {
+   "who": "oni",
+   "voice": 82,
+   "jp": "うわあ！負けた！",
+   "kana": "うわあ！ まけた！",
+   "en": "Aargh! I lost!"
+  },
+  "gosmith": {
+   "who": "master",
+   "voice": 11,
+   "jp": "次は、刀屋へ行け！",
+   "kana": "つぎ は、 かたなや へ いけ！",
+   "en": "Next, go to the sword shop!"
+  },
+  "ask_smith": {
+   "who": "smith",
+   "voice": 13,
+   "jp": "言葉を一つ探してくれ。よく聞け。",
+   "kana": "ことば を ひとつ さがして くれ。 よく きけ。",
+   "en": "Find a word for me. Listen well."
+  },
+  "ty_smith": {
+   "who": "smith",
+   "voice": 13,
+   "jp": "助かった！ありがとう！",
+   "kana": "たすかった！ ありがとう！",
+   "en": "You saved me! Thank you!"
+  },
+  "later_smith": {
+   "who": "smith",
+   "voice": 13,
+   "jp": "また明日、続きをやれ。",
+   "kana": "また あした、 つづき を やれ。",
+   "en": "Go on with it tomorrow."
+  },
+  "on_smith": {
+   "who": "smith",
+   "voice": 13,
+   "jp": "さあ、続きだ。",
+   "kana": "さあ、 つづき だ。",
+   "en": "Now, let's go on."
+  },
+  "ask_doctor": {
+   "who": "doctor",
+   "voice": 21,
+   "jp": "言葉を一つ探してくれ。よく聞け。",
+   "kana": "ことば を ひとつ さがして くれ。 よく きけ。",
+   "en": "Find a word for me. Listen well."
+  },
+  "ty_doctor": {
+   "who": "doctor",
+   "voice": 21,
+   "jp": "助かった！ありがとう！",
+   "kana": "たすかった！ ありがとう！",
+   "en": "You saved me! Thank you!"
+  },
+  "later_doctor": {
+   "who": "doctor",
+   "voice": 21,
+   "jp": "また明日、続きをやれ。",
+   "kana": "また あした、 つづき を やれ。",
+   "en": "Go on with it tomorrow."
+  },
+  "on_doctor": {
+   "who": "doctor",
+   "voice": 21,
+   "jp": "さあ、続きだ。",
+   "kana": "さあ、 つづき だ。",
+   "en": "Now, let's go on."
+  },
+  "ask_armourer": {
+   "who": "armourer",
+   "voice": 12,
+   "jp": "言葉を一つ探してくれ。よく聞け。",
+   "kana": "ことば を ひとつ さがして くれ。 よく きけ。",
+   "en": "Find a word for me. Listen well."
+  },
+  "ty_armourer": {
+   "who": "armourer",
+   "voice": 12,
+   "jp": "助かった！ありがとう！",
+   "kana": "たすかった！ ありがとう！",
+   "en": "You saved me! Thank you!"
+  },
+  "later_armourer": {
+   "who": "armourer",
+   "voice": 12,
+   "jp": "また明日、続きをやれ。",
+   "kana": "また あした、 つづき を やれ。",
+   "en": "Go on with it tomorrow."
+  },
+  "on_armourer": {
+   "who": "armourer",
+   "voice": 12,
+   "jp": "さあ、続きだ。",
+   "kana": "さあ、 つづき だ。",
+   "en": "Now, let's go on."
+  },
+  "ask_butcher": {
+   "who": "butcher",
+   "voice": 81,
+   "jp": "言葉を一つ探してくれ。よく聞け。",
+   "kana": "ことば を ひとつ さがして くれ。 よく きけ。",
+   "en": "Find a word for me. Listen well."
+  },
+  "ty_butcher": {
+   "who": "butcher",
+   "voice": 81,
+   "jp": "助かった！ありがとう！",
+   "kana": "たすかった！ ありがとう！",
+   "en": "You saved me! Thank you!"
+  },
+  "later_butcher": {
+   "who": "butcher",
+   "voice": 81,
+   "jp": "また明日、続きをやれ。",
+   "kana": "また あした、 つづき を やれ。",
+   "en": "Go on with it tomorrow."
+  },
+  "on_butcher": {
+   "who": "butcher",
+   "voice": 81,
+   "jp": "さあ、続きだ。",
+   "kana": "さあ、 つづき だ。",
+   "en": "Now, let's go on."
+  },
+  "stop_shadow": {
+   "who": "shadow",
+   "voice": 86,
+   "jp": "待て！ここは通さない！",
+   "kana": "まて！ ここ は とおさない！",
+   "en": "Halt! You're not getting past!"
+  },
+  "no_shadow": {
+   "who": "shadow",
+   "voice": 86,
+   "jp": "違う！もう一度だ！",
+   "kana": "ちがう！ もう いちど だ！",
+   "en": "Wrong! Once more!"
+  },
+  "ok_shadow": {
+   "who": "shadow",
+   "voice": 86,
+   "jp": "くそっ！通れ。",
+   "kana": "くそっ！ とおれ。",
+   "en": "Damn! Go on, then."
+  },
+  "stop_ronin": {
+   "who": "ronin",
+   "voice": 83,
+   "jp": "待て！ここは通さない！",
+   "kana": "まて！ ここ は とおさない！",
+   "en": "Halt! You're not getting past!"
+  },
+  "no_ronin": {
+   "who": "ronin",
+   "voice": 83,
+   "jp": "違う！もう一度だ！",
+   "kana": "ちがう！ もう いちど だ！",
+   "en": "Wrong! Once more!"
+  },
+  "ok_ronin": {
+   "who": "ronin",
+   "voice": 83,
+   "jp": "くそっ！通れ。",
+   "kana": "くそっ！ とおれ。",
+   "en": "Damn! Go on, then."
+  },
+  "stop_blueoni": {
+   "who": "blueoni",
+   "voice": 82,
+   "jp": "待て！ここは通さない！",
+   "kana": "まて！ ここ は とおさない！",
+   "en": "Halt! You're not getting past!"
+  },
+  "no_blueoni": {
+   "who": "blueoni",
+   "voice": 82,
+   "jp": "違う！もう一度だ！",
+   "kana": "ちがう！ もう いちど だ！",
+   "en": "Wrong! Once more!"
+  },
+  "ok_blueoni": {
+   "who": "blueoni",
+   "voice": 82,
+   "jp": "くそっ！通れ。",
+   "kana": "くそっ！ とおれ。",
+   "en": "Damn! Go on, then."
+  }
+ },
+ "missions": [
+  {
+   "to": "master",
+   "line": "hello",
+   "type": "talk"
+  },
+  {
+   "to": "master",
+   "line": "katana",
+   "type": "touch",
+   "word": "katana"
+  },
+  {
+   "to": "master",
+   "line": "water",
+   "type": "bring",
+   "word": "water"
+  },
+  {
+   "to": "ninja",
+   "line": "ninja",
+   "type": "duel",
+   "word": "ninja"
+  },
+  {
+   "to": "smith",
+   "line": "gosmith",
+   "type": "quest"
+  },
+  {
+   "to": "viking",
+   "line": "goviking",
+   "type": "talk"
+  },
+  {
+   "to": "viking",
+   "line": "order",
+   "type": "order",
+   "word": "ramen"
+  },
+  {
+   "to": "viking",
+   "line": "meat",
+   "type": "bring",
+   "word": "meat"
+  },
+  {
+   "to": "viking",
+   "line": "viking",
+   "type": "duel"
+  },
+  {
+   "to": "master",
+   "line": "map",
+   "type": "touch",
+   "word": "map"
+  },
+  {
+   "to": "musketeer",
+   "line": "musketeer",
+   "type": "duel"
+  },
+  {
+   "to": "master",
+   "line": "key",
+   "type": "touch",
+   "word": "key"
+  },
+  {
+   "to": "master",
+   "line": "gate",
+   "type": "touch",
+   "word": "gate"
+  },
+  {
+   "to": "master",
+   "line": "letter",
+   "type": "bring",
+   "word": "letter"
+  },
+  {
+   "to": "spaniard",
+   "line": "spaniard",
+   "type": "duel"
+  },
+  {
+   "to": "master",
+   "line": "fire",
+   "type": "touch",
+   "word": "fire"
+  },
+  {
+   "to": "master",
+   "line": "horse",
+   "type": "touch",
+   "word": "horse"
+  },
+  {
+   "to": "knight",
+   "line": "knight",
+   "type": "duel"
+  },
+  {
+   "to": "master",
+   "line": "medicine",
+   "type": "bring",
+   "word": "medicine"
+  },
+  {
+   "to": "master",
+   "line": "boat",
+   "type": "touch",
+   "word": "boat"
+  },
+  {
+   "to": "master",
+   "line": "bridge",
+   "type": "zone",
+   "word": "bridge"
+  },
+  {
+   "to": "zulu",
+   "line": "zulu",
+   "type": "duel"
+  },
+  {
+   "to": "master",
+   "line": "dog",
+   "type": "touch",
+   "word": "dog"
+  },
+  {
+   "to": "master",
+   "line": "box",
+   "type": "touch",
+   "word": "box"
+  },
+  {
+   "to": "master",
+   "line": "money",
+   "type": "bring",
+   "word": "money"
+  },
+  {
+   "to": "master",
+   "line": "stone",
+   "type": "touch",
+   "word": "stone"
+  },
+  {
+   "to": "mali",
+   "line": "mali",
+   "type": "duel"
+  },
+  {
+   "to": "master",
+   "line": "shrine",
+   "type": "zone",
+   "word": "shrine"
+  },
+  {
+   "to": "oni",
+   "line": "oni",
+   "type": "duel",
+   "word": "oni"
+  }
+ ]
+}

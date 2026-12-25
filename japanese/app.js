@@ -1030,12 +1030,13 @@ if (standalone) $("#pwa-state").textContent = "You're using the installed app.";
 try { if ("serviceWorker" in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register("sw.js").then(()=>{ if (!standalone) $("#pwa-state").textContent = "Works offline once loaded."; }).catch(()=>{}); } catch(e){}
 
 /* ---------- routing ---------- */
-const VIEWS = {puzzles:()=>window.PUZZLES?.show(), quests:()=>window.QUESTS?.show(), toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();window.STICK?.homeBadge();}, today:()=>window.STICK?.show(), hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
+const VIEWS = {village:()=>window.VILLAGE?.show(), puzzles:()=>window.PUZZLES?.show(), quests:()=>window.QUESTS?.show(), toons:()=>window.TOONS?.show(), game:()=>window.GAME?.show(), watch:()=>window.WATCH?.show(), home:()=>{renderLadder();refreshCounts();window.STICK?.homeBadge();}, today:()=>window.STICK?.show(), hiragana:()=>kanaView("hiragana"), katakana:()=>kanaView("katakana"), romaji:romajiView, kanji:kanjiView, words:wordsView, sentences:sentView, grammar:grammarView, write:()=>{}, review:reviewView, memory:memoryView};
 function route(){
   const h = (location.hash||"#home").slice(1); const v = VIEWS[h] ? h : "home";
   if (v!=="watch") window.WATCH?.hide();
   if (v!=="game") window.GAME?.hide();
   if (v!=="toons") window.TOONS?.hide();
+  if (v!=="village") window.VILLAGE?.hide();
   if (v!=="quests") window.QUESTS?.hide();
   window.STICK?.visit(v);
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on", x.id==="v-"+v));
@@ -1063,7 +1064,7 @@ document.addEventListener("keydown", e=>{
 const setHH = ()=>document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight+"px");
 setHH(); addEventListener("resize", setHH);
 window.NIHONGO = {hookHTML, hookDlg, wordHook, esc, say, addCards, D, romaOf, cards: ()=>S.cards, items: ITEMS, item, face, SK, skSave, dayLog, introduce, pullForward, today, asKana, kanaNorm, meaningOk, LOOK, kanaId, openDlg, quiz, flipDeck, dueCount: ()=>dueList().length, picBox, mountStrokes, openGrammar: id=>{ gSel = id; location.hash = "#grammar"; if (location.hash==="#grammar") grammarView(); }};
-addEventListener("load", ()=>{ if (location.hash==="#watch"||location.hash==="#puzzles") route(); });
+addEventListener("load", ()=>{ if (["#watch","#puzzles","#village"].includes(location.hash)) route(); });
 route(); refreshCounts();
 
 /* ---------- load data ---------- */
