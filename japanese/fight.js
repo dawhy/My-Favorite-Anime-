@@ -56,6 +56,9 @@ export const STYLE = {
   knight: {light: ["bash", "side"], heavy: ["hack", "side"], art: ["bash", "back", "hack"], foil: ["guardS"], end: "cheer"},
   zulu: {light: ["spear", "bash"], heavy: ["over", "spear"], art: ["bash", "spear", "over"], foil: ["guardS", "slip"], end: "cheer"},
   mali: {light: ["side", "back"], heavy: ["whirl", "hack"], art: ["back", "side", "whirl"], foil: ["guardS", "slip"], end: "flick"},
+  pink: {light: ["side", "back", "dou"], heavy: ["whirl", "tobi"], art: ["side", "whirl", "tobi"], foil: ["duck", "leap", "guard2"], end: "cheer"},
+  wine: {light: ["tsuki", "lunge"], heavy: ["lunge", "back"], art: ["jab", "tsuki", "whirl"], foil: ["slip", "guard1"], end: "flick"},
+  neon: {light: ["rise", "tsuki", "dou"], heavy: ["men", "whirl"], art: ["rise", "whirl", "tobi"], foil: ["guard2", "slip", "leap"], end: "flick"},
   oni: {light: ["sweep"], heavy: ["slam", "sweep"], art: ["sweep", "sweep", "slam"], foil: ["guard1"], end: "cheer"}
 };
 const pick = a => a[Math.random() * a.length | 0], of = k => STYLE[k] || STYLE.samurai;
