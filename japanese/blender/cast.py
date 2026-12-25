@@ -25,7 +25,10 @@ def go(name):
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True); v=base(*c['b']); P=bl(v); ob={}; jn=lambda n:bl(joint(v,n)); j=dict(neck=jn('neck'),sh=jn('l-shoulder'),el=jn('l-elbow'),ha=jn('l-hand'),pel=jn('pelvis'),kn=jn('l-knee'),an=jn('l-ankle'))
     bodyF=[f for g_,f in F if g_=='body']; nb=13380; kd=cKDTree(P[:nb])
-    def wts(Q,k=6):
+    NN=np.array([tuple(x.vector) for x in mesh('bdn',P[:nb],[[i for i,_ in f] for f in bodyF]).data.vertex_normals])
+    def wts(Q,k=6,nr=None):
+        if nr is not None:   # a sleeve listens to the arm and a coat side to the body, even where the two hang close together
+            d,i=kd.query(Q,k=48); w=1/(d+.004)**2*np.clip((NN[i]*nr[:,None]).sum(2)+.25,.0005,1); w/=w.sum(1,keepdims=True); return (W16[i]*w[...,None]).sum(1)
         d,i=kd.query(Q,k=k); w=1/(d+.004); w/=w.sum(1,keepdims=True); return (W16[i]*w[...,None]).sum(1)
     def lap(Q,faces,it,lam=.5):
         import scipy.sparse as sp
@@ -48,7 +51,7 @@ def go(name):
                 a=tuple(np.round(ul[li].uv,4)); k=(vi,a)
                 if k not in key: key[k]=len(p); p.append(tuple(m2.vertices[vi].co)); u.append(a); src.append(tuple(m2.vertex_normals[vi].vector))
                 I.append(key[k])
-        p=np.array(p); hi=np.array([tuple(x.vector) for x in m.vertex_normals]); i0=cKDTree(Q).query(p)[1]; N=hi[i0]; W_=W(p); parts[n]=dict(p=p,n=N,uv=np.array(u),i=np.array(I),w=W_,mat=mat)
+        p=np.array(p); hi=np.array([tuple(x.vector) for x in m.vertex_normals]); i0=cKDTree(Q).query(p)[1]; N=hi[i0]; W_=wts(p,nr=N) if mat.startswith('cl:') else W(p); parts[n]=dict(p=p,n=N,uv=np.array(u),i=np.array(I),w=W_,mat=mat)
     # body skin that shows
     zc=lambda f:np.mean([P[i][2] for i,_ in f]); hw=W16[:,[6,9]].sum(1); fw=W16[:,[12,15]].sum(1); hd=W16[:,3]; low=j['neck'][2]-.055
     fore=W16[:,[5,8]].sum(1); show=[f for f in bodyF if zc(f)>low and np.mean([hd[i] for i,_ in f])>.02 and (not g or np.mean([hd[i] for i,_ in f])>.3 or abs(np.mean([P[i][0] for i,_ in f]))<.078) or (g and zc(f)>j['neck'][2]-.17 and abs(np.mean([P[i][0] for i,_ in f]))<.078 and (zc(f)>j['neck'][2]-.04 or np.mean([P[i][1] for i,_ in f])<j['neck'][1])) or np.mean([hw[i] for i,_ in f])>.3 or (g or name=='cityf') and (np.mean([fore[i] for i,_ in f])>.5) or (g and np.mean([fw[i] for i,_ in f])>.3) or (name=='cityf' and zc(f)<.55)]
@@ -133,6 +136,11 @@ def go(name):
         ed=np.array([(f[q],f[(q+1)%len(f)]) for f in keep for q in range(len(f))]); G_=sp.coo_matrix((np.ones(len(ed)),(ed[:,0],ed[:,1])),shape=(len(Q),)*2); from scipy.sparse.csgraph import connected_components as cc_; _,lab=cc_(G_,False); big=np.bincount(lab).argmax(); keep=[f for f in keep if lab[f[0]]==big]
         cls=dsrc.argmin(0); wt=np.stack([tw(Q),sw(1)(Q),sw(-1)(Q)]); W0=wt[cls,np.arange(len(Q))]; dist=lambda x:np.clip((np.abs(np.sort(dsrc,0)[1]-np.sort(dsrc,0)[0]))/.05,0,1)
         W0=wlap(W0,keep,34); W0=np.maximum(W0,0); W0/=W0.sum(1,keepdims=True); hold=1-dist(0)*.85; Q=wlap(Q,keep,26,hold=hold*edgehold(keep,len(Q)))
+        # smooth, full shoulders: iron out the dents, then give back the roundness the iron took
+        iw=np.clip((Q[:,2]-(j['sh'][2]-.30))/.10,0,1)*np.clip((np.abs(Q[:,0])-(j['sh'][0]-.09))/.05,0,1)*edgehold(keep,len(Q)); Q1=wlap(Q,keep,80,hold=iw)
+        def nrm(q):
+            a=np.zeros_like(q); fk=np.array([f[:3] for f in keep]); c_=np.cross(q[fk[:,1]]-q[fk[:,0]],q[fk[:,2]]-q[fk[:,0]]); [np.add.at(a,fk[:,m_],c_) for m_ in range(3)]; return a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9)
+        n1=nrm(Q1); lost=((Q-Q1)*n1).sum(1); lost=wlap(np.repeat(lost[:,None],3,1),keep,140)[:,0]; Q=Q1+n1*(lost*iw)[:,None]
         bt_=BVHTree.FromPolygons([tuple(x) for x in P[:nb]],[[i for i,_ in f] for f in bodyF])
         for _ in range(3):   # the cloth always lies outside the skin
             for i,x in enumerate(Q):
@@ -148,18 +156,26 @@ def go(name):
             q=[]
             for i,a_,b_ in zip(f,it,vt): UV.append((a_/sg*1.0,1-b_*.62) if c_==0 else (a_/sg*.62+2.,1-b_*.7)); q.append((i,len(UV)-1))
             cf.append(q)
-        kq=cKDTree(Q); add('robe',Q,cf,np.array(UV),lambda p:W0[kq.query(p)[1]],'main',7000,True); print('robe',len(Q),len(keep),'open edges',int((edgehold(keep,len(Q))==0).sum()))
+        Q0r=Q; kq=cKDTree(Q); add('robe',Q,cf,np.array(UV),lambda p:W0[kq.query(p)[1]],'main',7000,True); print('robe',len(Q),len(keep),'open edges',int((edgehold(keep,len(Q))==0).sum()))
         Q,fa,uv=out['hak']; add('skirt',Q,fa,uv,lw,'lower' if g=='hak' else 'main',3800 if g=='hak' else 2000,smooth=1)
         ftop=out['top'][1]; tt=BVHTree.FromPolygons([tuple(x) for x in topQ],ftop); ax=j['pel'][1]
         def onto(x,z,back=False,off=.006):
             o=Vector((x,ax+(1 if back else -1)*.8,z)); h=tt.ray_cast(o,Vector((0,-1 if back else 1,0)),1.2); return np.array(h[0])+np.array([0,(1 if back else -1)*off,0]) if h[0] else None
         nk=j['neck']; we=j['waist']
-        def band(n,pts,w,mat,th=.006,W=None):   # soft padded strip lying on the cloth
+        rb=BVHTree.FromPolygons([tuple(x) for x in Q0r],keep)
+        def outside(q,gap):   # lift a point until it lies on the finished robe instead of cutting through it
+            h=rb.find_nearest(Vector(q),.05)
+            if h[0] is None: return q
+            nr=np.array(h[1]); d_=(q-np.array(h[0]))@nr; return q+nr*max(0,gap-d_)
+        def band(n,pts,w,mat,th=.006,W=None,lie=None):   # soft padded strip lying on the cloth
             pts=np.array(pts); n_=len(pts); 
+            if lie is not None:
+                for _ in range(6): pts[1:-1]=(pts[:-2]+pts[1:-1]*2+pts[2:])/4; pts=np.array([outside(p,lie) for p in pts])
+                pts[-1]=2*pts[-2]-pts[-3]
             for _ in range(2): pts[1:-1]=(pts[:-2]+pts[1:-1]*2+pts[2:])/4
             tan=np.gradient(pts,axis=0); tan/=np.linalg.norm(tan,axis=1,keepdims=True); c0=np.stack([np.zeros(n_),np.full(n_,nk[1]+.01),pts[:,2]],1); nor=pts-c0; nor/=np.linalg.norm(nor,axis=1,keepdims=True); sd=np.cross(tan,nor); sd/=np.linalg.norm(sd,axis=1,keepdims=True); nor=np.cross(sd,tan); prof=[(-.5,-.4),(-.42,.7),(0,1),(.42,.7),(.5,-.4)]; Q=[];uv=[]
             for i in range(n_):
-                for a,b in prof: Q.append(pts[i]+sd[i]*a*w+nor[i]*b*th); uv.append((a*w*3,i/n_))
+                for a,b in prof: q_=pts[i]+sd[i]*a*w+nor[i]*b*th; Q.append(q_ if lie is None else outside(q_,lie+(b+.4)*th)); uv.append((a*w*3,i/n_))
             fa=[(i*5+q,i*5+q+1,(i+1)*5+q+1,(i+1)*5+q) for i in range(n_-1) for q in range(4)]; add(n,np.array(Q),fa,np.array(uv),W or (lambda p:wts(p,12)),mat)
         def vee(s,off,dx=0,end=we+(.02 if name!='lady' else .11)):
             p=[]; nb_=nk+np.array([0,.0,.0]); R=.071
@@ -167,16 +183,17 @@ def go(name):
             x0=s*(R+dx)*.86; z0=nk[2]-.0
             for t in np.linspace(.08,1,16):
                 x=x0+( -s*.075-x0)*t; z=z0+(end-z0)*t; h=onto(x,z,off=off); 
+                if h is not None and t<.3: k_=t/.3; h1=onto(x0+(-s*.075-x0)*.32,z0+(end-z0)*.32,off=off); h=np.array([x,p[7][1]*(1-k_)+h1[1]*k_,p[7][2]*(1-k_)+z*k_]) if h1 is not None else h
                 if h is not None: p.append(h)
             return p
         # y sign: front is -y
         def fixy(p): return p
         for nme,off,dx,mat,cut in (('inR',.003,-.008,'inner',11),('inL',.006,-.008,'inner',11)):
-            s=-1 if nme=='inR' else 1; band(nme,vee(s,off,dx)[:8+cut-4],.036,mat,.004)
-        band('coR',vee(-1,.006,.006)[:8+10],.046,'collar',.006); band('coL',vee(1,.012,.006),.046,'collar',.006)
+            s=-1 if nme=='inR' else 1; band(nme,vee(s,off,dx)[:8+cut-6],.036,mat,.004)
+        band('coR',vee(-1,.006,.006)[:8+7],.046,'collar',.006,lie=.001); band('coL',vee(1,.012,.006),.046,'collar',.006,lie=.005)
         # belt
         sg=64; rows=[]; hs=(.075 if name!='lady' else .15); zb=we+(-.012 if name!='lady' else .0); lt=BVHTree.FromPolygons([tuple(x) for x in np.concatenate([topQ,out['hak'][0]])],ftop+[[i+len(topQ) for i in f] for f in out['hak'][1]])
-        for z,o_ in ((zb,.0),(zb+.004,.011),(zb+hs*.5,.013),(zb+hs-.004,.011),(zb+hs,.0)):
+        for z,o_ in ((zb+.004,-.03),(zb,.0),(zb+.004,.011),(zb+hs*.5,.013),(zb+hs-.004,.011),(zb+hs,.0),(zb+hs-.004,-.03)):
             rr=[]
             for i in range(sg):
                 t=i/sg*2*np.pi; d=Vector((np.sin(t),-np.cos(t),0)); o0=Vector((0,ax+.01,z)); h=lt.ray_cast(o0+d*.7,-d,.7); rr.append(.7-h[3] if h[0] else .15)
@@ -186,7 +203,7 @@ def go(name):
             if rows: rr=np.minimum(rr,rr0*1.05)
             else: rr0=rr
             t=np.arange(sg)/sg*2*np.pi; rows+=list(np.stack([np.sin(t)*(rr+o_),ax+.01-np.cos(t)*(rr+o_),np.full(sg,z)],1))
-        beltR=np.array(rows).reshape(5,sg,3); add('belt',np.array(rows),tube(range(5),sg),np.array([[i/sg*2,k/5*.2] for k in range(5) for i in range(sg)]),lambda p:np.tile(np.eye(16)[1]*.5+np.eye(16)[0]*.5,(len(p),1)),'belt')
+        beltR=np.array(rows).reshape(7,sg,3)[1:6]; add('belt',np.array(rows),tube(range(7),sg),np.array([[i/sg*2,k/7*.2] for k in range(7) for i in range(sg)]),lambda p:np.tile(np.eye(16)[1]*.5+np.eye(16)[0]*.5,(len(p),1)),'belt')
         yb=beltR[2,sg//2,1]; hip=lambda p:np.tile(np.eye(16)[0]*.6+np.eye(16)[1]*.4,(len(p),1))
         def slab_(n,ctr,w,h,t,mat,rot=0,tx=0,taper=1):
             m=[]; nx,nz=6,4
@@ -196,7 +213,8 @@ def go(name):
             m=np.array(m); R=rx([0,1,0],rot)@rx([1,0,0],tx); m=m@R.T+ctr; o=(nx+1)*(nz+1); fa=[]
             for side in (0,1):
                 for k in range(nz):
-                    for i in range(nx): a=side*o+k*(nx+1)+i; q=(a,a+1,a+nx+2,a+nx+1); fa.append(q if not side else q[::-1])
+                    for i in range(nx): a=side*o+k*(nx+1)+i; q=(a,a+1,a+nx+2,a+nx+1); fa.append(q if side else q[::-1])
+            rim=[i for i in range(nx+1)]+[k*(nx+1)+nx for k in range(1,nz+1)]+[nz*(nx+1)+i for i in range(nx-1,-1,-1)]+[k*(nx+1) for k in range(nz-1,0,-1)]; fa+=[(rim[i],rim[(i+1)%len(rim)],rim[(i+1)%len(rim)]+o,rim[i]+o)[::1] for i in range(len(rim))]   # closed all round
             add(n,m,fa,np.array([[x[0]*2,x[2]*2] for x in m]),hip,mat)
         if name=='mali': pass
         elif g=='hak': slab_('ita',np.array([0,yb+.014,zb+hs+.02]),.24,.13,.014,'lower',0,-.12,1.25); slab_('kn1',np.array([0,beltR[2,0,1]-.012,zb+.03]),.11,.035,.03,'belt'); slab_('kn2',np.array([0.0,beltR[2,0,1]-.02,zb+.03]),.028,.075,.03,'belt')
@@ -210,7 +228,12 @@ def go(name):
             for i in range(nu):
                 a=(i/(nu-1)-.5)*2; open_=np.radians(128 if e<.5 else 128-28*np.sin(min(1,(e-.5)/.9))); t=np.pi+a*open_; d=Vector((np.sin(t)*np.cos(e),-np.cos(t)*np.cos(e),np.sin(e))); h=hh.ray_cast(Vector(cx)+d*.6,-d,.6); r=.6-h[3] if h[0] else .11; r=max(min(r,.128 if e>-.6 else .165),.096)+.013+.010*np.sin(a*9+e*4)*(e<.2)+.02*max(0,-np.cos(t))*(e<.9); Q.append(cx+np.array(d)*r+np.array([0,.018*max(0,np.sin(e)),0])); uv.append((a,k/nv))
         fa=[(k*nu+i,k*nu+i+1,(k+1)*nu+i+1,(k+1)*nu+i) for k in range(nv-1) for i in range(nu-1)]; Q=np.array(Q); Q[:nu*3,2]-=.02
-        Q=lap(Q,fa,3); o=mesh('hd',Q,fa); so=o.modifiers.new('s','SOLIDIFY'); so.thickness=.012; so.offset=1; dg=bpy.context.evaluated_depsgraph_get(); m=o.evaluated_get(dg).to_mesh(); QQ=np.array([x.co[:] for x in m.vertices]); ff=[list(p.vertices) for p in m.polygons]; add('hood',QQ,ff,np.stack([QQ[:,0]*3,QQ[:,2]*3],1),lambda p:np.where((p[:,2]<j['neck'][2])[:,None],np.eye(16)[2],eye*.9+np.eye(16)[2]*.1),'hood',2600)
+        Q=lap(Q,fa,3); o=mesh('hd',Q,fa); so=o.modifiers.new('s','SOLIDIFY'); so.thickness=.012; so.offset=1; dg=bpy.context.evaluated_depsgraph_get(); m=o.evaluated_get(dg).to_mesh(); QQ=np.array([x.co[:] for x in m.vertices]); ff=[list(p.vertices) for p in m.polygons]
+        if not HQ:   # no hair through the cloth of the hood
+            ht=BVHTree.FromPolygons([tuple(x) for x in Q],fa); h=parts['hair']; t=h['i'].reshape(-1,3); out_=np.zeros(len(h['p']),bool)
+            for i,x in enumerate(h['p']): d=x-cx; l_=np.linalg.norm(d); q_=ht.ray_cast(Vector(cx),Vector(d/l_),.5); out_[i]=q_[0] is not None and q_[3]<l_+.006
+            h['i']=t[~out_[t].any(1)].ravel()
+        add('hood',QQ,ff,np.stack([QQ[:,0]*3,QQ[:,2]*3],1),lambda p:np.where((p[:,2]<j['neck'][2])[:,None],np.eye(16)[2],eye*.9+np.eye(16)[2]*.1),'hood',2600)
     if HQ:
         os.makedirs('hq',exist_ok=True); lm={k:bl(joint(v,k)).tolist() for k in('head','neck','l-eye','r-eye','l-shoulder','l-elbow','l-hand','r-hand','r-elbow','r-shoulder','pelvis')}; hd_=[[i for i,_ in f] for f in bodyF]; pickle.dump(dict(parts=parts,lm=lm,body=(P[:nb],hd_),skin=c['skin'],g=g,W=W16[:nb],waist=j.get('waist'),out={k:(o_[0],o_[1]) for k,o_ in out.items()} if g else None),open(f'hq/{full}.pkl','wb')); print(full,'hq',round(time.time()-t0,1)); return
     if name=='neon':
@@ -219,7 +242,7 @@ def go(name):
             h=jt.ray_cast(Vector(o),Vector(d),1.5); return np.array(h[0])+np.array(h[1])*.004 if h[0] else None
         def strip(n,pts,w,mat,W):
             pts=[p for p in pts if p is not None]; pts=np.array(pts); 
-            for _ in range(2): pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4
+            for _ in range(8): pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4
             tan=np.gradient(pts,axis=0); tan/=np.linalg.norm(tan,axis=1,keepdims=True); ref=pts-np.array([0,pts[:,1].mean()*0+.0,0]); ref[:,2]=0; ref/=np.maximum(np.linalg.norm(ref,axis=1,keepdims=True),1e-6); sd=np.cross(tan,ref); sd/=np.linalg.norm(sd,axis=1,keepdims=True); nn=np.cross(sd,tan); Q=np.concatenate([pts+sd*w/2,pts+nn*w*.45,pts-sd*w/2]); m_=len(pts); fa=[(i,i+1,m_+i+1,m_+i) for i in range(m_-1)]+[(m_+i,m_+i+1,2*m_+i+1,2*m_+i) for i in range(m_-1)]; add(n,Q,fa,np.zeros((len(Q),2)),W,mat)
         zz=np.linspace(j['neck'][2]-.09,j['pel'][2]+.02,18)
         for s,mt in((1,'glowP'),(-1,'glowT')):
@@ -227,9 +250,17 @@ def go(name):
             A=j['sh']*[s,1,1];E_=j['el']*[s,1,1];H_=j['ha']*[s,1,1]; strip('ga%d'%s,[ray((A+(E_-A)*t if t<1 else E_+(H_-E_)*(t-1))+np.array([s*.5,-.12,.12]),-np.array([s*.5,-.12,.12])/np.linalg.norm([.5,.12,.12])) for t in np.linspace(.15,1.8,22)],.01,mt,wts)
             ax_=(H_-E_)/np.linalg.norm(H_-E_); c0=H_-ax_*.035; u1=np.cross(ax_,[0,1,0]); u1/=np.linalg.norm(u1); u2=np.cross(ax_,u1)
             for q_,(of,mt2) in enumerate(((0,'glowO'),(-.022,'glowP' if s<0 else 'glowT'))): strip('br%d%d'%(s,q_),[c0+ax_*of+(u1*np.cos(t)+u2*np.sin(t))*.052 for t in np.linspace(0,2*np.pi,20)],.013,mt2,wts)
-    if g:   # open the robe between the collars before the shading is worked out
+    if name=='mali':
+        for q in [q for q in parts if q[:2] in('co','in','kn')]: del parts[q]   # he wears a closed gown
+    if g and name!='mali':   # open the robe between the collars before the shading is worked out
         d=parts['robe']; t=d['i'].reshape(-1,3); m=d['p'][t].mean(1); jo=lambda q:bl(v[list(GV['joint-'+q])].mean(0)); cy_=jo('spine-2')[1] if 'joint-spine-2' in GV else j['neck'][1]; zt=jo('head')[2]-.055
-        f=(m[:,1]<j['neck'][1]+.0)&(m[:,2]>zt-.15)&(abs(m[:,0])<.068*(1-np.clip((zt-m[:,2])/.15,0,1))+.002); d['i']=t[~f].ravel()
+        f=(m[:,1]<j['neck'][1]+.0)&(m[:,2]>zt-.15)&(abs(m[:,0])<.068*(1-np.clip((zt-m[:,2])/.15,0,1))+.002); 
+        if 'coL' in parts and 'coR' in parts:   # the cut edge of the robe ends under the middle of the collar
+            xs=[]
+            for q,s_ in(('coL',1),('coR',-1)): c_=parts[q]['p']; c_=c_[c_[:,1]<j['neck'][1]]; zs_=np.linspace(c_[:,2].min(),c_[:,2].max(),24); xs.append((zs_,np.array([s_*c_[abs(c_[:,2]-z_)<.014][:,0].mean() if (abs(c_[:,2]-z_)<.014).any() else 0 for z_ in zs_])))
+            f|=(m[:,1]<j['neck'][1]+.0)&(m[:,0]<np.interp(m[:,2],*xs[0])-.004)&(-m[:,0]<np.interp(m[:,2],*xs[1])-.004)&(m[:,2]>zt-.2)&(np.interp(m[:,2],*xs[0])>.004)
+            tv=d['p'][t]; f&=((tv[:,:,0]<np.interp(tv[:,:,2],*xs[0])+.012)&(-tv[:,:,0]<np.interp(tv[:,:,2],*xs[1])+.012)).all(1)   # never a triangle that reaches past the collar
+        d['i']=t[~f].ravel()
     # baked soft shadow: how much sky each point sees
     vs=[];fs=[];o_=0
     for n,p in parts.items():
