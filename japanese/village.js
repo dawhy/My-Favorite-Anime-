@@ -8,8 +8,8 @@
 
   /* ---------- settings: [tab, key, label, kind, options, default] ---------- */
   const DEF = [
-    ["look", "time", "Time of day", "pick", [["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]], "day"],
-    ["look", "season", "Season", "pick", [["spring", "Spring"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"]], "autumn"],
+    ["look", "time", "Time of day", "pick", [["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]], "night"],
+    ["look", "season", "Season", "pick", [["spring", "Spring"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"]], "spring"],
     ["look", "style", "Art style", "pick", [["anime", "Anime"], ["soft", "Soft"], ["pixel", "Retro pixels"]], "anime"],
     ["look", "outline", "Ink outlines", "range", [0, 100, 5, "%"], 35],
     ["look", "color", "Colour strength", "range", [0, 180, 10, "%"], 100],
@@ -31,7 +31,7 @@
     ["play", "listen", "Times a shop owner says the word", "pick", [["2", "2"], ["3", "3"], ["5", "5"]], "2"],
     ["play", "foes", "Enemies on a shop quest", "pick", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], "3"],
     ["play", "speed", "Walking speed", "range", [60, 200, 10, "%"], 90],
-    ["play", "dist", "Camera distance", "range", [3, 12, .5, " m"], 7.5],
+    ["play", "dist", "Camera distance", "range", [3, 16, .5, " m"], 12],
     ["play", "fov", "Camera width", "range", [40, 80, 5, "°"], 60],
     ["play", "sens", "Camera turn speed", "range", [30, 250, 10, "%"], 70],
     ["play", "follow", "Camera follows behind you", "flag", 0, true],
@@ -387,7 +387,7 @@
       if (rid) { if (d && /^[1-9]$/.test(e.key)) ui.duel.querySelectorAll("[data-r],[data-l]")[e.key - 1]?.click(); else if (d && e.key === "Backspace") ui.duel.querySelectorAll("[data-s]")[rid.put?.length - 1]?.click(); return; }
       if (duel) { if (d && /^[1-4]$/.test(e.key)) answer(e.key - 1); else if (d && e.key === "Enter" && duel.teach && !e.target.closest?.("button")) lessonNext(); return; }
       if (m) { e.preventDefault(); d ? keys.add(m) : keys.delete(m); kset(); } else if (d && !e.repeat && (e.code === "KeyE" || ((e.code === "Space" || e.code === "Enter") && !e.target.closest?.("button")))) { e.preventDefault(); act(); } else if (d && e.code === "KeyH") hintNow(); };
-    const blur = () => { keys.clear(); C.x = C.y = 0; }, wheel = e => { if (!sheet) { set.dist = Math.max(3, Math.min(12, set.dist + Math.sign(e.deltaY) * .5)); store(KEY + ".set", set); } };
+    const blur = () => { keys.clear(); C.x = C.y = 0; }, wheel = e => { if (!sheet) { set.dist = Math.max(3, Math.min(16, set.dist + Math.sign(e.deltaY) * .5)); store(KEY + ".set", set); } };
     root.addEventListener("pointerdown", onDown); root.addEventListener("pointermove", onMove); root.addEventListener("pointerup", onUp); root.addEventListener("pointercancel", onUp); root.addEventListener("wheel", wheel, {passive: true}); addEventListener("keydown", onKey); addEventListener("keyup", onKey); addEventListener("blur", blur);
     return () => { removeEventListener("keydown", onKey); removeEventListener("keyup", onKey); removeEventListener("blur", blur); };
   }

@@ -264,6 +264,7 @@ export async function start({root, set, words, onLost}) {
     const t = new Build(); for (const s of [-1, 1]) { t.box(6.4, .2, 1.5, 0xffffff, 0, 4.45, GZ + s * .6, s * .45); for (const q of [-1, 1]) t.box(9.6, .16, .75, 0xffffff, q * 7.2, 2.85, GZ + s * .28, s * .5); } t.box(6.7, .3, .35, 0xc3c8d2, 0, 4.82, GZ); add(t.mesh(M.roof));
     for (const s of [-1, 1]) { const g = new T.Group(), d = new Build(); d.box(1.86, 3, .16, 0x6b4426, -s * .93, 1.55, 0); for (const y of [.5, 1.5, 2.6]) d.box(1.88, .16, .2, iron, -s * .93, y, 0); for (let i = 0; i < 12; i++) d.sph(.05, GOLD, -s * (.25 + (i % 4) * .45), [.5, 1.5, 2.6][i / 4 | 0], .11, 1, 1, .6, 6); d.tor(.13, .025, iron, -s * 1.6, 1.3, .13); g.add(d.mesh(M.std)); add(g, s * 1.87, .03, GZ); gates.push([g, s]); }
     add(label("門", {w: .9, h: .9, bg: "#24242b", fg: "#f2c13a"}), 0, 3.75, GZ + .36); }
+  camWalls.push({x0: -12.5, x1: 12.5, z0: GZ - 1.6, z1: GZ + 1.6, y0: 2.7, h: 5.4}, {x0: -3.3, x1: 3.3, z0: -24.1, z1: -22.9, y0: 3.1, h: 4.9});   // the gate roof and the top of the red shrine gate
   const gateWall = wall(-2.05, 2.05, GZ - .3, GZ + .3, 3.4);
   /* the castle on its stone base */
   { const b = new Build(), t = new Build(), cx = 25, cz = -62; b.add(new T.CylinderGeometry(13, 17, 11, 4), 0x7f858d, cx, 4, cz, 0, .785);
@@ -487,7 +488,7 @@ export async function start({root, set, words, onLost}) {
     if (phys && set.physics && !paused) phys.step(Math.max(dt, .004));
     /* camera behind the player, pulled in when a wall is in the way */
     const cp = clamp(ctl.pitch, .05, 1.25), want = set.dist, hx = Math.sin(ctl.yaw) * Math.cos(cp), hz = Math.cos(ctl.yaw) * Math.cos(cp), hy = Math.sin(cp), ey = P.y + 1.4 * set.size / 100 + (riding ? .8 : 0); let d = want;
-    for (let s = .6; s < want; s += .25) { const x = P.x + hx * s, y = ey + hy * s, z = P.z + hz * s; if (rects.some(r => !r.off && x > r.x0 - .25 && x < r.x1 + .25 && z > r.z0 - .25 && z < r.z1 + .25 && y < r.h + .2) || camWalls.some(r => Math.abs(P.x) < 4 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && y < r.h)) { d = Math.max(.9, s - .3); break; } }
+    for (let s = .6; s < want; s += .25) { const x = P.x + hx * s, y = ey + hy * s, z = P.z + hz * s; if (rects.some(r => !r.off && x > r.x0 - .25 && x < r.x1 + .25 && z > r.z0 - .25 && z < r.z1 + .25 && y < r.h + .2) || camWalls.some(r => Math.abs(P.x) < 4 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && y < r.h && y > (r.y0 ?? -9))) { d = Math.max(.9, s - .3); break; } }
     camD += (d - camD) * (d < camD ? .35 : 1 - Math.exp(-dt * 3)); look.set(P.x, ey + .13 * camD, P.z); cam.position.set(P.x + hx * camD, Math.max(.25, ey + hy * camD), P.z + hz * camD); cam.lookAt(look);
     if (duel) { const e = 1 - Math.pow(1 - Math.min(1, duel.t / .7), 3), b = duel.a.big, D = (W < H ? 5.1 : 4.3) * (.75 + .25 * b), cz = duel.z + duel.gap / 2; v3.set(Math.sin(.95) * D, 1.75 * b, cz + Math.cos(.95) * D); cam.position.lerp(v3, e); look.lerp(new T.Vector3(0, 1.05 * b, cz), e); cam.lookAt(look); }
     if (shake > .003) { cam.position.x += rand(-shake, shake) * .5; cam.position.y += rand(-shake, shake) * .4; shake *= Math.exp(-dt * 9); }
