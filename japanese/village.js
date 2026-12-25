@@ -47,7 +47,8 @@
     ["sound", "voice", "Voices", "range", [0, 100, 10, "%"], 100],
     ["sound", "vrate", "Voice speed", "pick", [["0.75", "Slow"], ["1", "Normal"]], "1"],
     ["sound", "fx", "Sound effects", "range", [0, 100, 10, "%"], 60],
-    ["sound", "music", "Music", "range", [0, 100, 10, "%"], 30]
+    ["sound", "music", "Music", "range", [0, 100, 10, "%"], 30],
+    ["sound", "buzz", "Buttons buzz when pressed (phones that can)", "flag", 0, true]
   ];
   const base = Object.fromEntries(DEF.map(d => [d[1], d[5]])), set = load(KEY + ".set", {...base});
   for (const d of DEF) if (d[3] === "pick" && !d[4].some(o => o[0] === set[d[1]])) set[d[1]] = d[5];
@@ -133,6 +134,13 @@
   /* ---------- the game ---------- */
   let DATA = null, G = null, ui = null, sheet = null, busy = false, startAt = 0;
   const W = k => DATA.words[k], cid = k => W(k).jp + "|" + W(k).kana, ZONE = {bridge: 1.5, shrine: 1.8};
+  /* ---------- buttons: drawn icons, the Japanese for what the round button does, and an answer to every press ---------- */
+  const ICON = {ear: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', bulb: '<path d="M9 17.5h6M10 20.5h4M8.6 14.5A6 6 0 1 1 15.4 14.5c-.6.6-.9 1.100-.9 1.700h-5c0-.6-.3-1.100-.9-1.700z"/>', gear: '<path d="M10.300 2.500h3.400l.5 2.700 1.900.8 2.300-1.600 2.400 2.400-1.600 2.300.8 1.900 2.700.5v3.400l-2.700.5-.8 1.900 1.600 2.300-2.400 2.400-2.300-1.600-1.900.8-.5 2.700h-3.400l-.5-2.700-1.900-.8-2.300 1.600-2.400-2.400 1.600-2.300-.8-1.900-2.700-.5v-3.400l2.700-.5.8-1.900-1.600-2.300 2.400-2.400 2.300 1.600 1.900-.8z" transform="translate(1.300 .7) scale(.9)"/><circle cx="12" cy="12" r="3"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'};
+  const icon = k => `<svg class="vl-i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+  const KANJI = {Talk: "話", Fight: "戦", Answer: "答", Take: "取", Give: "渡", Kick: "蹴", "Get off": "降", Open: "開", Pet: "撫", Ride: "乗", Light: "灯", Push: "押", Board: "乗"};
+  const PRESS = ".vl-game button, .vl-hero button, .vs-p label", lift = () => document.querySelectorAll(".vl-down").forEach(b => b.classList.remove("vl-down"));
+  document.addEventListener("pointerdown", e => { const b = e.target.closest?.(PRESS); if (!b || b.disabled) return; b.classList.add("vl-down"); if (set.buzz) try { navigator.vibrate?.(b.matches(".vl-act") ? 16 : 9); } catch {} if (!b.closest(".vd-o")) fx("tap"); }, true);
+  for (const k of ["pointerup", "pointercancel", "blur"]) addEventListener(k, lift, true);
   const VERB = {gate: "Open", box: "Open", dog: "Pet", horse: "Ride", fire: "Light", stone: "Push", boat: "Board"};
   const M = () => DATA.missions[save.i];
   let hint = 0, clock = 0, free = null, after = null;
@@ -144,7 +152,7 @@
     if (Q()) return qcard();
     const e = showEn || set.en === "always" || (set.en === "hint" && hint > 0);
     ui.card.innerHTML = `<div class="vl-who">${face(who)}<small>${esc(WHO[who][1])}</small></div><div class="vl-say"><div class="jp">${mark(jp, word)}</div>${set.ro && kana ? `<div class="vl-ro">${esc(N.romaOf(kana))}</div>` : ""}${e && set.en !== "never" ? `<div class="vl-en">${esc(en)}</div>` : ""}</div>` +
-      `<div class="vl-cb"><button data-a="again" aria-label="Hear it again">🔊</button><button data-a="hint" aria-label="Hint">💡</button></div>`;
+      `<div class="vl-cb"><button data-a="again" aria-label="Hear it again">${icon("ear")}</button><button data-a="hint" aria-label="Hint">${icon("bulb")}</button></div>`;
     ui.bar.textContent = free ? `Free play · streak ${save.streak} · best ${save.best}` : `${Math.min(save.i + 1, DATA.missions.length)} / ${DATA.missions.length}`;
   }
   let cur = null;   // the line on the card
@@ -192,8 +200,8 @@
   }
   function question(id) {
     const q = info(id), n = [...Array(8).keys()].find(k => pool(k).includes(id)), roll = Math.random(), ear = set.hear && set.voice > 0 && window.TOONS?.voice; let key = "mean", head, sub = "", play = false;
-    if (q.kind === "kana") { if (ear && roll < .4) { key = "big"; head = `<button class="vd-ear" data-q="ear" aria-label="Hear it again">🔊</button>`; sub = "Which one do you hear?"; play = true; } else if (roll < .6) { key = "big"; head = `<div class="vd-big">${esc(q.read)}</div>`; sub = "Which one is it?"; } else { head = big(q); sub = "How is it read?"; } }
-    else if (q.kind === "word") { if (ear && roll < .3) { head = `<button class="vd-ear" data-q="ear" aria-label="Hear it again">🔊</button>`; sub = "What does it mean?"; play = true; } else if (roll < .55) { key = "big"; head = `<div class="vd-big en">${esc(q.mean)}</div>`; sub = "Which word is it?"; } else { head = big(q); sub = "What does it mean?"; } }
+    if (q.kind === "kana") { if (ear && roll < .4) { key = "big"; head = `<button class="vd-ear" data-q="ear" aria-label="Hear it again">${icon("ear")}</button>`; sub = "Which one do you hear?"; play = true; } else if (roll < .6) { key = "big"; head = `<div class="vd-big">${esc(q.read)}</div>`; sub = "Which one is it?"; } else { head = big(q); sub = "How is it read?"; } }
+    else if (q.kind === "word") { if (ear && roll < .3) { head = `<button class="vd-ear" data-q="ear" aria-label="Hear it again">${icon("ear")}</button>`; sub = "What does it mean?"; play = true; } else if (roll < .55) { key = "big"; head = `<div class="vd-big en">${esc(q.mean)}</div>`; sub = "Which word is it?"; } else { head = big(q); sub = "What does it mean?"; } }
     else if (q.kind === "sent") { head = big(q); sub = "What does it mean?"; }
     else if (roll < .4) { head = `<div class="vd-big jp">${esc(q.ex.w)}</div>`; sub = "How is it read?"; key = "read"; } else if (roll < .6) { key = "big"; head = `<div class="vd-big en">${esc(q.mean)}</div>`; sub = "Which kanji is it?"; } else { head = big(q, true); sub = "What does it mean?"; }
     const opts = sample([q, ...others(q, key, q.kind === "sent" ? 2 : 3, n)], 4).map(o => ({ok: o.id === q.id, t: o[key], sub: key === "big" && o.kind === "word" && o.read !== o.big ? o.read : ""}));
@@ -215,7 +223,7 @@
   function bars() { const d = duel; ui.vs.innerHTML = `<div class="vd-f">${face(set.hero)}<div><b>You</b>${pips(d.me, d.lives)}</div></div><div class="vd-f them"><div><b>${esc(WHO[d.r.who][1])}</b>${pips(d.hp, d.max)}</div>${face(d.r.who)}</div>`; }
   function lesson(ids, i) {   // new things are taught before they are asked
     const q = info(ids[i]), d = duel; d.teach = [ids, i]; d.lock = true;
-    ui.duel.innerHTML = `<div class="vd-top"><span>New ${i + 1} of ${ids.length}</span><button data-q="quit">Stop</button></div><div class="vd-q">${q.kind === "kanji" ? `<div class="vd-big jp">${esc(q.big)}</div><div class="vd-read jp">${esc(q.ex.w)} (${esc(q.ex.r)})${set.ro ? ` <i>${esc(N.romaOf(q.ex.r))}</i>` : ""}</div>` : big(q)}<div class="vd-mean">${q.pic ? esc(q.pic) + " " : ""}${esc(q.mean)}</div>${q.eg ? `<div class="vd-read">${esc(q.eg)}</div>` : ""}${q.tip ? `<p class="vd-tip">${esc(q.tip)}</p>` : ""}</div><div class="vd-row"><button data-q="ear" aria-label="Hear it again">🔊 Again</button><button class="pri" data-q="ok">${i + 1 < ids.length ? "Next" : "Fight!"}</button></div>`;
+    ui.duel.innerHTML = `<div class="vd-top"><span>New ${i + 1} of ${ids.length}</span><button data-q="quit">Stop</button></div><div class="vd-q">${q.kind === "kanji" ? `<div class="vd-big jp">${esc(q.big)}</div><div class="vd-read jp">${esc(q.ex.w)} (${esc(q.ex.r)})${set.ro ? ` <i>${esc(N.romaOf(q.ex.r))}</i>` : ""}</div>` : big(q)}<div class="vd-mean">${q.pic ? esc(q.pic) + " " : ""}${esc(q.mean)}</div>${q.eg ? `<div class="vd-read">${esc(q.eg)}</div>` : ""}${q.tip ? `<p class="vd-tip">${esc(q.tip)}</p>` : ""}</div><div class="vd-row"><button data-q="ear" aria-label="Hear it again">${icon("ear")} Again</button><button class="pri" data-q="ok">${i + 1 < ids.length ? "Next" : "Fight!"}</button></div>`;
     d.cur = q; speak(q.rec, "master", q.say);
   }
   function lessonNext() { const [ids, i] = duel.teach; if (i + 1 < ids.length) return lesson(ids, i + 1); say("ready"); next(); }
@@ -271,7 +279,7 @@
   }
   function qcard() {
     const q = Q(); if (!q) return; const left = +set.listen - q.heard, line = q.got ? "You found it. Take it back." : q.heard ? "Follow the arrow and find the word you heard." : "Listen, then find the word.";
-    ui.card.innerHTML = `<div class="vl-who">${face(q.who)}<small>${esc(WHO[q.who][1])}</small></div><div class="vl-say"><div class="jp">${q.got ? esc(q.kana) : "「？？？」"}</div><div class="vl-en">${line}${q.wrong > 1 && !q.got ? ` It means “${esc(short(N.items.get(qid(q)).d.en))}”.` : ""}</div></div><div class="vl-cb"><button data-a="qhear" ${left > 0 && !q.got ? "" : "disabled"} aria-label="Hear the word, ${Math.max(0, left)} left">🔊 ${Math.max(0, left)}</button><button data-a="later">Later</button></div>`;
+    ui.card.innerHTML = `<div class="vl-who">${face(q.who)}<small>${esc(WHO[q.who][1])}</small></div><div class="vl-say"><div class="jp">${q.got ? esc(q.kana) : "「？？？」"}</div><div class="vl-en">${line}${q.wrong > 1 && !q.got ? ` It means “${esc(short(N.items.get(qid(q)).d.en))}”.` : ""}</div></div><div class="vl-cb"><button data-a="qhear" ${left > 0 && !q.got ? "" : "disabled"} aria-label="Hear the word, ${Math.max(0, left)} left">${icon("ear")} ${Math.max(0, left)}</button><button data-a="later">Later</button></div>`;
     ui.bar.textContent = `Shop quest · enemies ${q.got ? q.ids.length : q.won} / ${q.ids.length}`;
   }
   async function hear() {
@@ -386,7 +394,7 @@
     if (z && ZONE[z]) { const p = G.pos(z); if (Math.hypot(p[0] - G.P.x, p[2] - G.P.z) < ZONE[z]) { speak(["c:" + cid(z)], null, W(z).kana); return save.done ? freeHit(z) : win(z, z === "shrine" ? 0 : 1900); } }
     if (!qz && set.hints === "auto" && clock > 40 && !G.beaconOn()) { const t = save.done ? free : m.type === "bring" && G.carrying() === m.word ? m.to : m.word || m.to; G.beacon(t); }
     const n = G.near(), id = (n ? (n.npc || n.item) + (G.carrying() || "") + set.names : "kick") + G.riding() + G.keeperNear(); if (id === lastNear) return; lastNear = id; const kp = n?.npc !== G.keeperNear() && G.keeperNear(); ui.talk.hidden = !kp; if (kp) ui.talk.textContent = `Talk to the ${WHO[kp][1].toLowerCase()}`;
-    ui.act.hidden = false; ui.act.textContent = !n ? (G.riding() ? "Get off" : set.physics ? "Kick" : "…") : FOES.includes(n.npc) ? "Answer" : /^w\d$/.test(n.item || "") ? "Take" : n.npc ? (G.carrying() && !KEEPERS.includes(n.npc) ? "Give" : m?.type === "duel" && m.to === n.npc ? "Fight" : "Talk") : VERB[n.item] || "Take"; ui.act.classList.toggle("dim", !n && !G.riding());
+    const verb = !n ? (G.riding() ? "Get off" : set.physics ? "Kick" : "…") : FOES.includes(n.npc) ? "Answer" : /^w\d$/.test(n.item || "") ? "Take" : n.npc ? (G.carrying() && !KEEPERS.includes(n.npc) ? "Give" : m?.type === "duel" && m.to === n.npc ? "Fight" : "Talk") : VERB[n.item] || "Take", K = KANJI[verb]; ui.act.hidden = false; ui.act.innerHTML = (K ? `<b class="jp" lang="ja" aria-hidden="true">${K}</b>` : "") + `<span>${verb}</span>`; ui.act.classList.remove("pop"); if (n) { void ui.act.offsetWidth; ui.act.classList.add("pop"); }; ui.act.classList.toggle("dim", !n && !G.riding());
     const k = /^w\d$/.test(n?.item || "") ? null : n?.item, on = k && set.names !== "never" && (set.names === "always" || save.found[k]); ui.tag.hidden = !k || set.names === "never"; if (k) ui.tag.innerHTML = on ? `<b class="jp">${esc(W(k).jp)}</b>${set.ro ? ` <i>${esc(N.romaOf(W(k).kana))}</i>` : ""}` : "?";
   }
 
@@ -419,7 +427,7 @@
   function openSheet(tab) {
     if (!G) return; sheet = tab; G.pause(true); G.ctl.x = G.ctl.y = 0; ui.sheet.hidden = false; const tabs = [["look", "Look"], ["play", "Play"], ["sound", "Sound"], ["tell", "Tell Claude"]];
     const row = d => { const [, k, l, kind, o] = d, id = "vs-" + k; return kind === "pick" ? `<fieldset class="vs-r"><legend>${l}</legend><div class="vs-p">${o.map(([v, t]) => `<label><input type="radio" name="${id}" value="${v}" ${set[k] === v ? "checked" : ""}><span>${t}</span></label>`).join("")}</div></fieldset>` : kind === "flag" ? `<label class="vs-r vs-f"><span>${l}</span><input type="checkbox" id="${id}" ${set[k] ? "checked" : ""}></label>` : `<div class="vs-r"><label for="${id}">${l} <output>${show(d, set[k])}</output></label><input type="range" id="${id}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${set[k]}"></div>`; };
-    ui.sheet.innerHTML = `<div class="vs-top"><div class="vs-tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-t="${k}">${t}</button>`).join("")}</div><button data-t="x" aria-label="Close settings">✕</button></div><div class="vs-body">` +
+    ui.sheet.innerHTML = `<div class="vs-top"><div class="vs-tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-t="${k}">${t}</button>`).join("")}</div><button data-t="x" aria-label="Close settings">${icon("x")}</button></div><div class="vs-body">` +
       (tab === "tell" ? `<p>Tick what fits, or write what you want changed. It goes to Claude with your settings when you tap <b>Leave town</b>.</p><div class="vs-p">${TAGS.map(t => `<label><input type="checkbox" data-tag="${t}" ${note.tags.includes(t) ? "checked" : ""}><span>${t}</span></label>`).join("")}</div><textarea id="vs-note" maxlength="1500" placeholder="For example: make the village bigger and add a train station">${esc(note.text)}</textarea><p class="small">Also sent: your progress, how smoothly the game ran and your screen size.</p>` : DEF.filter(d => d[0] === tab).map(row).join("") + `<button class="sm" data-t="reset">Put these back to normal</button>`) + `</div>`;
     ui.sheet.querySelector(`[data-t="${tab}"]`).focus({preventScroll: true});
   }
@@ -437,7 +445,7 @@
     if (G || startAt) return; startAt = 1; btn && (btn.disabled = true, btn.textContent = "Opening the gate…"); audioOn(); window.TOONS?.voice?.unlock();
     const left = out.pending && changed() ? sendAndShow() : null;
     const root = document.createElement("div"); root.className = "vl-game"; root.setAttribute("role", "application"); root.setAttribute("aria-label", "Kotoba Samurai, a 3D game");
-    root.innerHTML = `<div class="vl-load">侍<span>Building the castle town…</span></div><div class="vl-stick" hidden><i></i></div><div class="vl-top"><div class="vl-card" aria-live="polite"></div><div class="vl-vs"></div><div class="vl-side"><button data-a="set" aria-label="Settings">⚙</button><button data-a="leave">Leave town</button></div></div><div class="vl-bar"></div><div class="vl-duel" hidden></div><div class="vl-arrow" hidden><i>⬆</i><b></b></div><div class="vl-toast" role="status"></div><div class="vl-prog" role="status" hidden><span></span><div><i></i></div></div><div class="vl-tag" hidden></div><button class="vl-act" hidden></button><button class="vl-talk" hidden></button><div class="vl-modal" hidden></div><div class="vl-sheet" hidden></div>`;
+    root.innerHTML = `<div class="vl-load">侍<span>Building the castle town…</span></div><div class="vl-stick" hidden><i></i></div><div class="vl-top"><div class="vl-card" aria-live="polite"></div><div class="vl-vs"></div><div class="vl-side"><button data-a="set" aria-label="Settings">${icon("gear")}</button><button data-a="leave">Leave town</button></div></div><div class="vl-bar"></div><div class="vl-duel" hidden></div><div class="vl-arrow" hidden><i>⬆</i><b></b></div><div class="vl-toast" role="status"></div><div class="vl-prog" role="status" hidden><span></span><div><i></i></div></div><div class="vl-tag" hidden></div><button class="vl-act" hidden></button><button class="vl-talk" hidden></button><div class="vl-modal" hidden></div><div class="vl-sheet" hidden></div>`;
     const q = s => root.querySelector(s); ui = {root, card: q(".vl-card"), bar: q(".vl-bar"), duel: q(".vl-duel"), vs: q(".vl-vs"), arrow: q(".vl-arrow"), toast: q(".vl-toast"), tag: q(".vl-tag"), prog: q(".vl-prog"), act: q(".vl-act"), talk: q(".vl-talk"), modal: q(".vl-modal"), sheet: q(".vl-sheet"), stick: q(".vl-stick"), knob: q(".vl-stick i")};
     root.style.setProperty("--vt", set.text / 100); root.dataset.side = set.side; document.body.append(root); document.documentElement.classList.add("vl-on"); root.oncontextmenu = e => e.preventDefault();
     try {
@@ -524,7 +532,23 @@ html.vl-on,html.vl-on body{overflow:hidden}
 .vs-p{display:flex;flex-wrap:wrap;gap:6px}.vs-p label{position:relative}.vs-p input{position:absolute;opacity:0;inset:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}.vs-p span{display:flex;align-items:center;min-height:42px;padding:0 13px;border:2px solid #cfc4b8;border-radius:10px;font-size:15px;font-weight:600}.vs-p input:checked+span{background:#c8291c;border-color:#c8291c;color:#fff}.vs-p input:focus-visible+span{outline:3px solid #243a8c;outline-offset:2px}
 .vs-body textarea{margin-top:12px;background:#fff;color:#201a1c;border:2px solid #cfc4b8}
 @media(min-width:800px){.vl-sheet{left:auto;top:0;height:100%;width:390px;border-radius:0;border-top:0;border-left:2px solid #201a1c}.vl-side{flex-direction:row}.vl-side button{max-width:none}}
-@media(max-height:480px){.vl-sheet{height:78%}.vl-duel{max-height:72%;left:42%}.vl-act{width:76px;height:76px;bottom:44px}.vl-tag{bottom:128px}}`;
+/* buttons stand up like keys and sink when pressed */
+.vl-i{width:1.500em;height:1.500em;vertical-align:-.38em;flex:none}.vl-cb .vl-i,.vl-side .vl-i,.vs-top .vl-i{width:24px;height:24px;vertical-align:middle}.vl-game button>*,.vl-hero button>*{pointer-events:none}
+.vl-game button,.vl-hero button{--edge:#201a1c;--up:4px;box-shadow:0 var(--up) 0 var(--edge);transition:transform .09s,box-shadow .09s,background .15s,opacity .15s;border-radius:12px;-webkit-tap-highlight-color:#0000;touch-action:manipulation}
+.vl-game button.vl-down,.vl-hero button.vl-down{transform:translateY(var(--up));box-shadow:0 0 0 var(--edge);transition-duration:.03s}.vl-game button:focus-visible{outline:3px solid #5aa9ff;outline-offset:3px}
+.vl-game .pri,.vl-hero .pri{--edge:#6d120b}.vl-hero button:not(.pri){--edge:#0008;border-color:#fff}.vl-duel button{--edge:#a89a8c;border-color:#fffdf8}.vl-duel .pri{border-color:#c8291c}.vl-duel .vd-top button,.vs-top button{box-shadow:none;--up:2px}.vl-game button:disabled{box-shadow:none;transform:translateY(var(--up))}
+.vl-cb{gap:9px}.vl-side{gap:10px}.vd-o{gap:11px 9px;padding-bottom:5px}.vd-row{padding-bottom:5px}.vl-box .row{gap:9px;row-gap:12px;padding-bottom:4px}.vl-opt{margin-top:12px}.vl-duel .vd-ear .vl-i{width:38px;height:38px;vertical-align:middle}
+.vl-act{--edge:#6d120b!important;--up:6px!important;width:98px;height:98px;bottom:60px;border:3px solid #fff!important;background:radial-gradient(circle at 50% 28%,#e5483a,#c8291c 62%)!important;box-shadow:0 var(--up) 0 var(--edge),0 calc(var(--up) + 5px) 14px #0007!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.050;font-size:16px}
+.vl-act b{font-size:39px;line-height:1.050;font-weight:800}.vl-act.vl-down{box-shadow:0 0 0 var(--edge),0 2px 5px #0007!important}.vl-act.dim{opacity:.72;filter:saturate(.45)}.vl-act::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:4px solid #ffd45e;opacity:0;pointer-events:none}
+.vl-act.pop:not(.vl-down){animation:vl-pop .28s}.vl-act.pop::after{animation:vl-ring 1.600s .2s infinite}
+.vl-talk{--edge:#8a6410!important;right:134px;bottom:82px;border-radius:26px!important}.vl-game[data-side=right] .vl-talk{left:134px}.vl-tag{bottom:172px}
+.vd-o button{position:relative}.vl-duel .vd-o .yes{--edge:#0d3d23;animation:vl-yes .34s}.vl-duel .vd-o .no{--edge:#4f0d0a;animation:vl-no .34s}.vl-duel .vd-o button:disabled{box-shadow:0 var(--up) 0 var(--edge);transform:none}.vl-duel .vd-o button:disabled:not(.yes,.no){opacity:.38}
+.vd-o .yes::after,.vd-o .no::after{position:absolute;right:-5px;top:-8px;width:26px;height:26px;border-radius:50%;font:800 16px/26px system-ui;background:#fff;color:#14663a;content:"✓"}.vd-o .no::after{content:"✕";color:#a3221b}
+.vs-p span{box-shadow:0 3px 0 #cfc4b8;transition:transform .09s,box-shadow .09s,background .15s}.vs-p input:checked+span{box-shadow:0 3px 0 #6d120b}.vs-p label.vl-down span{transform:translateY(3px);box-shadow:none}.vs-p{gap:9px 7px}
+@keyframes vl-pop{0%{transform:scale(.86)}60%{transform:scale(1.070)}}@keyframes vl-ring{0%{opacity:.9;transform:scale(1)}70%,to{opacity:0;transform:scale(1.340)}}@keyframes vl-yes{40%{transform:scale(1.060)}}@keyframes vl-no{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media(hover:hover){.vl-game button:not(:disabled,.vl-down):hover,.vl-hero button:not(.vl-down):hover{filter:brightness(1.070)}}
+@media(prefers-reduced-motion:reduce){.vl-game button,.vl-game button::after{animation:none!important}.vl-act.pop::after{opacity:.9}}
+@media(max-height:480px){.vl-sheet{height:78%}.vl-duel{max-height:82%;left:42%;padding-top:2px}.vd-q{padding:0 0 8px}.vd-big{font-size:2.200em}.vl-duel .vd-ear{width:56px;height:56px}.vl-duel .vd-o button{min-height:46px;padding:2px 8px}.vl-act{width:80px;height:80px;bottom:46px;font-size:14px}.vl-act b{font-size:30px}.vl-talk{right:112px;bottom:58px}.vl-game[data-side=right] .vl-talk{left:112px}.vl-tag{bottom:140px}}`;
   document.head.append(css);
   window.VILLAGE = {show: lobby, hide: () => leave(false), _: {get G() { return G; }, save, set, act, report, get busy() { return busy; }, get free() { return free; }, get duel() { return duel; }, get rid() { return rid; }, answer, fight}};
 })();

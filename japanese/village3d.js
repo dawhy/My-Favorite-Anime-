@@ -164,11 +164,15 @@ export function loadReal(tell) {
 /* which photo surface suits a colour of the simple models */
 const layOf = c => { const h = {}; new T.Color(c).getHSL(h, T.SRGBColorSpace); const L = REAL.real.L; return c === 0xd9cdb6 || c === 0xc6b99f ? L.dirt : h.s < .14 ? h.l > .72 ? L.plaster : h.l > .3 ? L.slab : L.plain : h.h > .02 && h.h < .13 && h.s < .62 ? h.l > .72 ? L.plaster : L.planks : L.plain; };
 const LIT = {day: {sun: 0xffeed8, i: 5.2, env: [0xa9bccb, 0x8a745c], e: .5, x: .9}, sunset: {sun: 0xff9a50, i: 5, env: [0xb98a86, 0x5a4038], e: .5, x: .95}, night: {sun: 0x86a0ff, i: 1.7, env: [0x34406e, 0x1c1a2c], e: .8, x: 1.35}};
+/* the soft dark patch where a foot meets the ground: one for each foot and a wide one for the body */
+let footShade = null; const footMat = () => { if (footShade) return footShade; const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(.45, "rgba(0,0,0,.62)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return footShade = new T.MeshBasicMaterial({map: new T.CanvasTexture(c), color: 0x000000, transparent: true, opacity: .5, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3}); };
 /* a person from cast.js, answering to the same calls as warrior() below */
 function realWarrior(kind, colorName) {
   const {actor, step, guard, gait, C} = REAL.cast, a = actor(kind, M.std, REAL.people.COLORS[colorName]), {K, wp, sh} = a, big = a.big, g = new T.Group(), k = KIND[kind] || {}, B = C.bones[a.k.b], G0 = gait(kind); g.add(a.g); g.scale.setScalar(big);
   const belt = a.k.sword != null ? K.hips.children.filter(o => o.isMesh) : [], shield = !!a.k.shield, holds = !!a.k.weapon, mesh = []; a.g.traverse(o => { if (o.isMesh && o.castShadow) mesh.push(o); });
   const trail = new T.Mesh(new T.RingGeometry(.75, 1.3, 24, 1, .5, 2.2), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending})); trail.position.set(0, 1.25, .25); trail.rotation.set(1.05, .3, 0); trail.visible = false; g.add(trail);
+  const under = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), footMat(), 3); under.frustumCulled = false; under.renderOrder = 1; g.add(under); const um = new T.Matrix4(), up3 = new T.Vector3(), us = new T.Vector3(), uq = new T.Quaternion();
+  const ground = () => { under.visible = !A.ride; if (A.ride) return; g.updateWorldMatrix(true, true); ['L', 'R'].forEach((s, i) => { K['foot' + s].getWorldPosition(up3); g.worldToLocal(up3); const h = Math.max(0, up3.y - B[12][1]), f = Math.max(.25, 1 - h * 3.2); under.setMatrixAt(i, um.compose(up3.set(up3.x, .024, up3.z + .05), uq, us.set(.3 * f, 1, .46 * f))); }); K.hips.getWorldPosition(up3); g.worldToLocal(up3); under.setMatrixAt(2, um.compose(up3.set(up3.x, .022, up3.z), uq, us.set(1.05, 1, .95))); under.instanceMatrix.needsUpdate = true; };
   const A = {g, body: a.body, head: a.head, L: a.L, wp, sh, k, kind, big, inner: a.g, talking: false, speed: 0, t: rand(0, 9), ride: false, wave: 0, act: null, at: 0, guard: 0, off: 0, rb: 0, armed: true, ph: 0, amp: 0, dark: true}, S = {}, F = {}, qe = new T.Quaternion(), ee = new T.Euler(), hp = new T.Vector3(), hq = new T.Vector3(); for (const n in K) F[n] = new T.Quaternion(); let lean = 0, twist = 0, G = 0;
   A.do = (what, dur = .5) => { A.act = what; A.at = 0; A.dur = dur; };
   A.shade = on => { if (on !== A.dark) { A.dark = on; for (const m of mesh) m.castShadow = on; } };
@@ -194,7 +198,7 @@ function realWarrior(kind, colorName) {
     const m = 1 - Math.exp(-dt * fast); let legs = 0;
     for (const n in {...S, ...to}) { const q = S[n] ||= [0, 0, 0, 0], v = to[n]; if (v) { if (q[3] < .02) { q[0] = v[0]; q[1] = v[1]; q[2] = v[2]; } for (let i = 0; i < 4; i++) q[i] += (v[i] - q[i]) * m; } else q[3] -= q[3] * m; if (q[3] < .01) { q[3] = 0; continue; } K[n].quaternion.slerp(qe.setFromEuler(ee.set(q[0], q[1], q[2])), q[3]); if (/^(thigh|shin)/.test(n)) legs = 1; }
     lean += (lx - lean) * m; twist += (tw - twist) * m; wp.rotation.x += (wx - wp.rotation.x) * m; K.spine.rotation.x += lean * .6; K.chest.rotation.x += lean * .4 + Math.sin(A.t) * .012; K.spine.rotation.y += twist; K.head.rotation.x -= lean * .6 - (A.talking ? Math.sin(performance.now() / 120) * .06 : 0); K.head.rotation.y -= twist * .8;
-    if (A.ride) K.hips.position.y = B[0][1]; else if (legs) { let y = 0; for (const [q, o] of [["L", 10], ["R", 13]]) { const t = K["thigh" + q].rotation.x, n = K["shin" + q].rotation.x, lt = B[o][1] - B[o + 1][1], ls = B[o + 1][1] - B[o + 2][1]; y = Math.max(y, lt * Math.cos(t) + ls * Math.cos(t + n) + B[o + 2][1], lt * Math.cos(t) + .06); } K.hips.position.y = B[0][1] - B[10][1] + y; }
+    if (A.ride) K.hips.position.y = B[0][1]; else if (legs) { let y = 0; for (const [q, o] of [["L", 10], ["R", 13]]) { const t = K["thigh" + q].rotation.x, n = K["shin" + q].rotation.x, lt = B[o][1] - B[o + 1][1], ls = B[o + 1][1] - B[o + 2][1]; y = Math.max(y, lt * Math.cos(t) + ls * Math.cos(t + n) + B[o + 2][1], lt * Math.cos(t) + .06); } K.hips.position.y = B[0][1] - B[10][1] + y; } ground();
   };
   return A;
 }
@@ -261,7 +265,7 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); if (!stopped) onLost?.(); });
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, .1, 320); scene.fog = new T.Fog(0xffffff, 40, 150);
   mats.length = 0;
-  M.std = toon(); M.leaf = toon({color: 0xffffff}); M.ground = real ? real.real.surface({}, {ground: true}) : toon({color: 0xffffff}); M.roof = toon({color: 0xffffff}); M.glow = new T.MeshBasicMaterial({vertexColors: true}); M.lamp = toon({emissive: 0xffb45a, emissiveIntensity: 0});
+  M.std = toon(); M.leaf = toon({color: 0xffffff}); M.ground = real ? real.real.surface({}, {ground: true}) : toon({color: 0xffffff}); for (const [k, v] of [['polygonOffset', true], ['polygonOffsetFactor', 1.5], ['polygonOffsetUnits', 6]]) M.ground[k] = v; M.roof = toon({color: 0xffffff}); M.glow = new T.MeshBasicMaterial({vertexColors: true}); M.lamp = toon({emissive: 0xffb45a, emissiveIntensity: 0});
   const add = (o, ...p) => { if (p.length) put(o, ...p); scene.add(o); return o; };
 
   /* solid things for walking: rectangles and circles on the ground */
@@ -272,9 +276,9 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
   /* ---------- ground, river, mountain ---------- */
   { const b = new Build();
     b.box(120, .4, 60, 0xffffff, 0, -.2, 18.3).box(120, .4, 60, 0xffffff, 0, -.2, -46.5); add(b.mesh(M.ground, false));
-    const s = new Build(); s.box(7.6, .06, 38, 0xd9cdb6, 0, .02, 7.4).box(4.4, .06, 17, 0xd9cdb6, 0, .02, -25);
+    const s = new Build(); s.box(7.6, .06, 38, 0xd9cdb6, 0, -.022, 7.4).box(4.4, .06, 17, 0xd9cdb6, 0, -.022, -25);   // its top is where people stand: any higher and their feet sink in
     for (let z = 25; z > -11; z -= 1.6) for (const x of [-3.9, 3.9]) s.box(.3, .1, 1.5, 0xb8ab95, x, .05, z);
-    for (let i = 0; i < 46; i++) { const z = rand(-32, 25); if (z < -10.5 && z > -18) continue; s.cyl(rand(.18, .4), rand(.2, .42), .03, 0xc6b99f, rand(-1, 1) * (z < -10 ? 1.7 : 3.3), .055, z, 0, 0, 0, 7); }
+    for (let i = 0; i < 46; i++) { const z = rand(-32, 25); if (z < -10.5 && z > -18) continue; s.cyl(rand(.18, .4), rand(.2, .42), .03, 0xc6b99f, rand(-1, 1) * (z < -10 ? 1.7 : 3.3), .001, z, 0, 0, 0, 7); }
     const sm = s.mesh(M.std, false); add(sm);
     const q = new Build(); for (const [z, r] of [[-11.8, .1], [-16.4, -.1]]) for (let x = -40; x < 40; x += 1.5) q.box(1.45, 1.4, .5, (x * 7 | 0) % 2 ? 0x8f949b : 0xa0a5ab, x, -.62 + r * .1, z); add(q.mesh(M.std)); }
   const water = new T.Mesh(new T.PlaneGeometry(120, 6, 80, 6).rotateX(-Math.PI / 2), real ? new T.MeshStandardMaterial({color: 0x2c4a4c, roughness: .12, transparent: true, opacity: .93}) : new T.MeshToonMaterial({color: 0x3fa3d8, gradientMap: RAMP.soft, transparent: true, opacity: .88})); add(water, 0, -.75, -14.1);
