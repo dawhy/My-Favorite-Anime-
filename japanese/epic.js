@@ -6,12 +6,12 @@ const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 export const SKY = {
   day: {dir: [20, 21, -13], top: 0x2f73bd, mid: 0x86b6da, low: 0xdfe3da, sun: 0xfff1d6, size: .9994, glow: .5, lit: 0xffffff, dark: 0x8fa3b8, cover: .5, stars: 0, fog: 0xcfd8da, mist: .30, rock: 0x4a5f80, snow: 0xf4f7ff, amb: 0x7f9ab8, warm: 0},
   sunset: {dir: [6.5, 6.2, -27], light: [17, 10, -5], top: 0x33487f, mid: 0xd08a72, low: 0xffc27a, sun: 0xffc37a, size: .9990, glow: 1.5, lit: 0xffb27a, dark: 0x6a4c6c, cover: .47, stars: .1, fog: 0xc98a72, mist: .27, rock: 0x4b4268, snow: 0xffcdb0, amb: 0x8a6a8a, warm: .45},
-  night: {dir: [6.2, 9.4, -27], light: [15, 15, 7], top: 0x04081a, mid: 0x12224a, low: 0x3a4a72, sun: 0xdfe8ff, size: .9989, glow: .55, lit: 0x8fa6dc, dark: 0x0b1330, cover: .49, stars: 1, fog: 0x26365f, mist: .5, rock: 0x142046, snow: 0xeaf0ff, amb: 0x7088c4, warm: 1}
+  night: {dir: [6.2, 9.4, -27], light: [15, 15, 7], top: 0x04081a, mid: 0x12224a, low: 0x4c3f7c, sun: 0xdfe8ff, size: .9989, glow: .55, lit: 0x8fa6dc, dark: 0x0b1330, cover: .49, stars: 1, fog: 0x2d3066, mist: .5, rock: 0x142046, snow: 0xeaf0ff, amb: 0x7088c4, warm: 1}
 };
 const NOISE = "float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); } float fb(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 6; i++) { s += a * n1(p); p = mat2(1.6,1.2,-1.2,1.6) * p + 7.7; a *= .5; } return s; }\n";
 const col = v => ({value: new T.Color(v)});
 export class Epic {
-  constructor(R, scene) { this.R = R; this.scene = scene; this.k = null; this.t = 0; this.sky(); this.fuji(); this.motes(); this.trail(); }
+  constructor(R, scene) { this.R = R; this.scene = scene; this.k = null; this.t = 0; this.sky(); this.fuji(); this.motes(); this.trail(); this.neon(); }
   /* the clouds are painted once into a picture and only read while playing, so they cost almost nothing */
   sky() {
     this.rt = new T.WebGLRenderTarget(1536, 768, {type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, depthBuffer: false});
@@ -73,6 +73,22 @@ export class Epic {
     const mat = real.surface({side: T.DoubleSide}), base = mat.onBeforeCompile, up = this.up = {value: 0}; mat.onBeforeCompile = s => { base(s); s.uniforms.up = up; s.fragmentShader = s.fragmentShader.replace("uniform vec3 diffuse;", "uniform vec3 diffuse; uniform float up;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .62, .3) * up * (.12 + .88 * (1. - smoothstep(-.2, .55, vON.y))) * (.55 + .45 * (1. - smoothstep(12., 40., vWP.y)));"); }; mat.customProgramCacheKey = () => "castle";
     const m = b.mesh(mat); this.lit = w.mesh(new T.MeshBasicMaterial({vertexColors: true, fog: true})); for (const o of [m, this.lit]) { o.position.set(x0, y0, z0); o.rotation.y = -.38; o.castShadow = o.receiveShadow = false; this.scene.add(o); }
   }
+  /* the neon of the town: glass tubes bent into Japanese, in wooden frames on the lantern poles, and lines of light under the roofs */
+  neon() {
+    this.tubes = []; this.nl = []; const FONT = '"Shippori Mincho","Hiragino Mincho ProN","Noto Serif JP",serif', add = (o, c, p) => { this.tubes.push({m: o.material, c: new T.Color(c), p}); this.scene.add(o); return o; };
+    const sign = (text, c, w, h, ring) => { const k = 300 / Math.min(w, h), q = document.createElement("canvas"); q.width = w * k; q.height = h * k; const x = q.getContext("2d"), t = new T.CanvasTexture(q), n = [...text], tall = h > w; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+      const draw = () => { x.shadowBlur = 0; x.fillStyle = "#07060c"; x.fillRect(0, 0, q.width, q.height); const tube = (f, W) => { x.lineJoin = x.lineCap = "round"; x.shadowColor = c; x.shadowBlur = 34; x.strokeStyle = c; x.lineWidth = W; f(); f(); x.shadowBlur = 0; x.strokeStyle = "#fff"; x.globalAlpha = .75; x.lineWidth = W * .3; f(); x.globalAlpha = 1; };
+        if (ring) tube(() => { x.beginPath(); x.arc(q.width / 2, q.height / 2, q.width * .41, -1.2, 4.7); x.stroke(); }, 15); else tube(() => x.strokeRect(20, 20, q.width - 40, q.height - 40), 7);
+        x.textAlign = "center"; x.textBaseline = "middle"; const s = ring ? q.width * .5 : tall ? Math.min(q.width * .74, (q.height - 70) / n.length * .96) : Math.min(q.height * .66, (q.width - 80) / n.length * .98); x.font = `800 ${s}px ${FONT}`; const put = (g, a, b) => { x.shadowColor = x.fillStyle = c; x.shadowBlur = 30; x.fillText(g, a, b); x.shadowBlur = 0; x.fillStyle = "#fff"; x.globalAlpha = .5; x.fillText(g, a, b); x.globalAlpha = 1; };
+        if (tall) n.forEach((g, i) => put(g, q.width / 2, 35 + (q.height - 70) / n.length * (i + .52))); else put(text, q.width / 2, q.height * .52); t.needsUpdate = true; };
+      draw(); document.fonts?.load(`800 60px "Shippori Mincho"`, text).then(draw, () => {}); return new T.MeshBasicMaterial({map: t, transparent: !!ring, blending: ring ? T.AdditiveBlending : T.NormalBlending, depthWrite: !ring}); };
+    const wood = [], box = (w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); wood.push(g); }, R = "#ff2d55", C = "#21d4ff", M = "#ff4fd8", A = "#ff9a2e", G = "#38ffb0", V = "#a06bff";
+    [[-1, 22.5, "刀剣", C], [1, 22.5, "薬屋", G], [-1, 13.3, "武具", R], [1, 13.3, "らーめん", M], [-1, 3, "居酒屋", A], [1, 3, "寿司", C], [-1, -7.4, "道場", V], [1, -7.4, "茶屋", R]].forEach(([s, z, t, c], i) => { const h = t.length > 2 ? 1.95 : 1.5, x = s * 3.42, y = 3.55 - h / 2, m = sign(t, c, .62, h); for (const d of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(.62, h), m); p.position.set(x, y, z + d * .07); p.rotation.y = d > 0 ? 0 : Math.PI; this.scene.add(p); } this.tubes.push({m, c: new T.Color(1, 1, 1), p: 1, f: i === 4}); box(.72, h + .1, .1, x, y, z); box(.6, .07, .07, s * 3.68, y + h / 2 + .12, z); });
+    const ring = new T.Mesh(new T.PlaneGeometry(2.5, 2.5), sign("武", R, 2.5, 2.5, true)); ring.position.set(-4.5, 6.3, -2.2); ring.rotation.y = .3; add(ring, 0xffffff, 1.1); const big = new T.Mesh(new T.PlaneGeometry(3.5, .95), sign("らーめん", A, 3.5, .95)); big.position.set(4.35, 5.55, 11.2); big.rotation.y = -.5; add(big, 0xffffff, .9); { const g = new T.BoxGeometry(3.62, 1.07, .1); g.translate(0, 0, -.07); g.rotateY(-.5); g.translate(4.35, 5.55, 11.2); wood.push(g); }
+    for (const [s, z, w, c] of [[-1, 18, 7, C], [1, 18.5, 7, G], [-1, 8, 7, R], [1, 8, 7, M], [1, -5, 6, C], [-1, -4, 6.4, V]]) { const o = new T.Mesh(new T.CylinderGeometry(.018, .018, w + .3, 6).rotateX(Math.PI / 2), new T.MeshBasicMaterial()); o.position.set(s * 3.74, 2.64, z); add(o, c, 1.5); }
+    for (const g of wood) { const o = new T.Mesh(g, this.wm ||= new T.MeshStandardMaterial({color: 0x2a1a12, roughness: .7})); this.scene.add(o); }
+    for (const [x, z, c] of [[-2.9, 12.6, R], [2.9, 4, C]]) { const l = new T.PointLight(c, 0, 9, 1.6); l.position.set(x, 2.5, z); this.scene.add(l); this.nl.push(l); }
+  }
   /* fireflies at night, dust in the sun by day */
   motes() {
     const n = 90, P = new Float32Array(n * 3), g = new T.BufferGeometry(); for (let i = 0; i < n; i++) P.set([hash(i, 1) * 24, hash(i, 2), hash(i, 3) * 24], i * 3); g.setAttribute("position", new T.BufferAttribute(P, 3)); this.mu = {t: {value: 0}, c: {value: new T.Vector3()}, col: col(0xffffff), fly: {value: 0}, px: {value: 900}};
@@ -86,14 +102,15 @@ export class Epic {
   }
   slash(x, y, z, dir, big) { this.arc.visible = true; this.arcT = 0; this.arc.position.set(x, y, z); this.arc.rotation.set(0, dir > 0 ? -Math.PI / 2 : Math.PI / 2, 0); this.arc.rotateZ(.35); this.arc.scale.setScalar(big ? 1.35 : 1); }
   /* k: day, sunset or night */
-  set(k, {season, wet}) {
+  set(k, {season, wet, q: Q}) {
     const q = SKY[k], u = this.u; this.k = k; u.dir.value.set(...q.dir).normalize(); for (const n of ["top", "mid", "low", "sun", "lit", "dark"]) u[n].value.set(q[n]); u.cover.value = wet ? .3 : q.cover; u.glow.value = wet ? q.glow * .3 : q.glow; u.stars.value = wet ? 0 : q.stars; u.size.value = q.size; u.warm.value = q.warm; u.night.value = k === "night" ? 1 : 0;
     if (wet) for (const n of ["top", "mid", "low"]) u[n].value.lerp(new T.Color(k === "night" ? 0x1a2236 : 0x8c98a4), .7);
     const f = this.fu; f.rock.value.set(q.rock); f.snow.value.set(q.snow); f.amb.value.set(q.amb); f.haze.value.copy(u.low.value).lerp(u.mid.value, k === "night" ? .45 : .3); f.line.value = {spring: .3, summer: .1, autumn: .2, winter: .66}[season] ?? .3; f.pw.value = 1;
     this.mu.fly.value = k === "night" ? 1 : 0; this.mu.col.value.set(k === "night" ? 0xc8f06a : 0xffe2b0).multiplyScalar(k === "night" ? 1.6 : .5); this.fly.visible = !wet && season !== "winter";
     if (this.up) { this.up.value = {day: 0, sunset: .18, night: .5}[k]; this.lit.material.color.setScalar({day: .12, sunset: 1.1, night: 1.7}[k]); }
+    const np = {day: .8, sunset: 1.4, night: 2.1}[k]; for (const t of this.tubes) t.m.color.copy(t.c).multiplyScalar(np * t.p); for (const l of this.nl) { l.visible = Q !== "low" && k !== "day"; l.intensity = k === "night" ? 9 : 4; }
     const R = this.R, old = R.getRenderTarget(); R.setRenderTarget(this.rt); R.render(this.qs, this.qc); R.setRenderTarget(old); return q;
   }
-  tick(dt, cam, P, H) { this.t += dt; this.dome.position.copy(cam.position); this.u.turn.value = Math.sin(this.t * .012) * .03; this.mu.t.value = this.t; this.mu.c.value.set(P.x, 0, P.z); this.mu.px.value = H; if (this.arc.visible) { this.arcT += dt / .3; this.au.k.value = this.arcT; if (this.arcT > 1.15) this.arc.visible = false; } }
+  tick(dt, cam, P, H) { this.t += dt; if (this.k === "night") for (const s of this.tubes) if (s.f) s.m.color.setScalar(2.1 * (Math.sin(this.t * .7) > .93 && Math.sin(this.t * 47) > 0 ? .35 : 1)); this.dome.position.copy(cam.position); this.u.turn.value = Math.sin(this.t * .012) * .03; this.mu.t.value = this.t; this.mu.c.value.set(P.x, 0, P.z); this.mu.px.value = H; if (this.arc.visible) { this.arcT += dt / .3; this.au.k.value = this.arcT; if (this.arcT > 1.15) this.arc.visible = false; } }
   free() { this.rt.dispose(); }
 }

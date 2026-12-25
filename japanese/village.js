@@ -50,12 +50,13 @@
     ["sound", "music", "Music", "range", [0, 100, 10, "%"], 30],
     ["sound", "buzz", "Buttons buzz when pressed (phones that can)", "flag", 0, true]
   ];
-  const base = Object.fromEntries(DEF.map(d => [d[1], d[5]])), set = load(KEY + ".set", {...base});
+  const base = Object.fromEntries(DEF.map(d => [d[1], d[5]])), set = load(KEY + ".set", {...base}), FIXED = ["style", "outline", "quality"];   // one look, and it is part of the game: these are not settings any more
+  for (const k of FIXED) set[k] = base[k];
   for (const d of DEF) if (d[3] === "pick" && !d[4].some(o => o[0] === set[d[1]])) set[d[1]] = d[5];
   const note = load(KEY + ".note", {text: "", tags: []}), out = load(KEY + ".sent", {last: "", thread: "", pending: false, at: 0});
   if (!out.last) for (const [k, v] of [["size", 100], ["speed", 100], ["dist", 5.5], ["fov", 55], ["sens", 100]]) if (set[k] === v) set[k] = base[k];   // the defaults moved to what the player asked for
   /* the Realistic look didn't load this time: play in another look, but keep the player's choice for next time */
-  let realLost = false, drawn = set.style === "real" ? "anime" : set.style; const keepSet = () => store(KEY + ".set", realLost ? {...set, style: "real"} : set);
+  let realLost = false, drawn = "anime"; const keepSet = () => store(KEY + ".set", realLost ? {...set, style: "real"} : set);
   const TAGS = ["Characters look bad", "Still too cute", "Too dark", "Too bright", "Hard to walk", "Camera feels wrong", "Too easy", "Too hard", "Runs slowly", "I want more places", "I want more characters", "I want more fights", "I want more shop quests", "I want more missions", "I love it"];
   const save = load(KEY, {i: 0, found: {}, miss: {}, done: false, streak: 0, best: 0, know: {}, wins: {}, pass: {}, quest: null, quests: 0});
   const show = (d, v) => d[3] === "pick" ? d[4].find(o => o[0] === v)?.[1] : d[3] === "flag" ? (v ? "On" : "Off") : v + d[4][3];
@@ -82,7 +83,7 @@
   const changed = () => finger() !== (out.last || untouched);
   let stats = null, played = 0;
   function report() {
-    const diff = DEF.filter(d => set[d[1]] !== d[5]), L = ["Kotoba Samurai: my game settings, sent when I left the game. Please make the game fit them."];
+    const diff = DEF.filter(d => !FIXED.includes(d[1]) && set[d[1]] !== d[5]), L = ["Kotoba Samurai: my game settings, sent when I left the game. Please make the game fit them."];
     if (note.text.trim()) L.push("", "What I want changed: " + note.text.trim().slice(0, 1500)); if (note.tags.length) L.push("", "I ticked: " + note.tags.join("; "));
     L.push("", diff.length ? "Settings I changed:" : "I left every setting on its default."); diff.forEach(d => L.push(`- ${d[2]}: ${show(d, set[d[1]])} (was ${show(d, d[5])}) [${d[1]}]`));
     L.push("", `Progress: ${save.done ? "finished the story" : `mission ${save.i + 1} of ${DATA?.missions.length || 29}`}, ${RANK.filter(k => save.pass[k.n]).length} of 8 ranks passed, ${Object.values(save.know).filter(v => v > 0).length} things learned, ${save.quests} shop quests done${save.quest ? " and one still open" : ""}. Played ${Math.max(1, Math.round(played / 60))} min.`);
@@ -370,18 +371,18 @@
   let lastNear = "";
   /* ---------- the Realistic look: about 18 MB, fetched only when it is chosen. The drawn look stays on screen until it is ready, and comes back if it fails ---------- */
   let V3 = null, fetching = null, swapping = false, booted = false;
-  function prog(v) { if (!ui) return; ui.prog.hidden = v == null; if (v == null) return; const n = Math.round(v * 100); ui.prog.firstChild.textContent = `Loading the Realistic look (about 18 MB): ${n}%`; ui.prog.lastChild.firstChild.style.transform = `scaleX(${v})`; }
+  function prog(v) { if (!ui) return; ui.prog.hidden = v == null; if (v == null) return; const n = Math.round(v * 100); ui.prog.firstChild.textContent = `Building the town (about 18 MB, only the first time): ${n}%`; ui.prog.lastChild.firstChild.style.transform = `scaleX(${v})`; }
   const styleName = k => DEF.find(d => d[1] === "style")[4].find(o => o[0] === k)[1];
   function getReal(entering) {   // gives true when ready, false when it failed; the game goes on meanwhile
     if (V3.realReady()) return Promise.resolve(true); prog(0);
     return fetching ||= new Promise((ok, no) => { let t; const alive = () => { clearTimeout(t); t = setTimeout(() => no(new Error("no answer for 60 seconds")), 60000); }; alive(); V3.loadReal(v => { alive(); prog(v); }).then(ok, no).finally(() => clearTimeout(t)); })
-      .then(() => { prog(null); if ("serviceWorker" in navigator) navigator.serviceWorker.controller?.postMessage("keep-realistic"); return true; }, e => { console.warn("Realistic look not loaded:", e?.message || e); prog(null); if (set.style === "real") backToDrawn(entering, "The Realistic look couldn't load"); return false; }).finally(() => { fetching = null; });
+      .then(() => { prog(null); if ("serviceWorker" in navigator) navigator.serviceWorker.controller?.postMessage("keep-realistic"); return true; }, e => { console.warn("Realistic look not loaded:", e?.message || e); prog(null); if (set.style === "real") backToDrawn(true, "The full town couldn't load"); return false; }).finally(() => { fetching = null; });
   }
-  function backToDrawn(keepChoice, why) { set.style = drawn; realLost = !!keepChoice; keepSet(); const say2 = () => toast(`${why}. The game uses the ${styleName(drawn)} look for now. ${keepChoice ? "It tries again next time you enter." : "Check your connection and choose Realistic again in the settings."}`, "bad"); if (G) { say2(); if (sheet === "look") openSheet("look"); if (!G.real) G.apply("style"); } else later2 = say2; }
+  function backToDrawn(keepChoice, why) { set.style = drawn; realLost = !!keepChoice; keepSet(); const say2 = () => toast(`${why}. This is a simpler version of it. The full town is tried again next time you enter.`, "bad"); if (G) { say2(); if (sheet === "look") openSheet("look"); if (!G.real) G.apply("style"); } else later2 = say2; }
   let later2 = null;
   const world = ctl => V3.start({root: ui.root, set, words: DATA.words, ctl, onLost: () => { if (!ui) return; if (!G?.real) return toast("The graphics stopped. Leave the town and enter again.", "bad"); if (duel) close(); endQuiz(); backToDrawn(true, "This device ran out of graphics memory"); swap(); }});
   const hook = () => { ui.root.classList.toggle("real", G.real); G.onReach = act; G.onPop = () => fx("pop"); G.onFrame(frame); };
-  async function build(ctl) { try { return await world(ctl); } catch (e) { if (set.style !== "real") throw e; console.warn("Realistic look not started:", e); ui.root.querySelectorAll(".vl-canvas").forEach(c => c.remove()); backToDrawn(true, "The Realistic look couldn't start on this device"); return world(ctl); } }
+  async function build(ctl) { try { return await world(ctl); } catch (e) { if (set.style !== "real") throw e; console.warn("Realistic look not started:", e); ui.root.querySelectorAll(".vl-canvas").forEach(c => c.remove()); backToDrawn(true, "The full town couldn't start on this device"); return world(ctl); } }
   async function swap() {   // changing between a drawn look and the Realistic one builds the town again, with everything where it was
     if (swapping || !G) return; swapping = true; const old = G, box0 = ui.root, veil = document.createElement("div"); veil.className = "vl-load"; veil.innerHTML = "侍<span>Changing the look…</span>"; box0.append(veil); await new Promise(f => setTimeout(f, 80));
     if (G !== old) { swapping = false; return; } const {x, z, yaw} = old.P, C = old.ctl, cy = C.yaw, cp = C.pitch, had = old.carrying(), rode = old.riding(), lit = old.beaconKey(); C.x = C.y = 0; G = null; old.stop();
@@ -430,7 +431,7 @@
     if (!G) return; sheet = tab; G.pause(true); G.ctl.x = G.ctl.y = 0; ui.sheet.hidden = false; const tabs = [["look", "Look"], ["play", "Play"], ["sound", "Sound"], ["tell", "Tell Claude"]];
     const row = d => { const [, k, l, kind, o] = d, id = "vs-" + k; return kind === "pick" ? `<fieldset class="vs-r"><legend>${l}</legend><div class="vs-p">${o.map(([v, t]) => `<label><input type="radio" name="${id}" value="${v}" ${set[k] === v ? "checked" : ""}><span>${t}</span></label>`).join("")}</div></fieldset>` : kind === "flag" ? `<label class="vs-r vs-f"><span>${l}</span><input type="checkbox" id="${id}" ${set[k] ? "checked" : ""}></label>` : `<div class="vs-r"><label for="${id}">${l} <output>${show(d, set[k])}</output></label><input type="range" id="${id}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${set[k]}"></div>`; };
     ui.sheet.innerHTML = `<div class="vs-top"><div class="vs-tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-t="${k}">${t}</button>`).join("")}</div><button data-t="x" aria-label="Close settings">${icon("x")}</button></div><div class="vs-body">` +
-      (tab === "tell" ? `<p>Tick what fits, or write what you want changed. It goes to Claude with your settings when you tap <b>Leave town</b>.</p><div class="vs-p">${TAGS.map(t => `<label><input type="checkbox" data-tag="${t}" ${note.tags.includes(t) ? "checked" : ""}><span>${t}</span></label>`).join("")}</div><textarea id="vs-note" maxlength="1500" placeholder="For example: make the village bigger and add a train station">${esc(note.text)}</textarea><p class="small">Also sent: your progress, how smoothly the game ran and your screen size.</p>` : DEF.filter(d => d[0] === tab).map(row).join("") + `<button class="sm" data-t="reset">Put these back to normal</button>`) + `</div>`;
+      (tab === "tell" ? `<p>Tick what fits, or write what you want changed. It goes to Claude with your settings when you tap <b>Leave town</b>.</p><div class="vs-p">${TAGS.map(t => `<label><input type="checkbox" data-tag="${t}" ${note.tags.includes(t) ? "checked" : ""}><span>${t}</span></label>`).join("")}</div><textarea id="vs-note" maxlength="1500" placeholder="For example: make the village bigger and add a train station">${esc(note.text)}</textarea><p class="small">Also sent: your progress, how smoothly the game ran and your screen size.</p>` : DEF.filter(d => d[0] === tab && !FIXED.includes(d[1])).map(row).join("") + `<button class="sm" data-t="reset">Put these back to normal</button>`) + `</div>`;
     ui.sheet.querySelector(`[data-t="${tab}"]`).focus({preventScroll: true});
   }
   function closeSheet() { sheet = null; ui.sheet.hidden = true; G?.pause(false); lastNear = ""; if (cur) card(cur); }
@@ -451,8 +452,8 @@
     const q = s => root.querySelector(s); ui = {root, card: q(".vl-card"), bar: q(".vl-bar"), duel: q(".vl-duel"), vs: q(".vl-vs"), arrow: q(".vl-arrow"), toast: q(".vl-toast"), tag: q(".vl-tag"), prog: q(".vl-prog"), act: q(".vl-act"), talk: q(".vl-talk"), modal: q(".vl-modal"), sheet: q(".vl-sheet"), stick: q(".vl-stick"), knob: q(".vl-stick i")};
     root.style.setProperty("--vt", set.text / 100); root.dataset.side = set.side; document.body.append(root); document.documentElement.classList.add("vl-on"); root.oncontextmenu = e => e.preventDefault();
     try {
-      const [m, d] = await Promise.all([import("./village3d.js"), DATA || fetch("data/village.json").then(r => r.json()), lessons(), import("./sound.js").then(s => { SM = s; }, () => {})]); DATA = d; V3 = m; if (!root.isConnected) { startAt = 0; return; } era++; booted = false; swapping = false; realLost = false;
-      if (set.style === "real") await Promise.race([getReal(true), new Promise(f => setTimeout(f, 20000))]); if (!root.isConnected) { startAt = 0; return; }   // a slow line: start in the drawn look, change over when it is here
+      const [m, d] = await Promise.all([import("./village3d.js"), DATA || fetch("data/village.json").then(r => r.json()), lessons(), import("./sound.js").then(s => { SM = s; }, () => {})]); DATA = d; V3 = m; if (!root.isConnected) { startAt = 0; return; } era++; booted = false; swapping = false; realLost = false; set.style = "real";
+      if (set.style === "real") await Promise.race([getReal(true), new Promise(f => setTimeout(f, 60000))]); if (!root.isConnected) { startAt = 0; return; }   // a slow line: start in the drawn look, change over when it is here
       G = await build();
     } catch (e) { console.error(e); startAt = 0; root.remove(); document.documentElement.classList.remove("vl-on"); ui = null; lobby(); $("#vl-status").textContent = /webgl/i.test(e?.message || "") ? "This browser can't show 3D graphics. Try an up-to-date Chrome, Edge or Safari." : "The town couldn't load. Check your connection and try again."; return; }
     q(".vl-load").remove(); startAt = 0; busy = false; free = null; sheet = null; lastNear = ""; played = 0; ui.off = controls(root); hook(); music(true); if (later2) { later(later2, 900); later2 = null; }
