@@ -40,7 +40,7 @@ export const ARM = {
 };
 const sheath = (b, c, {x = .2, y = -.02, z = -.12} = {}) => { b.as(L.leather); for (let i = 0; i < 7; i++) { const t = i / 6 * 1.15 - .28; b.cyl(.0165, .0165, .15, c, x + t * .05, y - t * .42 - t * t * .04, z - t * .6, .95 - t * .1, 0, 0, 10); } return b.as(L.plain).cyl(.019, .019, .022, GOLD, x - .014, y + .12, z + .17, .95).as(L.cloth).cyl(.013, .013, .05, 0x9a8a4a, x, y + .06, z + .09, .95).cyl(.006, .006, .2, 0x9a8a4a, x + .02, y - .04, z + .06, .15); };
 const hilt = b => { const s = new Build(); grip(s); s.g.forEach(g => { g.rotateX(.95 + Math.PI).translate(.184, .185, .162); b.g.push(g); }); return b; };
-const SHIELD = {
+export const SHIELD = {
   round: (b, c) => { b.as(L.planks).cyl(.36, .36, .03, 0x8a6a4a, 0, 0, 0, 1.57, 0, 0, 28).as(L.plain).tor(.36, .014, IRON, 0, 0, 0).sph(.075, STEEL, 0, 0, .02, 1, 1, .7); for (let i = 0; i < 4; i++) b.as(L.planks).add(new T.CircleGeometry(.345, 10, i * 1.571, .785), c, 0, 0, .0165); },
   buckler: b => b.as(L.plain).cyl(.17, .17, .018, STEEL, 0, 0, 0, 1.57, 0, 0, 24).sph(.06, STEEL, 0, 0, .015, 1, 1, .7).tor(.17, .009, IRON, 0, 0, 0),
   heater: (b, c) => { const s = new T.Shape(); s.moveTo(-.23, .28); s.lineTo(.23, .28); s.quadraticCurveTo(.24, -.12, 0, -.34); s.quadraticCurveTo(-.24, -.12, -.23, .28); b.as(L.leather).add(new T.ExtrudeGeometry(s, {depth: .025, bevelEnabled: false}), BONE, 0, 0, -.01).as(L.plain).box(.075, .58, .012, c, 0, -.01, .018).box(.44, .075, .012, c, 0, .12, .018); },
