@@ -10,7 +10,7 @@ const ramp = steps => { const t = new T.DataTexture(new Uint8Array(steps.flatMap
 const RAMP = {anime: ramp([120, 200, 255]), soft: ramp(Array.from({length: 64}, (_, i) => 90 + i * 165 / 63 | 0))};
 RAMP.pixel = RAMP.anime;
 const mats = [];
-const toon = (o = {}) => { const m = new T.MeshToonMaterial({vertexColors: true, gradientMap: RAMP.anime, ...o}); mats.push(m); return m; };
+const toon = (o = {}) => { if (REAL) return REAL.real.surface({side: T.DoubleSide, ...o}); const m = new T.MeshToonMaterial({vertexColors: true, gradientMap: RAMP.anime, ...o}); mats.push(m); return m; };
 const lineMat = new T.MeshBasicMaterial({color: 0x2a1c1a, side: T.BackSide});
 const uLine = {value: 0.028};
 lineMat.onBeforeCompile = s => { s.uniforms.uT = uLine; s.vertexShader = "attribute vec3 on; uniform float uT;\n" + s.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + on * uT;"); };
@@ -23,7 +23,7 @@ class Build {   // collects coloured primitives, then merges them into one mesh
     for (let i = 0; i < n; i++) { const k = key(i), v = map.get(k) || new T.Vector3(); map.set(k, v.add(new T.Vector3().fromBufferAttribute(N, i))); }
     const on = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new T.Color(color);
     for (let i = 0; i < n; i++) { const v = map.get(key(i)).clone().normalize(); on.set([v.x, v.y, v.z], i * 3); col.set([c.r, c.g, c.b], i * 3); }
-    g.setAttribute("on", new T.BufferAttribute(on, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3));
+    g.setAttribute("on", new T.BufferAttribute(on, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3)); if (REAL) g.setAttribute("lay", new T.BufferAttribute(new Float32Array(n).fill(layOf(color)), 1));
     const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
     g.applyMatrix4(m); const nm = new T.Matrix3().getNormalMatrix(m), o = g.attributes.on, v = new T.Vector3();
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(o, i).applyMatrix3(nm).normalize(); o.setXYZ(i, v.x, v.y, v.z); }
@@ -36,7 +36,7 @@ class Build {   // collects coloured primitives, then merges them into one mesh
   tor(r, t, c, x, y, z, rx, ry, rz) { return this.add(new T.TorusGeometry(r, t, 8, 22), c, x, y, z, rx, ry, rz); }
   mesh(mat, line = true) {
     const geo = T.mergeGeometries(this.g); const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true;
-    if (line) { const l = new T.Mesh(geo, lineMat); l.userData.line = true; m.add(l); }
+    if (REAL) { geo.deleteAttribute("on"); const L = REAL.real.L, l = mat === M.roof ? L.tiles : mat === M.leaf ? L.leaves : mat === M.ground ? L.grass : -1; if (l >= 0) geo.attributes.lay.array.fill(l); } else if (line) { const l = new T.Mesh(geo, lineMat); l.userData.line = true; m.add(l); }
     return m;
   }
 }
@@ -52,7 +52,7 @@ function label(text, {w = 2, h = .6, bg = "#8f2a1e", fg = "#fff8e6", vertical = 
   };
   draw(); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   document.fonts?.load(`${font} 40px "Shippori Mincho"`, text).then(() => { draw(); t.needsUpdate = true; }).catch(() => {});
-  return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshToonMaterial({map: t, gradientMap: RAMP.soft, side: T.DoubleSide}));
+  return new T.Mesh(new T.PlaneGeometry(w, h), REAL ? new T.MeshStandardMaterial({map: t, roughness: .85, side: T.DoubleSide}) : new T.MeshToonMaterial({map: t, gradientMap: RAMP.soft, side: T.DoubleSide}));
 }
 const put = (m, x, y, z, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; return m; };
 
@@ -150,7 +150,56 @@ Object.assign(KIND, {
   butcher: keeper(0xd8d2c4, 0x8a2a20, S1, {brow: 0x3a2418, mustache: 0x3a2418}, b => b.sph(.2, S1, 0, .06, -.02, 1, 1.02, 1).cyl(.224, .228, .08, 0x1f2a4d, 0, .11, 0, .05).box(.12, .1, .06, 0x1f2a4d, .16, .16, -.17)),
   shadow: {...KIND.ninja, main: 0x3f2a63}, ronin: {...KIND.samurai, main: 0x3a3f4a}, blueoni: {...KIND.oni, main: 0x24508f, skin: 0x24508f, legs: 0x24508f, boot: 0x24508f, big: 1.35}
 });
+/* ---------- the Realistic look. Its people, pictures and materials (cast.js, real.js, post.js, world.js, world/) are only fetched when it is chosen ---------- */
+let pack = null, packing = null, packTell = null, REAL = null;   // REAL: the pack while a Realistic world is on screen, else null
+const CREW = "samurai master man lady manb ninja viking musket spain knight zulu mali oni".split(" ");   // the bodies this town uses
+export const realReady = () => !!pack;
+export function loadReal(tell) {
+  packTell = tell; if (pack) return Promise.resolve(); let a = 0, b = 0; const say = () => packTell?.(a * .35 + b * .55);
+  return packing ||= (async () => {
+    const [real, cast, people, post, world] = await Promise.all([import("./real.js"), import("./cast.js"), import("./people.js"), import("./post.js"), import("./world.js")]);
+    await Promise.all([real.load(false, v => { a = v; say(); }), cast.loadCast(CREW, v => { b = v; say(); })]); packTell?.(1); pack = {real, cast, people, post, world};
+  })().finally(() => { packing = null; });
+}
+/* which photo surface suits a colour of the simple models */
+const layOf = c => { const h = {}; new T.Color(c).getHSL(h, T.SRGBColorSpace); const L = REAL.real.L; return c === 0xd9cdb6 || c === 0xc6b99f ? L.dirt : h.s < .14 ? h.l > .72 ? L.plaster : h.l > .3 ? L.slab : L.plain : h.h > .02 && h.h < .13 && h.s < .62 ? h.l > .72 ? L.plaster : L.planks : L.plain; };
+const LIT = {day: {sun: 0xffeed8, i: 5.2, env: [0xa9bccb, 0x8a745c], e: .5, x: .9}, sunset: {sun: 0xff9a50, i: 5, env: [0xb98a86, 0x5a4038], e: .5, x: .95}, night: {sun: 0x86a0ff, i: 1.7, env: [0x34406e, 0x1c1a2c], e: .8, x: 1.35}};
+/* a person from cast.js, answering to the same calls as warrior() below */
+function realWarrior(kind, colorName) {
+  const {actor, step, guard, gait, C} = REAL.cast, a = actor(kind, M.std, REAL.people.COLORS[colorName]), {K, wp, sh} = a, big = a.big, g = new T.Group(), k = KIND[kind] || {}, B = C.bones[a.k.b], G0 = gait(kind); g.add(a.g); g.scale.setScalar(big);
+  const belt = a.k.sword != null ? K.hips.children.filter(o => o.isMesh) : [], shield = !!a.k.shield, holds = !!a.k.weapon, mesh = []; a.g.traverse(o => { if (o.isMesh && o.castShadow) mesh.push(o); });
+  const trail = new T.Mesh(new T.RingGeometry(.75, 1.3, 24, 1, .5, 2.2), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending})); trail.position.set(0, 1.25, .25); trail.rotation.set(1.05, .3, 0); trail.visible = false; g.add(trail);
+  const A = {g, body: a.body, head: a.head, L: a.L, wp, sh, k, kind, big, inner: a.g, talking: false, speed: 0, t: rand(0, 9), ride: false, wave: 0, act: null, at: 0, guard: 0, off: 0, rb: 0, armed: true, ph: 0, amp: 0, dark: true}, S = {}, F = {}, qe = new T.Quaternion(), ee = new T.Euler(), hp = new T.Vector3(), hq = new T.Vector3(); for (const n in K) F[n] = new T.Quaternion(); let lean = 0, twist = 0, G = 0;
+  A.do = (what, dur = .5) => { A.act = what; A.at = 0; A.dur = dur; };
+  A.shade = on => { if (on !== A.dark) { A.dark = on; for (const m of mesh) m.castShadow = on; } };
+  A.tick = dt => {
+    const moving = A.speed > .1, gd = A.guard, sc = g.scale.x, to = {}, pose = (n, x, y = 0, z = 0, w = 1) => { to[n] = [x, y, z, w]; }; let lx = 0, tw = 0, wx = 1.4, off = 0, op = 0, fast = 12; A.t += dt * 1.6;
+    /* steps as long as the pace asks for, taken exactly as fast as the ground goes by, so no foot slides */
+    A.amp += ((moving ? clamp(A.speed / (sc * G0.L * 1.9), .5, 1.9) : 0) - A.amp) * (1 - Math.exp(-dt * 10)); if (moving) A.ph += dt * TAU * A.speed / (G0.L * Math.max(.3, A.amp) * sc);
+    G += ((gd > .5 && !A.ride && !A.carry ? 1 : 0) - G) * (1 - Math.exp(-dt * 9)); if (G < .004) G = 0; else if (G > .996) G = 1;
+    if (A.carry) { pose("armL", -.95, 0, -.12); pose("armR", -.95, 0, .12); pose("foreL", .05); pose("foreR", .05); }
+    if (A.ride) { pose("thighL", -1.05, 0, .42); pose("thighR", -1.05, 0, -.42); pose("shinL", 1.05); pose("shinR", 1.05); pose("footL", 0); pose("footR", 0); if (!A.act && !A.carry) { pose("armL", -.55, 0, -.1); pose("armR", -.55, 0, .1); pose("foreL", -.05); pose("foreR", -.05); } }
+    if (A.wave > 0) { A.wave -= dt; pose("armR", -2.5, 0, -.35); pose("foreR", .15, 0, -.2 + Math.sin(A.t * 7) * .35); }
+    if (A.act) { A.at += dt; fast = 26; const p = Math.min(1, A.at / A.dur), s = Math.sin(p * Math.PI);
+      if (A.act === "slash") { const up = p < .35; pose("armR", up ? -2.75 : -.85 - .1 * p, 0, up ? -.15 : .3); pose("foreR", up ? -.75 : .4); if (!shield) { pose("armL", up ? -2.3 : -.8, 0, up ? .1 : -.45); pose("foreL", up ? -.6 : .15, 0, -.3); } wx = up ? 1.1 : 2.35; pose("handR", 0); if (!shield) pose("handL", 0); tw = up ? .45 : -.55 * (1 - p); lx = up ? -.12 : .34 * (1 - p); off = up ? p * .8 : .62 * (1 - p) + .3 * s; op = p > .3 && p < .62 ? .75 * (1 - Math.abs(p - .45) / .17) : 0; }
+      if (A.act === "hit") { const q = 1 - (1 - Math.min(1, p / .28)) ** 3, r = Math.max(0, (p - .45) / .55); off = -.62 * q * (1 - r * r * (3 - 2 * r)); lx = -.42 * s; tw = .4 * s; pose("armR", -.3, 0, -.3 * s); pose("armL", -.8 * s, 0, .4 * s); }
+      if (A.act === "block") { pose("armL", -1.5, 0, -.2); pose("armR", -1.4, 0, .2); lx = -.12 * s; off = -.12 * s; }
+      if (A.act === "fall") { const q = 1 - (1 - p) ** 3; pose("thighL", -1.5 * q); pose("shinL", 1.5 * q); pose("footL", 0); pose("thighR", .05); pose("shinR", 1.6 * q); pose("footR", .3); pose("armR", -.3); pose("armL", -.7, 0, -.1); pose("foreL", -.2); pose("foreR", .2); lx = .35 * q; wx = 2.2; }
+      if (A.act === "bow") lx = .75 * s;
+      if (A.act === "win") { pose("armR", -2.9, 0, -.12); pose("foreR", .45); wx = 2.9; }
+      if (p >= 1 && A.act !== "fall") A.act = null; }
+    if (A.rb > 0) { A.rb -= dt; off -= .2 * Math.sin(Math.max(0, A.rb) / .28 * Math.PI); }
+    A.off = off; trail.material.opacity = op; trail.visible = op > .01; const show = () => { wp.visible = holds && A.armed && !A.carry && (!belt.length || gd > .5 || !!A.act); sh.visible = shield && !A.carry; for (const o of belt) o.visible = A.armed; }; show(); if (!a.g.visible) return;
+    if (G < 1) step(a, A.ph, A.amp, 0); if (G) { if (G < 1) { for (const n in F) F[n].copy(K[n].quaternion); hp.copy(K.hips.position); } guard(a, A.t); if (G < 1) { for (const n in F) K[n].quaternion.slerpQuaternions(F[n], qe.copy(K[n].quaternion), G); K.hips.position.lerpVectors(hp, hq.copy(K.hips.position), G); } show(); }
+    const m = 1 - Math.exp(-dt * fast); let legs = 0;
+    for (const n in {...S, ...to}) { const q = S[n] ||= [0, 0, 0, 0], v = to[n]; if (v) { if (q[3] < .02) { q[0] = v[0]; q[1] = v[1]; q[2] = v[2]; } for (let i = 0; i < 4; i++) q[i] += (v[i] - q[i]) * m; } else q[3] -= q[3] * m; if (q[3] < .01) { q[3] = 0; continue; } K[n].quaternion.slerp(qe.setFromEuler(ee.set(q[0], q[1], q[2])), q[3]); if (/^(thigh|shin)/.test(n)) legs = 1; }
+    lean += (lx - lean) * m; twist += (tw - twist) * m; wp.rotation.x += (wx - wp.rotation.x) * m; K.spine.rotation.x += lean * .6; K.chest.rotation.x += lean * .4 + Math.sin(A.t) * .012; K.spine.rotation.y += twist; K.head.rotation.x -= lean * .6 - (A.talking ? Math.sin(performance.now() / 120) * .06 : 0); K.head.rotation.y -= twist * .8;
+    if (A.ride) K.hips.position.y = B[0][1]; else if (legs) { let y = 0; for (const [q, o] of [["L", 10], ["R", 13]]) { const t = K["thigh" + q].rotation.x, n = K["shin" + q].rotation.x, lt = B[o][1] - B[o + 1][1], ls = B[o + 1][1] - B[o + 2][1]; y = Math.max(y, lt * Math.cos(t) + ls * Math.cos(t + n) + B[o + 2][1], lt * Math.cos(t) + .06); } K.hips.position.y = B[0][1] - B[10][1] + y; }
+  };
+  return A;
+}
 function warrior(kind, colorName) {
+  if (REAL) return realWarrior(KIND[kind] ? kind : "samurai", colorName);
   const k = KIND[kind] || KIND.samurai, c = COLORS[colorName] ?? k.main, big = k.big || 1, g = new T.Group(), body = new T.Group(), head = new T.Group();
   const mk = f => { const b = new Build(); f(b); return b.mesh(M.std); }; g.add(body); body.position.y = .84; body.add(mk(b => k.torso(b, c))); head.position.set(0, .76, .02); head.add(mk(b => { b.cyl(.08, .09, .14, k.skin, 0, -.22, -.02); k.head(b, c); })); body.add(head); g.scale.setScalar(big);
   const limb = (parent, x, y, len, col, end, r, extra) => { const p = new T.Group(); p.position.set(x, y, 0); p.add(mk(b => { b.cyl(r, r * .82, len * .55, col, 0, -len * .26, 0, 0, 0, 0, 10).cyl(r * .84, r * .72, len * .5, k.bare ? k.skin : end === k.skin ? col : end, 0, -len * .72, 0, 0, 0, 0, 10); end === k.skin ? b.sph(r * .95, end, 0, -len, .01, 1, 1.1, 1, 8) : b.box(r * 1.7, r * 1.1, r * 3.1, end, 0, -len, r * .7); extra?.(b); })); parent.add(p); return p; };
@@ -196,15 +245,23 @@ function HORSE() {
   return {g, legs, tail, t: 0, tick(dt, v) { this.t += dt * (v > .1 ? 3 + v * 1.1 : 1); legs.forEach((l, i) => { l.rotation.x = v > .1 ? Math.sin(this.t * 1.7 + [0, 2.4, 3.4, 5.6][i]) * .65 : 0; }); tail.rotation.x = .15 + (v > .1 ? .5 : 0) + Math.sin(this.t) * .1; return v > .1 ? Math.abs(Math.sin(this.t * 1.7)) * .1 : 0; }};
 }
 
+/* tree crowns for the Realistic look: cards with a painted spray of blossom or leaves, all in one mesh */
+function leafCards(list) {
+  const P = [], N = [], V = [], C = [], I = [], q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3();
+  for (const [x, y, z, w, u] of list) { q.setFromEuler(e.set(rand(-1.2, 1.2), rand(0, TAU), rand(0, TAU))); const k = P.length / 3, d = .62 + .38 * (u * .5 + .5); for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((a - .5) * w, (b - .5) * w, 0).applyQuaternion(q); P.push(x + v.x, y + v.y, z + v.z); N.push(0, .9, .43); V.push(a, b); C.push(d, d, d); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  const g = new T.BufferGeometry(); for (const [n, a, s] of [["position", P, 3], ["normal", N, 3], ["uv", V, 2], ["color", C, 3]]) g.setAttribute(n, new T.Float32BufferAttribute(a, s)); g.setIndex(I);
+  const m = new T.Mesh(g, new T.MeshStandardMaterial({vertexColors: true, alphaTest: .42, side: T.DoubleSide, roughness: .85})); m.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "if (vViewPosition.z < 3.2) discard;\n#include <map_fragment>"); };   /* a crown never hangs in front of the camera */ m.customDepthMaterial = new T.MeshDepthMaterial({alphaTest: .42, side: T.DoubleSide}); m.castShadow = m.receiveShadow = true; return m;
+}
 /* ================================================================== */
-export async function start({root, set, words, onLost}) {
+export async function start({root, set, words, onLost, ctl: ctl0}) {
+  REAL = set.style === "real" && pack ? pack : null; const real = REAL;   // the Realistic look and the drawn looks are two separate worlds: village.js starts a new one to change over
   const canvas = document.createElement("canvas"); canvas.className = "vl-canvas"; root.prepend(canvas);
-  const R = new T.WebGLRenderer({canvas, antialias: true, powerPreference: "high-performance"});
+  const R = new T.WebGLRenderer({canvas, antialias: true, powerPreference: "high-performance"}); R.info.autoReset = false;
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
-  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); onLost?.(); });
+  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); if (!stopped) onLost?.(); });
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, .1, 320); scene.fog = new T.Fog(0xffffff, 40, 150);
   mats.length = 0;
-  M.std = toon(); M.leaf = toon({color: 0xffffff}); M.ground = toon({color: 0xffffff}); M.roof = toon({color: 0xffffff}); M.glow = new T.MeshBasicMaterial({vertexColors: true}); M.lamp = toon({emissive: 0xffb45a, emissiveIntensity: 0});
+  M.std = toon(); M.leaf = toon({color: 0xffffff}); M.ground = real ? real.real.surface({}, {ground: true}) : toon({color: 0xffffff}); M.roof = toon({color: 0xffffff}); M.glow = new T.MeshBasicMaterial({vertexColors: true}); M.lamp = toon({emissive: 0xffb45a, emissiveIntensity: 0});
   const add = (o, ...p) => { if (p.length) put(o, ...p); scene.add(o); return o; };
 
   /* solid things for walking: rectangles and circles on the ground */
@@ -220,16 +277,21 @@ export async function start({root, set, words, onLost}) {
     for (let i = 0; i < 46; i++) { const z = rand(-32, 25); if (z < -10.5 && z > -18) continue; s.cyl(rand(.18, .4), rand(.2, .42), .03, 0xc6b99f, rand(-1, 1) * (z < -10 ? 1.7 : 3.3), .055, z, 0, 0, 0, 7); }
     const sm = s.mesh(M.std, false); add(sm);
     const q = new Build(); for (const [z, r] of [[-11.8, .1], [-16.4, -.1]]) for (let x = -40; x < 40; x += 1.5) q.box(1.45, 1.4, .5, (x * 7 | 0) % 2 ? 0x8f949b : 0xa0a5ab, x, -.62 + r * .1, z); add(q.mesh(M.std)); }
-  const water = new T.Mesh(new T.PlaneGeometry(120, 6, 80, 6).rotateX(-Math.PI / 2), new T.MeshToonMaterial({color: 0x3fa3d8, gradientMap: RAMP.soft, transparent: true, opacity: .88})); add(water, 0, -.75, -14.1);
+  const water = new T.Mesh(new T.PlaneGeometry(120, 6, 80, 6).rotateX(-Math.PI / 2), real ? new T.MeshStandardMaterial({color: 0x2c4a4c, roughness: .12, transparent: true, opacity: .93}) : new T.MeshToonMaterial({color: 0x3fa3d8, gradientMap: RAMP.soft, transparent: true, opacity: .88})); add(water, 0, -.75, -14.1);
   add(new T.Mesh(new T.PlaneGeometry(120, 6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x24506a})), 0, -1.4, -14.1);
   wall(-60, -2.05, -16.6, -11.6, 0); wall(2.05, 60, -16.6, -11.6, 0);
-  const fuji = new T.Group(); { const b = new Build(); b.cyl(9, 62, 62, 0x5f78a8, 0, 20, 0, 0, 0, 0, 28); fuji.add(b.mesh(M.std, false)); const s = new Build(); s.cyl(9.1, 26.5, 20.5, 0xfafcff, 0, 41.2, 0, 0, 0, 0, 28); for (let i = 0; i < 14; i++) s.cone(4.6, 13, 0xfafcff, Math.cos(i * TAU / 14) * 27, 28, Math.sin(i * TAU / 14) * 27, Math.PI + Math.sin(i * TAU / 14) * .5, 0, -Math.cos(i * TAU / 14) * .5, 5); fuji.add(s.mesh(M.std, false)); add(fuji, -26, -10, -190); fuji.traverse(o => { o.castShadow = o.receiveShadow = false; if (o.material) { o.material = o.material.clone(); o.material.fog = false; mats.push(o.material); } }); }
+  const fuji = new T.Group(); { const b = new Build(); b.cyl(9, 62, 62, 0x5f78a8, 0, 20, 0, 0, 0, 0, 28); fuji.add(b.mesh(M.std, false)); const s = new Build(); s.cyl(9.1, 26.5, 20.5, 0xfafcff, 0, 41.2, 0, 0, 0, 0, 28); for (let i = 0; i < 14; i++) s.cone(4.6, 13, 0xfafcff, Math.cos(i * TAU / 14) * 27, 28, Math.sin(i * TAU / 14) * 27, Math.PI + Math.sin(i * TAU / 14) * .5, 0, -Math.cos(i * TAU / 14) * .5, 5); fuji.add(s.mesh(M.std, false)); add(fuji, -26, -10, -190); fuji.traverse(o => { o.castShadow = o.receiveShadow = false; if (o.material) { const m = o.material; o.material = real ? toon({fog: false}) : m.clone(); o.material.fog = false; mats.push(o.material); } }); }
   { const b = new Build(); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; b.sph(rand(12, 20), 0xffffff, Math.cos(a) * rand(62, 78), -5, Math.sin(a) * rand(62, 78) - 4, 1, .7, 1, 10); } const h = b.mesh(M.leaf, false); h.castShadow = false; add(h); }
 
   /* ---------- buildings ---------- */
-  const glowWin = [];
+  const glowWin = []; const town = real && {out: new real.real.Build(), lamps: []};   // the new street's shop fronts, all in one mesh, with each shop's two lanterns on their own
   function shop(side, z, {w = 7, h = 3.2, wallc = 0xf2e4c8, wood = 0x7a4a2a, sign, signBg, noren, open = true}) {   // front faces the street
     const x = side * 7.4, f = -side, b = new Build(), d = 5, fx = x + f * d / 2;
+    if (real) {   // the shop from world.js on the same ground: same walls to bump into, same counter, same place for the owner
+      const paper = new real.real.Build(); real.world.shop(town.out, paper, add, side, z, {w, sign, bg: signBg, wall: 0xe9e2d2, two: !open, closed: !open}); for (const s of [0, 1]) { const g = new real.real.Build(), c = new real.real.Build(); c.g = town.out.g.splice(-3); g.g = [paper.g[1 - s]]; town.lamps.push({x: side * 4.15, z: 0, g, c}); }
+      if (open) { b.box(.1, 2.7, w - .3, 0x4a382a, fx - f * 1.75, 1.6, z); add(b.mesh(M.std)); const g = new Build(); g.box(.04, 1.5, w * .8, 0xffe2a6, fx - f * 1.68, 1.95, z); const gm = g.mesh(M.glow, false); gm.castShadow = false; add(gm); glowWin.push(gm); }
+      wall(Math.min(x - d / 2, x + d / 2) - .1, Math.max(x - d / 2, x + d / 2) + .1, z - w / 2, z + w / 2, h + 1.5); camWalls.push({x0: side > 0 ? 3.7 : -12, x1: side > 0 ? 12 : -3.7, z0: z - w / 2 - .4, z1: z + w / 2 + .4, h: open ? 5 : 6.8}); return {x, fx, f};
+    }
     if (open) { b.box(d - 1.4, h, w, wallc, x - f * .7, h / 2, z).box(1.5, .18, w, wood, x + f * 1.8, h - .1, z); for (const s of [-1, 1]) b.box(1.5, h, .16, wallc, x + f * 1.8, h / 2, z + s * (w / 2 - .08)).box(.18, h, .18, wood, fx, h / 2, z + s * (w / 2 - .1)); }
     else b.box(d, h, w, wallc, x, h / 2, z);
     for (let i = 0; i <= 4; i++) b.box(.06, h, .12, wood, x + f * (open ? 1.12 : d / 2), h / 2, z - w / 2 + w * i / 4);
@@ -257,6 +319,7 @@ export async function start({root, set, words, onLost}) {
   shop(1, -5, {sign: "肉屋", signBg: "#7a2418", wallc: 0xdccfb0, w: 6}); stall(4.5, -5, 3.4, 0x6b4426);
   { const b = new Build(); for (let i = 0; i < 4; i++) b.sph(.2, 0x8a3a22, 6, 2.1, -6.6 + i * 1.05, .8, 1.6, .8, 10).cyl(.015, .015, .5, DARK, 6, 2.6, -6.6 + i * 1.05); b.sph(.17, 0xa8502c, 4.6, .92, -6.1, 1.2, .8, 1); add(b.mesh(M.std)); }
   shop(-1, -4, {sign: "道場", signBg: "#24242b", open: false, w: 6.4, wallc: 0xe4d9c2});
+  if (real) { add(town.out.mesh(M.std)); M.paper = toon({emissive: 0xffa040, emissiveIntensity: 0}); for (const q of town.lamps) { q.m = [q.g.mesh(M.paper), q.c.mesh(M.std)]; const p = q.m[0].geometry; p.computeBoundingSphere(); q.x = p.boundingSphere.center.x; q.z = p.boundingSphere.center.z; q.m.forEach(m => add(m)); } }
   /* the town gate: it closes the street until its mission */
   const GZ = -9.2, gates = []; { const b = new Build(), wd = 0x4a3020, iron = 0x24242b;
     for (const s of [-1, 1]) { b.box(9.5, 1, 1, 0x7f858d, s * 7.15, .5, GZ).box(9.5, 1.7, .5, 0xefe9da, s * 7.15, 1.8, GZ).box(.55, 4, .55, wd, s * 2.15, 2, GZ); wall(s < 0 ? -12.4 : 2.05, s < 0 ? -2.05 : 12.4, GZ - .35, GZ + .35, 3); }
@@ -274,13 +337,14 @@ export async function start({root, set, words, onLost}) {
   { const p = new Build(); [["侍", -3.75, 21.6, "#a8231c"], ["武", -3.75, 11.4, "#1f2a4d"], ["勇", -3.75, 1.6, "#24242b"], ["力", -3.75, -7.6, "#a8231c"], ["風", -2.9, -18.6, "#1f2a4d"], ["火", -4.6, -27.4, "#a8231c"], ["山", -2.9, -24.6, "#24242b"]].forEach(([c, x, z, bg]) => { p.cyl(.03, .04, 3.6, 0x3a2418, x, 1.8, z).cyl(.02, .02, .7, 0x3a2418, x + .3 * -Math.sign(x), 3.5, z, 0, 0, 1.57); add(label(c, {w: .6, h: 1.9, bg}), x + .33 * -Math.sign(x), 2.5, z); post(x, z, .12); }); add(p.mesh(M.std)); }
   /* back rows so the street never looks empty, hedges and small life */
   { const b = new Build(), r = new Build(); for (const [x, z, c] of [[-16, 22, 0xe3cfae], [-17, 11, 0xd6c7b8], [-16, 0, 0xe9d7bd], [16, 21, 0xdcd3c0], [17, 10, 0xead9b6], [16, -1, 0xd9c6ab]]) { b.box(6, 5.4, 7, c, x, 2.7, z); for (const s of [-1, 1]) r.box(4, .25, 8, 0xffffff, x + s * 1.75, 6, z, 0, 0, -s * .46); r.box(.4, .3, 8.2, 0xc3c8d2, x, 6.9, z); } add(b.mesh(M.std)); add(r.mesh(M.roof)); }
-  const FOL = []; const leafB = new Build(), trunkB = new Build();
+  const FOL = [], twigs = []; const leafB = new Build(), trunkB = new Build();
   const tree = (x, z, s = 1, hedge) => { if (hedge) { leafB.sph(.8 * s, 0xffffff, x, .5 * s, z, 1.2, .9, 1, 9); return; }
     trunkB.cyl(.17 * s, .28 * s, 2.2 * s, 0x6a4a35, x, 1.1 * s, z).cyl(.07 * s, .12 * s, 1.2 * s, 0x6a4a35, x + .42 * s, 2.2 * s, z, 0, 0, -.7).cyl(.07 * s, .12 * s, 1.2 * s, 0x6a4a35, x - .4 * s, 2.3 * s, z + .1, 0, 0, .7);
-    for (const [a, y, c, q] of [[0, 3.3, 0, 1.25], [.95, 2.9, .2, .85], [-.95, 3, -.1, .9], [.2, 3, .85, .8], [-.1, 3.1, -.85, .85]]) leafB.sph(q * s, 0xffffff, x + a * s, y * s, z + c * s, 1, .82, 1, 11); post(x, z, .35 * s); };
+    for (const [a, y, c, q] of [[0, 3.3, 0, 1.25], [.95, 2.9, .2, .85], [-.95, 3, -.1, .9], [.2, 3, .85, .8], [-.1, 3.1, -.85, .85]]) { if (real) for (let i = 0; i < 26; i++) { const u = rand(-1, 1), v = rand(0, TAU), k = q * s * rand(.45, .95), l = Math.sqrt(1 - u * u); twigs.push([x + a * s + Math.cos(v) * l * k, y * s + u * k * .75, z + c * s + Math.sin(v) * l * k, s * rand(.8, 1.35), u]); } else leafB.sph(q * s, 0xffffff, x + a * s, y * s, z + c * s, 1, .82, 1, 11); } post(x, z, .35 * s); };
   for (const [x, z, s] of [[-3.4, 24.4, .8], [7, 13.6, .9], [-4.2, -20, 1.15], [4.6, -21.5, 1.05], [-6.5, -26, 1.3], [7, -28, 1.2], [-9, -20, 1.1], [10, -21, 1.2], [-11, -30, 1.2], [11, -32, 1.1]]) tree(x, z, s);
   for (let z = 25; z > -11; z -= 1.7) for (const x of [-12.5, 12.5]) tree(x + rand(-.3, .3), z, rand(.8, 1.2), true);
   { const lf = leafB.mesh(M.leaf); add(lf); add(trunkB.mesh(M.std)); }
+  const crown = real && twigs.length ? leafCards(twigs) : null, sprigs = {}; if (crown) add(crown);
   { const b = new Build(); for (let i = 0; i < 60; i++) { const s = i % 2 ? 1 : -1, x = s * rand(2.8, 10), z = rand(-33, -18); if (Math.abs(x) < 3) continue; b.cyl(.012, .015, .22, 0x4b9b3a, x, .1, z, 0, 0, 0, 5).sph(.07, [0xffd23f, 0xffffff, 0xff9ec2, 0x9db2ff][i % 4], x, .23, z, 1, .6, 1, 7); } add(b.mesh(M.std, false)); }
   /* red bridge */
   const arch = z => { const t = clamp((z + 17.2) / 6.2, 0, 1); return Math.sin(t * Math.PI) * .95; };
@@ -294,11 +358,13 @@ export async function start({root, set, words, onLost}) {
     const r = new Build(); for (const s of [-1, 1]) r.box(8, .26, 3.5, 0xffffff, 0, 3.95, -33.4 + s * 1.5, s * .5); r.box(8.3, .36, .5, 0xc3c8d2, 0, 4.75, -33.4); add(r.mesh(M.roof)); wall(-3.6, 3.6, -36, -30.9, 4.6);
     const n = label("言葉神社", {w: .5, h: 1.05, vertical: true, bg: "#1f2643"}); add(n, 0, 3.85, -23.26); }
   /* lamps, lanterns across the street, vending machine */
-  const lamps = []; { const b = new Build(), p = new Build(), st = new Build();
-    for (const z of [22.5, 13.3, 3, -7.4]) { for (let i = 0; i < 7; i++) { const x = -3.9 + i * 1.3, y = 4.2 - Math.sin(i / 6 * Math.PI) * .7; b.sph(.24, i % 2 ? 0xfff1d6 : 0xe23c2c, x, y, z, 1, 1.15, 1, 12); p.cyl(.1, .1, .06, 0x2a1c1a, x, y + .28, z).cyl(.1, .1, .06, 0x2a1c1a, x, y - .28, z); if (i < 6) { const y2 = 4.2 - Math.sin((i + 1) / 6 * Math.PI) * .7; p.cyl(.012, .012, 1.35, 0x2a1c1a, x + .65, (y + y2) / 2 + .32, z, 0, 0, Math.PI / 2 + Math.atan((y2 - y) / 1.3), 5); } }
+  const lamps = [], strings = []; { const b = new Build(), p = new Build(), st = new Build();
+    for (const z of [22.5, 13.3, 3, -7.4]) { { const b = new Build(), p = new Build(); for (let i = 0; i < 7; i++) { const x = -3.9 + i * 1.3, y = 4.2 - Math.sin(i / 6 * Math.PI) * .7; b.sph(.24, i % 2 ? 0xfff1d6 : 0xe23c2c, x, y, z, 1, 1.15, 1, 12); p.cyl(.1, .1, .06, 0x2a1c1a, x, y + .28, z).cyl(.1, .1, .06, 0x2a1c1a, x, y - .28, z); if (i < 6) { const y2 = 4.2 - Math.sin((i + 1) / 6 * Math.PI) * .7; p.cyl(.012, .012, 1.35, 0x2a1c1a, x + .65, (y + y2) / 2 + .32, z, 0, 0, Math.PI / 2 + Math.atan((y2 - y) / 1.3), 5); } }
+      const m = [b.mesh(M.lamp), p.mesh(M.std)]; m.forEach(q => add(q)); strings.push({z, m}); }   // one string at a time, so it can step aside for the camera
       for (const s of [-1, 1]) { p.cyl(.07, .09, 4.6, 0x4a3428, s * 3.95, 2.3, z); post(s * 3.95, z, .15); } lamps.push([0, 3.6, z]); }
     for (const z of [-20, -27.5]) for (const s of [-1, 1]) { st.cyl(.22, .3, .25, 0x9aa0a6, s * 2.7, .12, z).cyl(.11, .13, .8, 0x9aa0a6, s * 2.7, .6, z).box(.5, .12, .5, 0x9aa0a6, s * 2.7, 1.03, z).cone(.44, .32, 0x868c93, s * 2.7, 1.62, z, 0, .78, 0, 4); b.box(.3, .34, .3, 0xffe2a6, s * 2.7, 1.28, z); post(s * 2.7, z, .3); } lamps.push([0, 1.7, -27]);
     add(b.mesh(M.lamp)); add(p.mesh(M.std)); add(st.mesh(M.std)); }
+  if (town) strings.push(...town.lamps);   // the new shops' lanterns step aside for the camera too
   const plights = lamps.map(p => { const l = new T.PointLight(0xffa24a, 0, 13, 1.5); add(l, ...p); return l; });
 
   /* ---------- sky, light, weather ---------- */
@@ -337,8 +403,26 @@ export async function start({root, set, words, onLost}) {
 
   /* ---------- people ---------- */
   const npc = {}, npcPost = {}, SPOT = {master: [1.4, 20.5], ninja: [-2.1, 15], viking: [2.7, 8.9], musketeer: [2.2, 3.6], spaniard: [-2.4, -1.6], knight: [2.2, -5.6], zulu: [2, -20.6], mali: [-2, -26.8], oni: [0, -28.4],
-    smith: [-5.5, 18], doctor: [5.5, 18.5], armourer: [-5.4, 8], butcher: [5.5, -5], shadow: [0, 60], ronin: [0, 62], blueoni: [0, 64]}, KEEPERS = ["smith", "doctor", "armourer", "butcher"];
+    smith: [-5.5, 18], doctor: [5.5, 18.5], armourer: [-5.4, 8], butcher: [5.5, -5], shadow: [0, 60], ronin: [0, 62], blueoni: [0, 64]}, KEEPERS = ["smith", "doctor", "armourer", "butcher"]; if (real) for (const k of KEEPERS) SPOT[k][1] += .85;   // the new shop fronts have a post in the middle: stand in the open bay beside it
   for (const k in SPOT) { const a = warrior(k); a.g.position.set(SPOT[k][0], 0, SPOT[k][1]); if (KEEPERS.includes(k)) a.g.rotation.y = SPOT[k][0] < 0 ? 1.57 : -1.57; if (SPOT[k][1] > 50) a.g.visible = false; scene.add(a.g); npc[k] = {k, a, r: KEEPERS.includes(k) ? 3.1 : 2.6}; npcPost[k] = {x: SPOT[k][0], z: SPOT[k][1], r: .5}; circles.push(npcPost[k]); }
+  /* townspeople of the Realistic look: they only walk by. They step round the player and are away during duels and shop quests, so nothing is ever blocked */
+  const folk = [], LANE = [["man1", -.9, 10, 1], ["lady1", 1, 5, -1], ["man2", .7, 15, -1], ["lady2", -1.1, 1, 1], ["man3", 1.2, -3, 1], ["lady3", -.6, 18, -1], ["man4", -1.3, -6, 1], ["lady4", .4, 12, 1]];
+  const crowd = n => { while (folk.length < n) { const [k, x, z, d] = LANE[folk.length], a = warriorOf(k); a.g.position.set(x, 0, z); a.g.rotation.y = d > 0 ? 0 : Math.PI; a.g.scale.setScalar(set.size / 100); scene.add(a.g); folk.push({a, x, d, v: (k[0] === "l" ? .75 : 1) * rand(.9, 1.1), on: true}); } folk.forEach((f, i) => { f.on = i < n; }); };
+  const warriorOf = k => realWarrior(k, null);
+  function walkFolk(dt, busy) {
+    for (const f of folk) { const g = f.a.g, p = g.position; g.visible = f.on && !busy; if (!g.visible) continue; if (p.z > 24) f.d = -1; if (p.z < -7.4) f.d = 1; let want = f.x;
+      const round = (x, z, r) => { const dz = (z - p.z) * f.d; if (dz > -.7 && dz < 2.2 && Math.abs(x - want) < r) want = x + (want >= x ? r : -r); }; round(P.x, P.z, .95); for (const k in npc) if (npc[k].a.g.visible) round(npc[k].a.g.position.x, npc[k].a.g.position.z, .9); if (horse.g.visible && !riding) round(horse.g.position.x, horse.g.position.z, 1);
+      const dx = clamp((want - p.x) * 2.5, -.8, .8), sp = f.v * set.size / 70; p.x = clamp(p.x + dx * dt, -2.9, 2.9); p.z += f.d * sp * dt; f.a.speed = Math.hypot(sp, dx); g.rotation.y = lerpA(g.rotation.y, Math.atan2(dx, f.d * sp), 1 - Math.exp(-dt * 6)); }
+  }
+  /* only draw the people who can be seen, and only let the near ones throw a shadow */
+  const fr = new T.Frustum(), ball = new T.Sphere();
+  function see() {
+    { let b = null, bd = 1e9; for (const k of KEEPERS) { const [x, z] = SPOT[k], d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = SPOT[k]; } } shopLamp.position.set(b[0] * .72, 2, b[1]); }
+    const q = autoQ || set.quality, far = q === "low" ? 18 : q === "high" ? 60 : 30, sh = q === "high" ? 20 : 10; fr.setFromProjectionMatrix(mtx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const one = a => { const p = a.g.position, s = a.g.scale.x, d = Math.hypot(p.x - P.x, p.z - P.z); ball.center.set(p.x, p.y + s, p.z); ball.radius = 1.5 * s; a.inner.visible = d < far && (d < 4 || fr.intersectsSphere(ball)); a.shade(d < sh); }; for (const k in npc) if (npc[k].a.g.visible) one(npc[k].a); for (const f of folk) if (f.a.g.visible) one(f.a);
+  }
+  const lift = () => { if (real) for (const k of KEEPERS) { const s = set.size / 100; npc[k].a.inner.position.set(0, (.26 + Math.max(0, 1 - s) * .75) / s, -.42 / s); } };
+  const shopLamp = real ? new T.PointLight(0xffd0a0, 9, 6, 1.4) : null; if (shopLamp) scene.add(shopLamp);   // one lamp that is always in the shop nearest to the player
   const HERO = () => { const w = warrior(KIND[set.hero] ? set.hero : "samurai", set.outfit); w.armed = armed; return w; }; let armed = true;
   let me = HERO(); scene.add(me.g); const P = {x: 0, y: 0, z: 25, yaw: Math.PI, vx: 0, vz: 0}; let carry = null, target = null, duel = null, shake = 0;
   /* a hit you can feel: white flash, a short freeze, and a pop when it's over */
@@ -354,8 +438,9 @@ export async function start({root, set, words, onLost}) {
   const signs = []; const bangs = {}; for (const k of KEEPERS) { const l = label("！", {w: .5, h: .5, bg: "#f2c13a", fg: "#201a1c"}); l.position.set(SPOT[k][0] * .82, 2.75, SPOT[k][1]); l.visible = false; scene.add(l); bangs[k] = l; }
   /* a small picture of each warrior's face for the game's cards */
   const faces = {}; { const ps = new T.Scene(), pc = new T.PerspectiveCamera(26, 1, .1, 20), l = new T.DirectionalLight(0xffffff, 2.4); l.position.set(1.5, 2, 3); ps.add(l, new T.HemisphereLight(0xffffff, 0x8a7a6a, 1.6)); R.setPixelRatio(1); R.setSize(144, 144, false); const old = uLine.value; uLine.value = .012;
-    for (const k in KIND) { const w = warrior(k); w.g.scale.setScalar(1); ps.add(w.g); ps.background = new T.Color(KIND[k].main).lerp(new T.Color(0xffffff), .55); pc.position.set(.45, 1.72, 2.1); pc.lookAt(0, 1.66, 0); R.render(ps, pc); faces[k] = canvas.toDataURL("image/png"); ps.remove(w.g); w.g.traverse(o => o.geometry?.dispose()); } uLine.value = old; }
-  const ctl = {x: 0, y: 0, yaw: 0, pitch: .32, drag: 0};
+    if (real) { R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; }
+    for (const k in KIND) { if (real) { const a = npc[k]?.a || (me.kind === k ? me : warrior(k)), i = a.inner, p = i.position.clone(), h = new T.Vector3(); i.position.set(0, 0, 0); i.visible = true; ps.add(i); a.shade(false); ps.background = new T.Color(KIND[k].main).lerp(new T.Color(0xffffff), .55); i.updateMatrixWorld(true); a.head.getWorldPosition(h); h.y += .07; pc.position.set(h.x + .32, h.y + .04, h.z + 1.25); pc.lookAt(h); const held = [a.wp.visible, a.sh.visible]; a.wp.visible = a.sh.visible = false; R.render(ps, pc); [a.wp.visible, a.sh.visible] = held; faces[k] = canvas.toDataURL("image/png"); i.position.copy(p); a.g.add(i); a.shade(true); continue; } const w = warrior(k); w.g.scale.setScalar(1); ps.add(w.g); ps.background = new T.Color(KIND[k].main).lerp(new T.Color(0xffffff), .55); pc.position.set(.45, 1.72, 2.1); pc.lookAt(0, 1.66, 0); R.render(ps, pc); faces[k] = canvas.toDataURL("image/png"); ps.remove(w.g); w.g.traverse(o => o.geometry?.dispose()); } uLine.value = old; R.toneMapping = T.NoToneMapping; }
+  const ctl = ctl0 || {x: 0, y: 0, yaw: 0, pitch: .32, drag: 0};
 
   /* ---------- real physics for loose things (Jolt), loaded after the game starts ---------- */
   let phys = null, physState = "off"; const DYN = [];
@@ -390,23 +475,35 @@ export async function start({root, set, words, onLost}) {
   }
 
   /* ---------- settings ---------- */
-  let mood = null, wet = false, party = 0, time, W = 1, H = 1, autoQ = null;
+  let mood = null, wet = false, party = 0, time, W = 1, H = 1, autoQ = null, seen = "anime"; const style = () => real ? "real" : set.style === "real" ? seen : seen = set.style;   // Realistic is chosen but still loading: keep the look that is on screen
+  const lens = real ? new real.post.Camera2(R) : null, airs = {}; if (lens) Object.assign(lens.look, real.post.LOOKS.street);
+  function air(k) { return airs[k] ||= (() => { const e = new T.Scene(), q = LIT[k].env, m = new T.Mesh(new T.SphereGeometry(5), new T.MeshBasicMaterial({color: q[1], side: T.BackSide})), g = new T.PMREMGenerator(R); e.background = new T.Color(q[0]); m.position.y = -5.5; e.add(m); const t = g.fromScene(e, .05).texture; g.dispose(); m.geometry.dispose(); return t; })(); }
+  function applyReal(s, q) {   // light, colours and crowd of the Realistic look
+    const k = TIMES[mood || s.time] ? mood || s.time : "day", l = LIT[k]; scene.environment = air(k); scene.environmentIntensity = l.e; hemi.intensity = 0; sun.color.set(l.sun); sun.intensity = l.i * (wet ? .4 : 1); sun.shadow.radius = 2.5; lens.look.exposure = l.x * s.bright / 100; R.toneMapping = q === "low" ? T.ACESFilmicToneMapping : T.NoToneMapping; R.toneMappingExposure = 1.7 * lens.look.exposure; real.real.U.uWet.value = wet ? 1 : 0;
+    const white = s.season === "winter"; M.leaf.color.set({spring: 0x6d8248, summer: 0x5f7f3c, autumn: 0x9a5a2c, winter: 0xdfe6ea}[s.season]); M.ground.color.set({spring: 0x8a9060, summer: 0x7f9250, autumn: 0xa08a58, winter: 0xe6ecf0}[s.season]); M.roof.color.set(white ? 0xe8eef2 : 0x6f7378); M.glow.color.setScalar(.3); M.lamp.emissiveIntensity = time.glow * .55; M.paper.emissiveIntensity = time.glow * .5; plights.forEach((p, i) => { p.visible = time.glow > 0 && (q === "high" || i % 2 === 0); p.intensity = time.glow * (q === "high" ? 7 : 11); });
+    if (crown) { const n = s.season === "spring" ? "blossom" : s.season === "autumn" ? "leaf" : "pine", t = sprigs[n] ||= real.world.sprig(n), m = crown.material; m.map = crown.customDepthMaterial.map = t; m.color.set({spring: 0xf6bccb, summer: 0xb8d090, autumn: 0xe07838, winter: 0xeaf2f8}[s.season]); m.needsUpdate = true; } crowd(q === "low" ? 2 : q === "high" ? 8 : 4); lift();
+  }
   function apply(key) {
-    const s = set, night = mood || s.time; time = TIMES[night] || TIMES.day; const se = SEASON[s.season] || SEASON.spring;
+    const s = set, look = style(), night = mood || s.time; time = TIMES[night] || TIMES.day; const se = SEASON[s.season] || SEASON.spring;
     if (key === "outfit" || key === "hero") { const old = me; me = HERO(); me.carry = old.carry; me.ride = old.ride; me.guard = old.guard; if (carry) me.body.add(carry.o); scene.remove(old.g); scene.add(me.g); }
     sky.material.uniforms.a.value.set(time.a); sky.material.uniforms.b.value.set(time.b); sky.material.uniforms.n.value = time.stars; scene.fog.color.set(time.fog); orb.material.color.set(time.orb); clouds.children.forEach(c => c.material.color.set(time.cloud));
     const br = s.bright / 100; sun.color.set(time.sun); sun.intensity = time.si * br * (wet ? .55 : 1); hemi.color.set(time.hc); hemi.intensity = time.hi * br; R.toneMappingExposure = 1;
     M.lamp.emissiveIntensity = time.glow * .8; plights.forEach(l => l.intensity = time.glow * 8); glowWin.forEach(g => g.visible = time.glow > .1);
     M.leaf.color.set(se.leaf); M.ground.color.set(se.ground); M.roof.color.set(se.roof); if (wet) { sky.material.uniforms.a.value.lerp(new T.Color(0x6b7a8c), .7); sky.material.uniforms.b.value.lerp(new T.Color(0xaab6c0), .7); scene.fog.color.lerp(new T.Color(0xaab6c0), .7); }
     const c = new T.Color(); for (let i = 0; i < NP; i++) fall.setColorAt(i, c.set(se.fall[i % 2])); fall.instanceColor.needsUpdate = true; fall.count = wet ? 0 : Math.round(NP * s.petals / 100); rain.visible = wet;
-    mats.forEach(m => { m.gradientMap = RAMP[s.style] || RAMP.anime; }); const lines = s.style !== "soft" && s.outline > 0; uLine.value = .009 + .035 * s.outline / 100; lineMat.visible = lines;
+    mats.forEach(m => { m.gradientMap = RAMP[look] || RAMP.anime; }); const lines = look !== "soft" && s.outline > 0; uLine.value = .009 + .035 * s.outline / 100; lineMat.visible = lines;
     const q = autoQ || s.quality; sun.castShadow = q !== "low" && s.shadows; const sz = q === "high" ? 2048 : 1024; if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     plights.forEach((l, i) => l.visible = q !== "low" || i % 2 === 0); scene.fog.near = 30; scene.fog.far = s.fog === "none" ? 400 : s.fog === "thick" ? 62 : 150;
-    canvas.style.filter = s.color === 100 ? "" : `saturate(${s.color / 100})`; canvas.style.imageRendering = s.style === "pixel" ? "pixelated" : "";
-    const sc = s.size / 100; me.g.scale.setScalar(sc * me.big); for (const k in npc) npc[k].a.g.scale.setScalar(sc * npc[k].a.big);
+    canvas.style.filter = s.color === 100 ? "" : `saturate(${s.color / 100})`; canvas.style.imageRendering = look === "pixel" ? "pixelated" : ""; if (real) applyReal(s, q);
+    const sc = s.size / 100; me.g.scale.setScalar(sc * me.big); for (const k in npc) npc[k].a.g.scale.setScalar(sc * npc[k].a.big); for (const f of folk) f.a.g.scale.setScalar(sc);
     DYN.forEach(d => d.mesh.visible = s.physics); if (s.physics) loadPhys(); resize();
   }
-  function resize() { W = root.clientWidth || 1; H = root.clientHeight || 1; const q = autoQ || set.quality, d = devicePixelRatio || 1; R.setPixelRatio(set.style === "pixel" ? 170 / Math.min(W, H) : q === "low" ? Math.min(d, 1) : q === "high" ? Math.min(d, 2) : Math.min(d, 1.5)); R.setSize(W, H, false); cam.aspect = W / H; cam.fov = Math.min(95, set.fov * (W < H ? 1.22 : 1)); if (duel) cam.setViewOffset(W, H, W < H ? 0 : 0, H * (W < H ? .2 : .17), W, H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+  function resize() { W = root.clientWidth || 1; H = root.clientHeight || 1; const q = autoQ || set.quality, d = devicePixelRatio || 1; R.setPixelRatio(style() === "pixel" ? 170 / Math.min(W, H) : q === "low" ? Math.min(d, 1) : q === "high" ? Math.min(d, 2) : Math.min(d, 1.5)); R.setSize(W, H, false); cam.aspect = W / H; cam.fov = Math.min(95, set.fov * (W < H ? 1.22 : 1)); if (duel) cam.setViewOffset(W, H, W < H ? 0 : 0, H * (W < H ? .2 : .17), W, H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+  /* where the duel camera stands: far enough back, and turned, so that both fighters fit in the picture even when one is knocked back */
+  function duelView() {
+    const b = duel.a.big, s = set.size / 100, cz = duel.z + duel.gap / 2, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) * .94, near = [duel.z + duel.gap + .62 + .6 * s * me.big, .0], far = [duel.z - .62 - .6 * s * b, 0]; let D = (W < H ? 5.1 : 4.3) * (.75 + .25 * b), x, z, a0, a1;
+    for (;; D += .15) { x = Math.min(W < H ? 4.2 : 9, Math.sin(.95) * D); z = cz + Math.sqrt(D * D - x * x); a0 = Math.atan2(near[0] - z, -x); a1 = Math.atan2(far[0] - z, -x); let w = a1 - a0; if (w < -Math.PI) w += TAU; if (w > Math.PI) w -= TAU; if (Math.abs(w) / 2 <= half || D > 12) { const m = a0 + w / 2; return {x, y: 1.75 * b, z, lx: x + Math.cos(m) * D, lz: z + Math.sin(m) * D}; } }
+  }
   const ro = new ResizeObserver(resize); ro.observe(root);
 
   /* ---------- walking ---------- */
@@ -429,10 +526,10 @@ export async function start({root, set, words, onLost}) {
     if (!only) for (const k in items) { const i = items[k]; if (!i.o.visible || i === carry || i.off) continue; const p = itemPos(i); test({item: k}, p[0], p[2], i.r); }
     return best;
   }
-  let near = null, nearK = null, frame = null, stopped = false, last = performance.now(), fps = 60, slowT = 0, age = 0, camD = 6; const ray = new T.Raycaster(), look = new T.Vector3(), mtx = new T.Matrix4(), qt = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), one = new T.Vector3();
+  let near = null, nearK = null, frame = null, stopped = false, last = performance.now(), fps = 60, slowT = 0, age = 0, camD = 6; const ray = new T.Raycaster(), look = new T.Vector3(), mtx = new T.Matrix4(), qt = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), one = new T.Vector3(), size2 = new T.Vector2();
   const lerpA = (a, b, t) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; };
   const api = {
-    P, npc, KIND, items, ctl, burst, near: () => near, keeperNear: () => nearK, apply, loadPhys,
+    real: !!real, beaconKey: () => beacon.visible ? beacon.userData.k : null, P, npc, KIND, items, ctl, burst, near: () => near, keeperNear: () => nearK, apply, loadPhys,
     onFrame: f => frame = f,
     pos: k => { if (npc[k]) { const g = npc[k].a.g.position; return [g.x, g.y, g.z]; } if (items[k]) return itemPos(items[k]); return {bridge: [0, .9, -14.1], shrine: [0, .5, -29.6], ramen: [4.05, .8, 7.2]}[k]; },
     walkTo(sx, sy) { const e = tapped(sx, sy); if (e) { const p = api.pos(e.npc || e.item), r = (e.npc ? npc[e.npc].r : items[e.item].r) - .45; if (Math.hypot(p[0] - P.x, p[2] - P.z) <= r) { P.yaw = Math.atan2(p[0] - P.x, p[2] - P.z); api.onReach?.(e); return; } target = {x: p[0], z: p[2], t: 0, r, e}; burst(p[0], p[1] + 1, p[2], {n: 10, v: .8, up: .5, life: .5}); return; } ray.setFromCamera(new T.Vector2(sx / W * 2 - 1, -(sy / H) * 2 + 1), cam); const p = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3()); if (p && Math.hypot(p.x - P.x, p.z - P.z) < 45) { target = {x: p.x, z: p.z, t: 0}; burst(p.x, .1, p.z, {n: 10, v: .8, up: .5, life: .5}); } },
@@ -455,7 +552,7 @@ export async function start({root, set, words, onLost}) {
     duel(k) { target = null; if (!k) { if (!duel) return; unflash(); unpop(); hold = 0; duel.a.act = me.act = null; duel.a.guard = me.guard = 0; duel.a.off = me.off = 0; const [x, z] = duel.at; npcPost[duel.k].x = x; npcPost[duel.k].z = z; npcPost[duel.k].r = .5; duel.a.g.position.set(x, 0, z); for (const n of duel.hid) npc[n].a.g.visible = true; duel = null; ctl.yaw = 0; ctl.pitch = .32; resize(); return; }
       api.drop(true); api.ride(false); const a = npc[k].a, at = [npcPost[k].x, npcPost[k].z]; duel = {k, a, at, z: at[1], gap: 1.55 + .5 * a.big, hid: [], t: 0}; npcPost[k].r = -9; for (const n in npc) if (n !== k && npc[n].a.g.visible && Math.abs(npc[n].a.g.position.x) < 4 && Math.abs(npc[n].a.g.position.z - at[1] - 1) < 6) { npc[n].a.g.visible = false; duel.hid.push(n); } a.guard = me.guard = 1; a.act = me.act = null; resize(); },
     strike(mine, last) { if (!duel) return; const A = mine ? me : duel.a, B = mine ? duel.a : me, my = duel, big = set.punch; A.do("slash", .55); setTimeout(() => { if (stopped || duel !== my) return;
-      const z = duel.z + duel.gap * (mine ? .2 : .8); burst(0, 1.35 * (mine ? duel.a.big : 1), z, {n: last ? 90 : 40, v: last ? 4.5 : 3.4, up: 1, g: 7, life: .5, cols: [0xffffff, 0xffe08a, 0xffa03a], dir: big ? (mine ? -1 : 1) : 0});
+      const z = duel.z + duel.gap * (mine ? .2 : .8); burst(0, 1.35 * (mine ? duel.a.big : 1) * (real ? set.size / 100 : 1), z, {n: last ? 90 : 40, v: last ? 4.5 : 3.4, up: 1, g: 7, life: .5, cols: [0xffffff, 0xffe08a, 0xffa03a], dir: big ? (mine ? -1 : 1) : 0});
       if (set.shake && !calm.matches) shake = last ? .34 : .16; if (big) { flashOn(B, last ? 110 : 70); hold = performance.now() + (last ? 140 : 75); A.rb = .28; }
       if (last) { B.guard = 0; if (big && mine) pop = {a: B, size: B.g.scale.x, t: 0}; else B.do("fall", .6); setTimeout(() => { if (!stopped && duel === my) { A.guard = 0; A.do("win", 1.6); } }, 650); } else B.do("hit", .5); }, 210); }, dueling: () => !!duel, faces,
     ramen(on) { bowl.visible = on; }, rain(on) { wet = on; apply(); }, mood(m) { mood = m; apply(); }, party(on) { party = on ? 1 : 0; },
@@ -464,11 +561,11 @@ export async function start({root, set, words, onLost}) {
     warp(x, z, yaw) { P.x = x; P.z = z; if (yaw != null) { P.yaw = yaw; ctl.yaw = yaw + Math.PI; } },
     stats: () => ({fps: Math.round(fps), quality: autoQ ? autoQ + " (lowered automatically)" : set.quality, physics: physState, calls: R.info.render.calls, tris: R.info.render.triangles}),
     pause(on) { paused = on; last = performance.now(); },
-    stop() { stopped = true; ro.disconnect(); R.setAnimationLoop(null); scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose(); }); }); R.dispose(); R.forceContextLoss?.(); canvas.remove(); }
+    stop() { stopped = true; ro.disconnect(); R.setAnimationLoop(null); scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose(); }); o.skeleton?.dispose(); }); if (real) { lens.free(); Object.values(airs).forEach(t => t.dispose()); for (const t of [...Object.values(real.cast.C.tex), ...Object.values(real.real.A.tex), ...Object.values(sprigs), real.real.U.tD.value, real.real.U.tN.value]) t?.dispose(); real.real.U.uWet.value = 0; } R.dispose(); R.forceContextLoss?.(); canvas.remove(); }
   };
   let paused = false;
   function tick() {
-    const now = performance.now(), raw = Math.min(.25, (now - last) / 1000), dt = Math.min(.05, raw); last = now; if (stopped || document.hidden) return; age += dt; if (raw > 0) fps += (1 / raw - fps) * .04;
+    R.info.reset(); const now = performance.now(), raw = Math.min(.25, (now - last) / 1000), dt = Math.min(.05, raw); last = now; if (stopped || document.hidden) return; age += dt; if (raw > 0) fps += (1 / raw - fps) * .04;
     /* step down by itself if the phone can't keep up */
     if (age > 5 && !paused) { slowT = fps < 24 ? slowT + raw : 0; if (slowT > 4 && (autoQ || set.quality) !== "low") { autoQ = (autoQ || set.quality) === "high" ? "medium" : "low"; slowT = 0; age = 0; apply(); } }
     const fd = duel && now < hold ? 0 : dt; if (flash && flash.n++ && now > flash.t) unflash();   // only the fighters and the sparks freeze, never the buttons or the clock
@@ -483,6 +580,7 @@ export async function start({root, set, words, onLost}) {
     if (set.follow && mag > .1 && now - ctl.drag > 900) { const b = Math.abs(((P.yaw + Math.PI - ctl.yaw) % TAU + TAU + Math.PI) % TAU - Math.PI); if (b < 2.5) ctl.yaw = lerpA(ctl.yaw, P.yaw + Math.PI, 1 - Math.exp(-dt * 1.3)); }
     for (const k in npc) { const a = npc[k].a, g = a.g.position, d = Math.hypot(g.x - P.x, g.z - P.z); if (!a.g.visible) continue; if (d < 6 && !(duel && duel.k === k)) a.g.rotation.y = lerpA(a.g.rotation.y, Math.atan2(P.x - g.x, P.z - g.z), 1 - Math.exp(-dt * 5)); a.tick(duel && duel.k === k ? fd : dt); }
     { const t = now / 1000, r = 1.5, dx = P.x - 5.5, dz = P.z + 19, by = Math.hypot(dog.g.position.x - P.x, dog.g.position.z - P.z) < 2.2; if (!by) { dog.a = (dog.a || 0) + dt * .8; dog.g.position.set(6 + Math.cos(dog.a) * r, Math.abs(Math.sin(t * 9)) * .06, -18.8 + Math.sin(dog.a) * .75); dog.g.rotation.y = Math.atan2(-Math.sin(dog.a) * r, Math.cos(dog.a) * .75); } else dog.g.rotation.y = lerpA(dog.g.rotation.y, Math.atan2(P.x - dog.g.position.x, P.z - dog.g.position.z), .1); dog.tail.rotation.y = Math.sin(t * (by ? 22 : 9)) * .6; }
+    if (real) { walkFolk(dt, !!duel || signs.length > 0 || bars.some(b => b.g.visible)); see(); for (const f of folk) if (f.a.g.visible) f.a.tick(dt); }
     gateOpen += (gateTo - gateOpen) * (1 - Math.exp(-dt * 2.2)); for (const [g, s] of gates) g.rotation.y = s * gateOpen * 1.45; lid.rotation.x += (lidTo * -1.7 - lid.rotation.x) * (1 - Math.exp(-dt * 5)); items.boat.o.position.y = -.72 + Math.sin(now / 700) * .05; items.boat.o.rotation.z = Math.sin(now / 900) * .04;
     if (flame.visible) { flame.children.forEach((f, i) => { f.scale.set(1 + Math.sin(now / 70 + i) * .1, 1 + Math.sin(now / 90 + i * 2) * .18, 1); }); if (api.f % 9 === 0) burst(-2.9, 2, .8, {n: 1, v: .3, up: 1.4, g: -.5, life: 1, cols: [0xffb02e]}); }
     if (phys && set.physics && !paused) phys.step(Math.max(dt, .004));
@@ -490,7 +588,8 @@ export async function start({root, set, words, onLost}) {
     const cp = clamp(ctl.pitch, .05, 1.25), want = set.dist, hx = Math.sin(ctl.yaw) * Math.cos(cp), hz = Math.cos(ctl.yaw) * Math.cos(cp), hy = Math.sin(cp), ey = P.y + 1.4 * set.size / 100 + (riding ? .8 : 0); let d = want;
     for (let s = .6; s < want; s += .25) { const x = P.x + hx * s, y = ey + hy * s, z = P.z + hz * s; if (rects.some(r => !r.off && x > r.x0 - .25 && x < r.x1 + .25 && z > r.z0 - .25 && z < r.z1 + .25 && y < r.h + .2) || camWalls.some(r => Math.abs(P.x) < 4 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && y < r.h && y > (r.y0 ?? -9))) { d = Math.max(.9, s - .3); break; } }
     camD += (d - camD) * (d < camD ? .35 : 1 - Math.exp(-dt * 3)); look.set(P.x, ey + .13 * camD, P.z); cam.position.set(P.x + hx * camD, Math.max(.25, ey + hy * camD), P.z + hz * camD); cam.lookAt(look);
-    if (duel) { const e = 1 - Math.pow(1 - Math.min(1, duel.t / .7), 3), b = duel.a.big, D = (W < H ? 5.1 : 4.3) * (.75 + .25 * b), cz = duel.z + duel.gap / 2; v3.set(Math.sin(.95) * D, 1.75 * b, cz + Math.cos(.95) * D); cam.position.lerp(v3, e); look.lerp(new T.Vector3(0, 1.05 * b, cz), e); cam.lookAt(look); }
+    for (const q of strings) { const v = Math.hypot(q.x == null ? 0 : cam.position.x - q.x, cam.position.z - q.z) > 3; for (const m of q.m) m.visible = v; }
+    if (duel) { const e = 1 - Math.pow(1 - Math.min(1, duel.t / .7), 3), b = duel.a.big, v = duelView(); v3.set(v.x, v.y, v.z); cam.position.lerp(v3, e); look.lerp(new T.Vector3(v.lx, 1.05 * b, v.lz), e); cam.lookAt(look); }
     if (shake > .003) { cam.position.x += rand(-shake, shake) * .5; cam.position.y += rand(-shake, shake) * .4; shake *= Math.exp(-dt * 9); }
     sun.target.position.set(P.x, 0, P.z - 3); sun.position.set(P.x + time.dir[0], time.dir[1], P.z - 3 + time.dir[2]); sky.position.copy(cam.position); v3.set(...time.dir).normalize(); orb.position.copy(cam.position).addScaledVector(mood === "night" || set.time === "night" ? v3.set(-.55, .5, -.8).normalize() : set.time === "sunset" ? v3.set(.35, .13, -1).normalize() : v3.set(.7, .75, -.8).normalize(), 220); clouds.rotation.y = now / 9e5;
     { const p = water.geometry.attributes.position, t = now / 900; for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i) * .9 + t) * .06 + Math.sin(p.getZ(i) * 2 - t * 1.4) * .05); p.needsUpdate = true; if (++api.f % 4 === 0) water.geometry.computeVertexNormals(); }
@@ -499,9 +598,10 @@ export async function start({root, set, words, onLost}) {
     if (party && (party += dt) > 1.55) { party = 1; const c = [[0xff5a5a, 0xffd23f], [0x7fe0ff, 0xffffff], [0xff8fd0, 0xb48cff], [0x8dff9a, 0xfff27a]][rand(0, 4) | 0]; burst(P.x + rand(-13, 13), rand(13, 20), P.z - rand(16, 26), {n: 130, v: 6, up: .6, g: 2.4, life: 2, cols: c}); }
     let any = false; for (let i = 0; i < NS; i++) { const o = S[i]; if (o.l <= 0) continue; any = true; o.l -= fd; if (o.l <= 0) { sp[i * 3 + 1] = -999; continue; } o.vy -= o.g * fd; o.vx *= 1 - fd * .8; o.vz *= 1 - fd * .8; o.x += o.vx * fd; o.y += o.vy * fd; o.z += o.vz * fd; sp[i * 3] = o.x; sp[i * 3 + 1] = o.y; sp[i * 3 + 2] = o.z; const f = Math.min(1, o.l / o.m * 1.6); sc[i * 3] = o.c[0] * f; sc[i * 3 + 1] = o.c[1] * f; sc[i * 3 + 2] = o.c[2] * f; } if (any || api.f % 30 === 0) { sg.attributes.position.needsUpdate = sg.attributes.color.needsUpdate = true; }
     for (const b of bars) if (b.g.visible) b.m.material.opacity = .26 + Math.sin(now / 300) * .08; for (const k in bangs) if (bangs[k].visible) { bangs[k].position.y = 2.75 + Math.sin(now / 250) * .08; bangs[k].lookAt(cam.position); }
-    if (beacon.visible) { beacon.material.opacity = .22 + Math.sin(now / 260) * .1; if (npc[beacon.userData.k] || ["dog", "horse"].includes(beacon.userData.k)) { const p = api.pos(beacon.userData.k); beacon.position.x = p[0]; beacon.position.z = p[2]; } }
-    near = duel ? null : nearest(); nearK = duel ? null : nearest(KEEPERS)?.npc || null; marker.visible = !!near; if (near) { const p = api.pos(near.npc || near.item), h = near.npc ? 2.35 * npc[near.npc].a.big * set.size / 100 : {gate: 1.6, stone: 1.6, dog: 1.6, horse: 2.6, fire: 2.5, boat: 1.6, box: 1.3}[near.item] || (near.item?.[0] === "w" && near.item !== "water" ? 2.6 : .85); marker.position.set(p[0], p[1] + h + Math.sin(now / 180) * .08, p[2]); marker.rotation.y = now / 500; }
-    frame?.(dt); R.render(scene, cam);
+    if (beacon.visible) { beacon.material.opacity = (.22 + Math.sin(now / 260) * .1) * (real ? .4 : 1); if (npc[beacon.userData.k] || ["dog", "horse"].includes(beacon.userData.k)) { const p = api.pos(beacon.userData.k); beacon.position.x = p[0]; beacon.position.z = p[2]; } }
+    near = duel ? null : nearest(); nearK = duel ? null : nearest(KEEPERS)?.npc || null; marker.visible = !!near; if (near) { const p = api.pos(near.npc || near.item), h = near.npc ? 2.35 * npc[near.npc].a.big * set.size / 100 + (real && KEEPERS.includes(near.npc) ? .5 : 0) : {gate: 1.6, stone: 1.6, dog: 1.6, horse: 2.6, fire: 2.5, boat: 1.6, box: 1.3}[near.item] || (near.item?.[0] === "w" && near.item !== "water" ? 2.6 : .85); marker.position.set(p[0], p[1] + h + Math.sin(now / 180) * .08, p[2]); marker.rotation.y = now / 500; }
+    frame?.(dt); if (stopped) return; const q = autoQ || set.quality;
+    if (lens && q !== "low") { const z = R.getDrawingBufferSize(size2), aa = q === "high" ? 4 : 2; if (lens.aa !== aa) { lens.aa = aa; lens.w = 0; } lens.size(z.x, z.y, aa); lens.render(scene, cam, camD); } else R.render(scene, cam);
   }
   api.f = 0; ctl.yaw = 0; apply(); R.setAnimationLoop(tick);
   return api;

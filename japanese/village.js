@@ -10,7 +10,7 @@
   const DEF = [
     ["look", "time", "Time of day", "pick", [["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]], "night"],
     ["look", "season", "Season", "pick", [["spring", "Spring"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"]], "spring"],
-    ["look", "style", "Art style", "pick", [["anime", "Anime"], ["soft", "Soft"], ["pixel", "Retro pixels"]], "anime"],
+    ["look", "style", "Art style", "pick", [["anime", "Anime"], ["soft", "Soft"], ["pixel", "Retro pixels"], ["real", "Realistic"]], "anime"],
     ["look", "outline", "Ink outlines", "range", [0, 100, 5, "%"], 35],
     ["look", "color", "Colour strength", "range", [0, 180, 10, "%"], 100],
     ["look", "bright", "Brightness", "range", [50, 160, 5, "%"], 100],
@@ -31,7 +31,7 @@
     ["play", "listen", "Times a shop owner says the word", "pick", [["2", "2"], ["3", "3"], ["5", "5"]], "2"],
     ["play", "foes", "Enemies on a shop quest", "pick", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], "3"],
     ["play", "speed", "Walking speed", "range", [60, 200, 10, "%"], 90],
-    ["play", "dist", "Camera distance", "range", [3, 16, .5, " m"], 12],
+    ["play", "dist", "Camera distance", "range", [3, 16, .5, " m"], 7],
     ["play", "fov", "Camera width", "range", [40, 80, 5, "°"], 60],
     ["play", "sens", "Camera turn speed", "range", [30, 250, 10, "%"], 70],
     ["play", "follow", "Camera follows behind you", "flag", 0, true],
@@ -53,6 +53,8 @@
   for (const d of DEF) if (d[3] === "pick" && !d[4].some(o => o[0] === set[d[1]])) set[d[1]] = d[5];
   const note = load(KEY + ".note", {text: "", tags: []}), out = load(KEY + ".sent", {last: "", thread: "", pending: false, at: 0});
   if (!out.last) for (const [k, v] of [["size", 100], ["speed", 100], ["dist", 5.5], ["fov", 55], ["sens", 100]]) if (set[k] === v) set[k] = base[k];   // the defaults moved to what the player asked for
+  /* the Realistic look didn't load this time: play in another look, but keep the player's choice for next time */
+  let realLost = false, drawn = set.style === "real" ? "anime" : set.style; const keepSet = () => store(KEY + ".set", realLost ? {...set, style: "real"} : set);
   const TAGS = ["Characters look bad", "Still too cute", "Too dark", "Too bright", "Hard to walk", "Camera feels wrong", "Too easy", "Too hard", "Runs slowly", "I want more places", "I want more characters", "I want more fights", "I want more shop quests", "I want more missions", "I love it"];
   const save = load(KEY, {i: 0, found: {}, miss: {}, done: false, streak: 0, best: 0, know: {}, wins: {}, pass: {}, quest: null, quests: 0});
   const show = (d, v) => d[3] === "pick" ? d[4].find(o => o[0] === v)?.[1] : d[3] === "flag" ? (v ? "On" : "Off") : v + d[4][3];
@@ -134,7 +136,7 @@
   const VERB = {gate: "Open", box: "Open", dog: "Pet", horse: "Ride", fire: "Light", stone: "Push", boat: "Board"};
   const M = () => DATA.missions[save.i];
   let hint = 0, clock = 0, free = null, after = null;
-  const later = (f, ms) => { const g = G; setTimeout(() => { if (G && G === g) f(); }, ms); };
+  let era = 0; const later = (f, ms) => { const e = era; setTimeout(() => { if (G && e === era) f(); }, ms); };   // still counts after the look is changed, but not after leaving
   function speak(ids, who, text) { const v = window.TOONS?.voice; if (!v || !set.voice) return Promise.resolve(); return v.play(ids, {text, volume: set.voice / 100, rate: +set.vrate, on: b => who && G?.talk(who, b)}); }
   const mark = (jp, w) => w ? esc(jp).replace(esc(w), `<mark>${esc(w)}</mark>`) : esc(jp);
   const face = k => `<img src="${G.faces[k]}" alt="" width="52" height="52">`;
@@ -248,7 +250,7 @@
   function newQuest(who) {
     const lvl = RANK.find(r => r.lvl && !save.pass[r.n])?.lvl || [5, 4, 3, 2, 1][Math.random() * 5 | 0], len = x => x.kana.length, lim = save.pass[1] ? 9 : 4;   // short words first
     const V = N.D.vocab.filter(v => v.lvl === lvl && len(v) > 1 && len(v) <= lim && !/[〜~・（(]/.test(v.jp)), v = V[Math.random() * V.length | 0], z0 = G.npc[who].a.g.position.z, open = save.done || save.i > DATA.missions.findIndex(m => m.line === "gate");
-    const zs = SITES.filter(z => Math.abs(z - z0) > 10 && (open || z > -9)), known = knownIds(), n = +set.foes, w = sample(known.filter(wordId), n); while (w.length < n && known.length) w.push(...sample(known, n - w.length));
+    const zs = SITES.filter(z => Math.abs(z - z0) > 10 && (open || z > -9)), known = knownIds(), n = +set.foes, w = sample(known.filter(wordId), n); while (w.length < n && known.length) { const rest = known.filter(id => !w.includes(id)); w.push(...sample(rest.length ? rest : known, n - w.length)); }   // a word only comes twice when nothing else is known yet
     save.quest = {who, jp: v.jp, kana: v.kana, z: zs[Math.random() * zs.length | 0], ids: w.sort(() => Math.random() - .5), won: 0, heard: 0, wrong: 0, got: false, later: null, boards: null}; keepSave();
   }
   const qid = q => "v:" + q.jp + "|" + q.kana, today = () => N.today();
@@ -356,7 +358,28 @@
     if (hint > 1 || set.en === "always") G.beacon(t); else toast("Tap 💡 again for a light beam.");
   }
   let lastNear = "";
+  /* ---------- the Realistic look: about 11 MB, fetched only when it is chosen. The drawn look stays on screen until it is ready, and comes back if it fails ---------- */
+  let V3 = null, fetching = null, swapping = false, booted = false;
+  function prog(v) { if (!ui) return; ui.prog.hidden = v == null; if (v == null) return; const n = Math.round(v * 100); ui.prog.firstChild.textContent = `Loading the Realistic look (about 11 MB): ${n}%`; ui.prog.lastChild.firstChild.style.transform = `scaleX(${v})`; }
+  const styleName = k => DEF.find(d => d[1] === "style")[4].find(o => o[0] === k)[1];
+  function getReal(entering) {   // gives true when ready, false when it failed; the game goes on meanwhile
+    if (V3.realReady()) return Promise.resolve(true); prog(0);
+    return fetching ||= new Promise((ok, no) => { let t; const alive = () => { clearTimeout(t); t = setTimeout(() => no(new Error("no answer for 60 seconds")), 60000); }; alive(); V3.loadReal(v => { alive(); prog(v); }).then(ok, no).finally(() => clearTimeout(t)); })
+      .then(() => { prog(null); if ("serviceWorker" in navigator) navigator.serviceWorker.controller?.postMessage("keep-realistic"); return true; }, e => { console.warn("Realistic look not loaded:", e?.message || e); prog(null); if (set.style === "real") backToDrawn(entering, "The Realistic look couldn't load"); return false; }).finally(() => { fetching = null; });
+  }
+  function backToDrawn(keepChoice, why) { set.style = drawn; realLost = !!keepChoice; keepSet(); const say2 = () => toast(`${why}. The game uses the ${styleName(drawn)} look for now. ${keepChoice ? "It tries again next time you enter." : "Check your connection and choose Realistic again in the settings."}`, "bad"); if (G) { say2(); if (sheet === "look") openSheet("look"); if (!G.real) G.apply("style"); } else later2 = say2; }
+  let later2 = null;
+  const world = ctl => V3.start({root: ui.root, set, words: DATA.words, ctl, onLost: () => { if (!ui) return; if (!G?.real) return toast("The graphics stopped. Leave the town and enter again.", "bad"); if (duel) close(); endQuiz(); backToDrawn(true, "This device ran out of graphics memory"); swap(); }});
+  const hook = () => { G.onReach = act; G.onPop = () => fx("pop"); G.onFrame(frame); };
+  async function build(ctl) { try { return await world(ctl); } catch (e) { if (set.style !== "real") throw e; console.warn("Realistic look not started:", e); ui.root.querySelectorAll(".vl-canvas").forEach(c => c.remove()); backToDrawn(true, "The Realistic look couldn't start on this device"); return world(ctl); } }
+  async function swap() {   // changing between a drawn look and the Realistic one builds the town again, with everything where it was
+    if (swapping || !G) return; swapping = true; const old = G, box0 = ui.root, veil = document.createElement("div"); veil.className = "vl-load"; veil.innerHTML = "侍<span>Changing the look…</span>"; box0.append(veil); await new Promise(f => setTimeout(f, 80));
+    if (G !== old) { swapping = false; return; } const {x, z, yaw} = old.P, C = old.ctl, cy = C.yaw, cp = C.pitch, had = old.carrying(), rode = old.riding(), lit = old.beaconKey(); C.x = C.y = 0; G = null; old.stop();
+    try { G = await build(C); } catch (e) { console.error(e); swapping = false; ui.off?.(); era++; box0.remove(); ui = null; sheet = null; duel = rid = null; document.documentElement.classList.remove("vl-on"); await lobby(); if ($("#vl-status")) $("#vl-status").textContent = "The graphics stopped. Enter the town again to go on."; return; }
+    hook(); Q() ? setUp() : place(); if (rode) G.ride(true); else if (had) G.pick(had); G.warp(x, z, yaw); C.yaw = cy; C.pitch = cp; if (!Q()) { G.beacon(lit); if (cur) card(cur); } if (sheet) G.pause(true); lastNear = ""; veil.remove(); swapping = false; if (later2) { later2(); later2 = null; }
+  }
   function frame(dt) {
+    if (booted && !swapping && !duel && !rid && !busy && ui.modal.hidden && (set.style === "real" && V3.realReady()) !== G.real) { setTimeout(swap); return; }   // never in the middle of a fight
     played += dt; clock += dt; if (duel) { const d = duel; if (d.limit && !d.lock && !sheet) { d.left -= dt; const b = ui.duel.querySelector(".vd-time i"); if (b) b.style.transform = `scaleX(${Math.max(0, d.left / d.limit)})`; if (d.left <= 0) answer(-1); } } if (G.beaconPos() && !duel && !rid) { const p = G.beaconPos(), dx = p.x - G.P.x, dz = p.z - G.P.z, y = G.ctl.yaw, f = -(dx * Math.sin(y) + dz * Math.cos(y)), e = dx * Math.cos(y) - dz * Math.sin(y), l = Math.hypot(dx, dz); ui.arrow.hidden = l < 2.2; ui.arrow.firstChild.style.transform = `rotate(${Math.atan2(e, f)}rad)`; const t = Math.round(l) + " m"; if (ui.arrow.lastChild.textContent !== t) ui.arrow.lastChild.textContent = t; } else ui.arrow.hidden = true;
     if (busy || duel || rid) { ui.act.hidden = ui.talk.hidden = true; ui.tag.hidden = true; lastNear = ""; return; }
     const qz = Q(), m = save.done ? null : M(), z = qz ? null : save.done ? free : m.type === "zone" ? m.word : null;
@@ -387,7 +410,7 @@
       if (rid) { if (d && /^[1-9]$/.test(e.key)) ui.duel.querySelectorAll("[data-r],[data-l]")[e.key - 1]?.click(); else if (d && e.key === "Backspace") ui.duel.querySelectorAll("[data-s]")[rid.put?.length - 1]?.click(); return; }
       if (duel) { if (d && /^[1-4]$/.test(e.key)) answer(e.key - 1); else if (d && e.key === "Enter" && duel.teach && !e.target.closest?.("button")) lessonNext(); return; }
       if (m) { e.preventDefault(); d ? keys.add(m) : keys.delete(m); kset(); } else if (d && !e.repeat && (e.code === "KeyE" || ((e.code === "Space" || e.code === "Enter") && !e.target.closest?.("button")))) { e.preventDefault(); act(); } else if (d && e.code === "KeyH") hintNow(); };
-    const blur = () => { keys.clear(); C.x = C.y = 0; }, wheel = e => { if (!sheet) { set.dist = Math.max(3, Math.min(16, set.dist + Math.sign(e.deltaY) * .5)); store(KEY + ".set", set); } };
+    const blur = () => { keys.clear(); C.x = C.y = 0; }, wheel = e => { if (!sheet) { set.dist = Math.max(3, Math.min(16, set.dist + Math.sign(e.deltaY) * .5)); keepSet(); } };
     root.addEventListener("pointerdown", onDown); root.addEventListener("pointermove", onMove); root.addEventListener("pointerup", onUp); root.addEventListener("pointercancel", onUp); root.addEventListener("wheel", wheel, {passive: true}); addEventListener("keydown", onKey); addEventListener("keyup", onKey); addEventListener("blur", blur);
     return () => { removeEventListener("keydown", onKey); removeEventListener("keyup", onKey); removeEventListener("blur", blur); };
   }
@@ -402,7 +425,9 @@
   }
   function closeSheet() { sheet = null; ui.sheet.hidden = true; G?.pause(false); lastNear = ""; if (cur) card(cur); }
   function changedOne(k) {
-    store(KEY + ".set", set); if (!G) return; if (["voice", "vrate", "fx", "music"].includes(k)) { levels(); if (k === "fx") fx("pick"); if (k === "voice" || k === "vrate") speak(["v:ready"], null, "始めろ"); } else G.apply(k);
+    keepSet(); if (!G) return; if (["voice", "vrate", "fx", "music"].includes(k)) { levels(); if (k === "fx") fx("pick"); if (k === "voice" || k === "vrate") speak(["v:ready"], null, "始めろ"); } else if (k === "style") {
+      realLost = false; keepSet(); if (set.style !== "real") drawn = set.style; else getReal(); if (set.style !== "real") prog(null); if (!G.real && set.style !== "real") G.apply(k); else if (duel || rid || !ui.modal.hidden) toast("The new look starts after this.");
+    } else G.apply(k);
     if (k === "text") ui.root.style.setProperty("--vt", set.text / 100); if (k === "hints" && set.hints !== "always") G.beacon(null); if (["ro", "en", "names"].includes(k)) { lastNear = ""; card(cur); }
   }
 
@@ -412,14 +437,15 @@
     if (G || startAt) return; startAt = 1; btn && (btn.disabled = true, btn.textContent = "Opening the gate…"); audioOn(); window.TOONS?.voice?.unlock();
     const left = out.pending && changed() ? sendAndShow() : null;
     const root = document.createElement("div"); root.className = "vl-game"; root.setAttribute("role", "application"); root.setAttribute("aria-label", "Kotoba Samurai, a 3D game");
-    root.innerHTML = `<div class="vl-load">侍<span>Building the castle town…</span></div><div class="vl-stick" hidden><i></i></div><div class="vl-top"><div class="vl-card" aria-live="polite"></div><div class="vl-vs"></div><div class="vl-side"><button data-a="set" aria-label="Settings">⚙</button><button data-a="leave">Leave town</button></div></div><div class="vl-bar"></div><div class="vl-duel" hidden></div><div class="vl-arrow" hidden><i>⬆</i><b></b></div><div class="vl-toast" role="status"></div><div class="vl-tag" hidden></div><button class="vl-act" hidden></button><button class="vl-talk" hidden></button><div class="vl-modal" hidden></div><div class="vl-sheet" hidden></div>`;
-    const q = s => root.querySelector(s); ui = {root, card: q(".vl-card"), bar: q(".vl-bar"), duel: q(".vl-duel"), vs: q(".vl-vs"), arrow: q(".vl-arrow"), toast: q(".vl-toast"), tag: q(".vl-tag"), act: q(".vl-act"), talk: q(".vl-talk"), modal: q(".vl-modal"), sheet: q(".vl-sheet"), stick: q(".vl-stick"), knob: q(".vl-stick i")};
+    root.innerHTML = `<div class="vl-load">侍<span>Building the castle town…</span></div><div class="vl-stick" hidden><i></i></div><div class="vl-top"><div class="vl-card" aria-live="polite"></div><div class="vl-vs"></div><div class="vl-side"><button data-a="set" aria-label="Settings">⚙</button><button data-a="leave">Leave town</button></div></div><div class="vl-bar"></div><div class="vl-duel" hidden></div><div class="vl-arrow" hidden><i>⬆</i><b></b></div><div class="vl-toast" role="status"></div><div class="vl-prog" role="status" hidden><span></span><div><i></i></div></div><div class="vl-tag" hidden></div><button class="vl-act" hidden></button><button class="vl-talk" hidden></button><div class="vl-modal" hidden></div><div class="vl-sheet" hidden></div>`;
+    const q = s => root.querySelector(s); ui = {root, card: q(".vl-card"), bar: q(".vl-bar"), duel: q(".vl-duel"), vs: q(".vl-vs"), arrow: q(".vl-arrow"), toast: q(".vl-toast"), tag: q(".vl-tag"), prog: q(".vl-prog"), act: q(".vl-act"), talk: q(".vl-talk"), modal: q(".vl-modal"), sheet: q(".vl-sheet"), stick: q(".vl-stick"), knob: q(".vl-stick i")};
     root.style.setProperty("--vt", set.text / 100); root.dataset.side = set.side; document.body.append(root); document.documentElement.classList.add("vl-on"); root.oncontextmenu = e => e.preventDefault();
     try {
-      const [m, d] = await Promise.all([import("./village3d.js"), DATA || fetch("data/village.json").then(r => r.json()), lessons()]); DATA = d; if (!root.isConnected) { startAt = 0; return; }
-      G = await m.start({root, set, words: DATA.words, onLost: () => { if (ui) { toast("The graphics stopped. Leave the town and enter again.", "bad"); } }});
+      const [m, d] = await Promise.all([import("./village3d.js"), DATA || fetch("data/village.json").then(r => r.json()), lessons()]); DATA = d; V3 = m; if (!root.isConnected) { startAt = 0; return; } era++; booted = false; swapping = false; realLost = false;
+      if (set.style === "real") await Promise.race([getReal(true), new Promise(f => setTimeout(f, 20000))]); if (!root.isConnected) { startAt = 0; return; }   // a slow line: start in the drawn look, change over when it is here
+      G = await build();
     } catch (e) { console.error(e); startAt = 0; root.remove(); document.documentElement.classList.remove("vl-on"); ui = null; lobby(); $("#vl-status").textContent = /webgl/i.test(e?.message || "") ? "This browser can't show 3D graphics. Try an up-to-date Chrome, Edge or Safari." : "The town couldn't load. Check your connection and try again."; return; }
-    q(".vl-load").remove(); startAt = 0; busy = false; free = null; sheet = null; lastNear = ""; played = 0; ui.off = controls(root); G.onReach = act; G.onPop = () => fx("pop"); G.onFrame(frame); music(true);
+    q(".vl-load").remove(); startAt = 0; busy = false; free = null; sheet = null; lastNear = ""; played = 0; ui.off = controls(root); hook(); music(true); if (later2) { later(later2, 900); later2 = null; }
     save.i = Math.min(save.i, DATA.missions.length - 1); place(); if (save.done) G.warp(0, -27, Math.PI); else if (save.i) { const m0 = M(), p = G.pos(m0.to); G.warp(0, p[2] + 2.6, Math.PI); }
     root.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; const a = b.dataset.a;
@@ -435,14 +461,14 @@
       const k = (t.name || t.id || "").replace("vs-", ""), d = DEF.find(x => x[1] === k); if (!d) return; const v = d[3] === "flag" ? t.checked : d[3] === "range" ? +t.value : t.value; if (v === set[k]) return; set[k] = v; if (d[3] === "range") t.previousElementSibling.querySelector("output").textContent = show(d, v); if (k === "side") root.dataset.side = v; changedOne(k); };
     root.addEventListener("input", inp);
     const sq = save.quest; if (sq && (sq.ids.some(id => !N.items.has(id)) || !N.items.has(qid(sq)))) save.quest = null; else if (sq && sq.later && sq.later !== today()) { sq.later = null; keepSave(); }   // a postponed quest starts again on another day
-    later(() => { const q = Q(); if (!q) return mission(); G.warp(0, G.npc[q.who].a.g.position.z, q.z < G.npc[q.who].a.g.position.z ? Math.PI : 0); setUp(); toast("Your quest from the " + esc(WHO[q.who][1].toLowerCase()) + " goes on."); speak(["v:on_" + q.who], q.who, DATA.lines["on_" + q.who].jp); }, 500); return left;
+    later(() => { booted = true; const q = Q(); if (!q) return mission(); G.warp(0, G.npc[q.who].a.g.position.z, q.z < G.npc[q.who].a.g.position.z ? Math.PI : 0); setUp(); toast("Your quest from the " + esc(WHO[q.who][1].toLowerCase()) + " goes on."); speak(["v:on_" + q.who], q.who, DATA.lines["on_" + q.who].jp); }, 500); return left;
   }
   function restart() { Object.assign(save, {i: 0, done: false, streak: 0, wins: {}, pass: {}, quest: null}); store(KEY, save); }
   function leave(tapped) {
-    if (!G) return; stats = G.stats(); ui.off?.(); music(false); window.TOONS?.voice?.stop(); G.stop(); G = null; ui.root.remove(); ui = null; sheet = null; busy = false; duel = rid = null; document.documentElement.classList.remove("vl-on"); store(KEY, save); store(KEY + ".set", set);
+    if (!G) return; stats = G.stats(); ui.off?.(); music(false); window.TOONS?.voice?.stop(); G.stop(); G = null; era++; ui.root.remove(); ui = null; sheet = null; busy = false; duel = rid = null; document.documentElement.classList.remove("vl-on"); store(KEY, save); keepSet();
     if (changed()) { out.pending = true; store(KEY + ".sent", out); } if (!tapped) { if (changed()) keep(); return; } lobby(); return sendAndShow();
   }
-  addEventListener("pagehide", () => { if (G && changed()) { out.pending = true; store(KEY + ".sent", out); store(KEY + ".set", set); store(KEY + ".note", note); } });
+  addEventListener("pagehide", () => { if (G && changed()) { out.pending = true; store(KEY + ".sent", out); keepSet(); store(KEY + ".note", note); } });
 
   /* ---------- the page outside the game ---------- */
   async function lobby() {
@@ -476,6 +502,7 @@ html.vl-on,html.vl-on body{overflow:hidden}
 .vl-act{position:absolute;right:20px;bottom:56px;width:92px;height:92px;border-radius:50%!important;background:#c8291c!important;color:#fff!important;border:3px solid #fff!important;box-shadow:0 0 0 2px #201a1c;font-size:20px;font-weight:800;padding:0}.vl-act.dim{opacity:.6}.vl-game[data-side=right] .vl-act{right:auto;left:20px}
 .vl-tag{position:absolute;right:20px;bottom:158px;background:#fffdf8;border:2px solid #201a1c;border-radius:10px;padding:3px 10px;font-size:1.1em;pointer-events:none}.vl-tag i{font-style:normal;font-size:.8em;color:#9a4d00}.vl-game[data-side=right] .vl-tag{right:auto;left:20px}
 .vl-toast{position:absolute;left:50%;top:36%;transform:translate(-50%,12px);opacity:0;transition:.2s;background:#201a1ce6;color:#fff;border-radius:14px;padding:10px 16px;font-size:1.05em;text-align:center;max-width:88vw;pointer-events:none}.vl-toast.on{opacity:1;transform:translate(-50%,0)}.vl-toast b.jp{font-size:1.5em}.vl-toast i{font-style:normal;color:#ffd98a}.vl-toast.good{background:#1d6a40ee}.vl-toast.bad{background:#7a2a20ee}
+.vl-prog{position:absolute;z-index:4;left:50%;top:190px;transform:translateX(-50%);width:min(330px,86vw);background:#201a1ce6;color:#fff;border-radius:12px;padding:8px 14px 11px;font-size:14px;font-weight:600;text-align:center;pointer-events:none}.vl-prog[hidden]{display:none}.vl-prog div{height:6px;border-radius:6px;background:#fff3;overflow:hidden;margin-top:6px}.vl-prog i{display:block;height:100%;background:#f2c13a;transform-origin:left;transform:scaleX(0)}
 .vl-stick{position:absolute;left:0;top:0;width:110px;height:110px;border-radius:50%;border:3px solid #fffc;background:#0003;pointer-events:none}.vl-stick i{position:absolute;left:29px;top:29px;width:46px;height:46px;border-radius:50%;background:#fffd}
 .vl-duel[hidden],.vl-stick[hidden],.vl-modal[hidden],.vl-sheet[hidden],.vl-act[hidden],.vl-talk[hidden],.vl-tag[hidden]{display:none}
 .vl-talk{position:absolute;right:126px;bottom:76px;min-height:52px;max-width:132px;border-radius:26px!important;background:#f2c13a!important;font-size:15px;font-weight:800;line-height:1.15;padding:4px 14px}.vl-game[data-side=right] .vl-talk{right:auto;left:126px}
