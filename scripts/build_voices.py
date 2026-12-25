@@ -22,6 +22,10 @@ COMMON = {"intro": ("今日の言葉は。", FOX), "your": ("一緒に言って�
           "done": ("よくできました！", FOX), "close": ("おしい！", FOX), "see": ("なるほど！", CAT), "wow": ("すごい！", CAT)}
 KANJI = json.loads((D / "kanji.json").read_text("utf-8"))   # each kanji is heard in its first example word
 KANA = [c for c in "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ"] + [a + b for a in "きしちにひみりぎじびぴ" for b in "ゃゅょ"]
+# sounds used only in foreign words; spoken from katakana so the engine reads them as one sound
+KANA_EXT = "ふぁ ふぃ ふぇ ふぉ てぃ でぃ とぅ どぅ うぃ うぇ うぉ ゔぁ ゔぃ ゔ ゔぇ ゔぉ しぇ じぇ ちぇ つぁ いぇ でゅ".split()   # not フュ: the engine can't say it as one sound, so the device voice does
+KANA += KANA_EXT
+kata = lambda s: "".join(chr(ord(c) + 96) for c in s)
 VILLAGE = json.loads((D / "village.json").read_text("utf-8"))["lines"]   # spoken lines of the 3D village
 PER_PACK, PER_SPACK = 12, 24
 SHARD = [int(x) for x in sys.argv[3].split("/")] if len(sys.argv) > 3 else [0, 1]   # to split the word clips over several processes
@@ -72,7 +76,7 @@ def japanese():
         same = loose(norm(s.create_audio_query(jp, CAT).kana)) == loose(norm(kana))
         return jp if same else kana
     def speak(text, who):
-        q = s.create_audio_query(text, who)
+        q = s.create_audio_query_from_kana(text[:-1] + "'", who) if text in ("トゥ。", "ツァ。") else s.create_audio_query(text, who)
         q.speed_scale, q.intonation_scale = (0.95, 1.2) if who == FOX else (0.93, 1.15)
         return sf.read(io.BytesIO(s.synthesis(q, who)))
     def rec(name, text, who):
@@ -85,7 +89,7 @@ def japanese():
     for k, (t, who) in COMMON.items(): rec("c_" + k, t, who)
     for k, l in VILLAGE.items():
         rec("v_" + k, reading(l["jp"], l["kana"]), l["voice"])
-    for k in KANA[SHARD[0]::SHARD[1]]: rec("k_" + k, k + "。", FOX)
+    for k in KANA[SHARD[0]::SHARD[1]]: rec("k_" + k, (kata(k) if k in KANA_EXT else k) + "。", 13 if k == "ん" else FOX)   # ん alone is nearly silent in the master's voice
     for k in KANJI[SHARD[0]::SHARD[1]]: rec("j_" + k["k"], reading(k["ex"][0]["w"], k["ex"][0]["r"]) + "。", FOX)
     for i, v in list(enumerate(V))[SHARD[0]::SHARD[1]]:
         t = reading(v["jp"], v["kana"]); rec(f"w{i}_f", t + "。", FOX); rec(f"w{i}_c", t + "！", CAT)
