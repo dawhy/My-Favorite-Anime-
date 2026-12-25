@@ -12,7 +12,7 @@ class _F:
         return s
 for m in('triton','triton.language','triton.language.extra','triton.language.extra.cuda','triton.language.extra.cuda.libdevice'): sys.modules[m]=_M(m)
 for a,b in(('triton','triton.language'),('triton.language','triton.language.extra'),('triton.language.extra','triton.language.extra.cuda'),('triton.language.extra.cuda','triton.language.extra.cuda.libdevice')): setattr(sys.modules[a],b.split('.')[-1],sys.modules[b])
-sys.path.insert(0,'/tmp/claude-0/s/520716041841/scratchpad/dl_nedo/r')
+import os; NEDO=os.environ['NEDO_DIR'].rstrip('/')+'/'; sys.path.insert(0,NEDO)
 import warp as wp; wp.config.quiet=True
 _gs=wp.get_stream
 wp.get_stream=lambda d=None: _gs(d) if wp.get_device(d).is_cuda else None
@@ -47,7 +47,7 @@ class CpuDetector:
         if not hasattr(s,'_m'):
             k=lambda e:np.sort(e,1)@np.array([1<<32,1]); o=np.argsort(k(me)); s._m=o[np.searchsorted(k(me)[o],k(s.E))]
         return s._m
-R='/tmp/claude-0/s/520716041841/scratchpad/dl_nedo/r/'
+R=NEDO
 def sim(rest,F,pin,body_at,BF,pins_at,secs,stride,iters=8,mat={},on=None):
     dv=torch.device('cpu'); c=load_config(R+'config.yaml'); c=replace(c,solver=replace(c.solver,iterations=iters,cuda_graph=False,collision_backend='grid',query_radius=.007),physics=replace(c.physics,body_contact_radius=.004),material=replace(c.material,**{**dict(density=.25,tri_ke=12.,tri_ka=22.,edge_ke=.0015),**mat}))
     w=inference_weights(load_checkpoint(R+'checkpoints/2026-12-05.pt')); net=LearnedOptimizer(**w['config']['network']).eval(); net.load_state_dict(w['network'])

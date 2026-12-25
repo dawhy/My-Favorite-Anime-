@@ -1,6 +1,6 @@
 """One walking stride of a skirt, coat or sleeve through NeDO -> a small looping offset table for the game."""
-import sys,json,struct,numpy as np,time; from run import sim
-W='/home/user/my-favorite-anime-/japanese/world/c/'
+import sys,json,struct,numpy as np,time; from nedo_run import sim
+import os; W=os.environ['KOTOBA_WORLD'].rstrip('/')+'/c/'
 def body(k):
     b=open(W+k+'.bin','rb').read(); n=struct.unpack('>I',b[:4])[0]
     try: h=json.loads(b[4:4+n])
