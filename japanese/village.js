@@ -26,6 +26,7 @@
     ["play", "timer", "Time to answer", "pick", [["0", "No limit"], ["25", "25 s"], ["15", "15 s"], ["8", "8 s"]], "25"],
     ["play", "hearts", "Your lives in a duel", "pick", [["3", "3"], ["5", "5"], ["8", "8"]], "5"],
     ["play", "hear", "Listening questions", "flag", 0, true],
+    ["play", "punch", "Strong hits: flash, freeze and pop", "flag", 0, true],
     ["play", "shake", "Screen shakes on a hit", "flag", 0, true],
     ["play", "listen", "Times a shop owner says the word", "pick", [["2", "2"], ["3", "3"], ["5", "5"]], "2"],
     ["play", "foes", "Enemies on a shop quest", "pick", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], "3"],
@@ -117,8 +118,10 @@
   function audioOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!fxG) { fxG = ac.createGain(); muG = ac.createGain(); fxG.connect(ac.destination); muG.connect(ac.destination); } levels(); } catch (e) { ac = null; } }
   const levels = () => { if (!ac) return; fxG.gain.value = set.fx / 100 * .5; muG.gain.value = set.music / 100 * .28; };
   function note1(f, t, d, g, type = "sine", v = .4, bend) { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (bend) o.frequency.exponentialRampToValueAtTime(bend, t + d); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(v, t + .012); e.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(e).connect(g); o.start(t); o.stop(t + d + .05); }
-  const FX = {pick: [[660, 0, .12], [990, .07, .16]], good: [[523, 0, .16], [659, .09, .16], [784, .18, .2], [1047, .27, .4]], bad: [[233, 0, .2], [196, .13, .28]], bell: [[1760, 0, .5], [2093, .12, .5], [1760, .3, .5], [2093, .42, .6]], door: [[150, 0, .25], [110, .12, .35]], tap: [[420, 0, .06]], kick: [[180, 0, .12]], boom: [[90, 0, .5]], bark: [[260, 0, .1], [220, .17, .12]], neigh: [[900, 0, .5]], clang: [[1900, 0, .28], [2730, 0, .2], [3410, .01, .16]], hurt: [[150, 0, .22]], drum: [[95, 0, .3], [95, .22, .3], [120, .44, .4]]};
+  const FX = {pop: [[1300, 0, .09], [620, .02, .16], [1568, .07, .3], [2093, .13, .35]], pick: [[660, 0, .12], [990, .07, .16]], good: [[523, 0, .16], [659, .09, .16], [784, .18, .2], [1047, .27, .4]], bad: [[233, 0, .2], [196, .13, .28]], bell: [[1760, 0, .5], [2093, .12, .5], [1760, .3, .5], [2093, .42, .6]], door: [[150, 0, .25], [110, .12, .35]], tap: [[420, 0, .06]], kick: [[180, 0, .12]], boom: [[90, 0, .5]], bark: [[260, 0, .1], [220, .17, .12]], neigh: [[900, 0, .5]], clang: [[1900, 0, .28], [2730, 0, .2], [3410, .01, .16]], hurt: [[150, 0, .22]], drum: [[95, 0, .3], [95, .22, .3], [120, .44, .4]]};
   const fx = k => { if (!ac || !set.fx) return; for (const [f, t, d] of FX[k]) note1(f, ac.currentTime + t, d, fxG, ["bad", "door", "bark"].includes(k) ? "triangle" : k === "clang" || k === "neigh" ? "square" : "sine", k === "clang" || k === "neigh" ? .12 : .5, ["boom", "kick", "hurt", "drum", "neigh"].includes(k) ? f * .45 : k === "bark" ? f * .6 : 0); };
+  /* a sharp whack: instant snap of noise over a short low thump */
+  function whack(big) { if (!ac || !set.fx) return; const t = ac.currentTime, L = big ? .13 : .085, n = ac.sampleRate * L | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 4; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = "lowpass"; f.frequency.value = big ? 3800 : 5200; g.gain.value = big ? .9 : .65; s.buffer = b; s.connect(f).connect(g).connect(fxG); s.start(t); note1(big ? 150 : 190, t, big ? .2 : .12, fxG, "sine", big ? .7 : .5, 48); }
   function swish() { if (!ac || !set.fx) return; const n = ac.sampleRate * .22 | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(i / n * Math.PI); const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.4; f.frequency.setValueAtTime(900, ac.currentTime); f.frequency.exponentialRampToValueAtTime(3800, ac.currentTime + .2); s.buffer = b; s.connect(f).connect(fxG); s.start(); }
   function music(on) {   // a slow plucked tune in the Japanese "in" scale, made up as it goes
     clearInterval(muT); if (!on || !ac) return; const S = [220, 233.1, 293.7, 329.6, 349.2, 440, 466.2, 587.3, 659.3], ph = [0, 2, 3, 2, 4, 3, 2, 0]; let i = 4, b = 0, at = ac.currentTime + .2;
@@ -222,7 +225,7 @@
   function answer(i) {
     const d = duel, q = d?.cur; if (!d || d.lock || (i >= 0 && !q.opts[i])) return; d.lock = true; const ok = i >= 0 && q.opts[i].ok, k = save.know; [...ui.duel.querySelectorAll("[data-o2]")].forEach((b, j) => { b.disabled = true; if (q.opts[j].ok) b.classList.add("yes"); else if (j === i) b.classList.add("no"); });
     if (ok) { k[q.id] = Math.min(5, (k[q.id] || 0) + 1); d.hp--; } else { k[q.id] = 0; d.me--; d.miss++; d.q.splice(2, 0, q.id); if ((save.miss[q.id] = (save.miss[q.id] || 0) + 1) === 2) N.addCards([q.id]); }
-    store(KEY, save); swish(); G.strike(ok, ok ? d.hp <= 0 : d.me <= 0); later(() => { fx(ok ? "clang" : "hurt"); if (duel === d) bars(); }, 210); if (!ok) ui.duel.querySelector(".vd-q").innerHTML = (q.kind === "kanji" ? `<div class="vd-big jp">${esc(q.big)}</div><div class="vd-read jp">${esc(q.ex.w)} (${esc(q.ex.r)})</div>` : big(q)) + `<div class="vd-mean">${esc(q.mean)}</div>`;
+    store(KEY, save); swish(); G.strike(ok, ok ? d.hp <= 0 : d.me <= 0); later(() => { fx(ok ? "clang" : "hurt"); if (set.punch) whack(d.hp <= 0 || d.me <= 0); if (duel === d) bars(); }, 210); if (!ok) ui.duel.querySelector(".vd-q").innerHTML = (q.kind === "kanji" ? `<div class="vd-big jp">${esc(q.big)}</div><div class="vd-read jp">${esc(q.ex.w)} (${esc(q.ex.r)})</div>` : big(q)) + `<div class="vd-mean">${esc(q.mean)}</div>`;
     const over = d.hp <= 0 || d.me <= 0, said = speak(q.rec, null, q.say); later(async () => { await Promise.race([said, new Promise(f => setTimeout(f, 6000))]); if (duel !== d || !G) return; over ? end(d) : next(); }, ok ? 900 : 1900);
   }
   function end(d) {
@@ -416,7 +419,7 @@
       const [m, d] = await Promise.all([import("./village3d.js"), DATA || fetch("data/village.json").then(r => r.json()), lessons()]); DATA = d; if (!root.isConnected) { startAt = 0; return; }
       G = await m.start({root, set, words: DATA.words, onLost: () => { if (ui) { toast("The graphics stopped. Leave the town and enter again.", "bad"); } }});
     } catch (e) { console.error(e); startAt = 0; root.remove(); document.documentElement.classList.remove("vl-on"); ui = null; lobby(); $("#vl-status").textContent = /webgl/i.test(e?.message || "") ? "This browser can't show 3D graphics. Try an up-to-date Chrome, Edge or Safari." : "The town couldn't load. Check your connection and try again."; return; }
-    q(".vl-load").remove(); startAt = 0; busy = false; free = null; sheet = null; lastNear = ""; played = 0; ui.off = controls(root); G.onReach = act; G.onFrame(frame); music(true);
+    q(".vl-load").remove(); startAt = 0; busy = false; free = null; sheet = null; lastNear = ""; played = 0; ui.off = controls(root); G.onReach = act; G.onPop = () => fx("pop"); G.onFrame(frame); music(true);
     save.i = Math.min(save.i, DATA.missions.length - 1); place(); if (save.done) G.warp(0, -27, Math.PI); else if (save.i) { const m0 = M(), p = G.pos(m0.to); G.warp(0, p[2] + 2.6, Math.PI); }
     root.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; const a = b.dataset.a;
