@@ -366,9 +366,9 @@
     if (hint > 1 || set.en === "always") G.beacon(t); else toast("Tap 💡 again for a light beam.");
   }
   let lastNear = "";
-  /* ---------- the Realistic look: about 11 MB, fetched only when it is chosen. The drawn look stays on screen until it is ready, and comes back if it fails ---------- */
+  /* ---------- the Realistic look: about 18 MB, fetched only when it is chosen. The drawn look stays on screen until it is ready, and comes back if it fails ---------- */
   let V3 = null, fetching = null, swapping = false, booted = false;
-  function prog(v) { if (!ui) return; ui.prog.hidden = v == null; if (v == null) return; const n = Math.round(v * 100); ui.prog.firstChild.textContent = `Loading the Realistic look (about 11 MB): ${n}%`; ui.prog.lastChild.firstChild.style.transform = `scaleX(${v})`; }
+  function prog(v) { if (!ui) return; ui.prog.hidden = v == null; if (v == null) return; const n = Math.round(v * 100); ui.prog.firstChild.textContent = `Loading the Realistic look (about 18 MB): ${n}%`; ui.prog.lastChild.firstChild.style.transform = `scaleX(${v})`; }
   const styleName = k => DEF.find(d => d[1] === "style")[4].find(o => o[0] === k)[1];
   function getReal(entering) {   // gives true when ready, false when it failed; the game goes on meanwhile
     if (V3.realReady()) return Promise.resolve(true); prog(0);

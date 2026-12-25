@@ -1,9 +1,9 @@
 /* what the studio shows; edit this file when the work moves on */
-export const NOW = {title: "Just redone: shoulders, faces and walks", text: "Robes are now one joined piece of cloth, so the holes at the shoulders are gone. Every character has a face of their own, better fitting hair, and their own way of walking. Next: cloth that swings with each walk."};
+export const NOW = {title: "Just fixed: how they hold swords and shields", text: "Fingers close round the handle, shields sit in front of the arm, and warriors keep their weapon in hand when they stand or walk. Next: new walks and stances, made from recordings of real people."};
 export const BOARD = [
   ["Ready to look at", ["Joined robes, smooth armour edges and proper boots", "A face for every character, with three times the detail", "21 different walks, from the samurai's level steps to the oni's stomp", "Three places in draft: old town, temple path, neon street"]],
-  ["Being worked on", ["Cloth simulated for each walk, with NVIDIA's NeDO solver", "The three neon street women: clothes, make-up and the hood", "Horse and dog, still the old simple shapes"]],
-  ["Not in the game yet", ["The new people and town, as the new \"Realistic\" look", "Day, sunset, night, seasons and rain in that look", "A check on speed, missions, shops and duels before it goes live"]]
+  ["Being worked on", ["Walks and stances, from research and recordings of real people", "A new horse and dog", "The three neon street women: clothes, make-up and the hood"]],
+  ["Not in the game yet", ["The new grips and shields", "Temple path and neon street"]]
 ];
 export const PEOPLE = [
   ["samurai", "Samurai", "Japan. Level hips, feet close to the ground, arms still, hand by the sword", "samurai"], ["master", "The master", "Japan. Short, careful steps and a bent back", "master"], ["ninja", "Ninja", "Japan. Low and quick, toes down first", "ninja"], ["viking", "Viking", "Scandinavia. Long, wide, rolling steps", "viking"], ["musketeer", "Musketeer", "France. Upright, springy, toes turned out", "musket"], ["spaniard", "Swordsman", "Spain. Slow and straight, chest up", "spain"], ["knight", "Knight", "England. Heavy legs in armour, arms held away", "knight"], ["zulu", "Zulu warrior", "South Africa. A light barefoot jog", "zulu"], ["mali", "Mali warrior", "The Mali Empire. Tall, long and unhurried", "mali"], ["oni", "The oni", "From the mountain, the last fight. Stomps", "oni"],
