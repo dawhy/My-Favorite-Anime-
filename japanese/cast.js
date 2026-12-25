@@ -132,47 +132,134 @@ export function actor(kind, std, color) {
   const J = {la: K.armR, ra: K.armL, ll: K.thighR, rl: K.thighL}; J.la.elbow = K.foreR; J.ra.elbow = K.foreL; J.ll.knee = K.shinR; J.rl.knee = K.shinL;
   return {g, K, body: K.spine, head: K.head, L: J, wp, sh, flow, k: w, kind, big: w.big || 1};
 }
-/* a natural standing or walking pose; ph is the step, amp its size */
-/* How each of them walks. Numbers are radians unless noted.
-   st stride, kn knee lift, kb knees kept bent, sw arm swing (below 0: arm goes with the leg of its own side), el elbow bend, out arms held away, lean, head,
-   hy/hr/sh hips turning / dropping / shifting sideways (m), cy shoulders turning, cr shoulders rolling, bob (m), toe feet turned out, wd legs apart, rate steps against the usual, hilt: left hand stays by the sword */
+/* How each of them walks. The feet are planned first and the legs are solved to reach them, so a foot on the ground stays where it is.
+   After step() has run, a.stride is the ground covered in one full round of ph (2 pi, two steps), in metres before the actor's own scale:
+   move the actor by a.stride * (change of ph) / (2 pi) and no foot slides.
+   Radians unless noted. L stride (m, two steps), du share of the round a foot is on the ground, lift foot in the air (m), hs toes up at landing (below 0: toes first), to heel up at leaving, ho when the heel starts to rise,
+   kb knees bent at mid step, wd ankle to middle line (m), toe feet turned out, ws/sf/ct standing: ankle to middle (m), one foot ahead (m), weight on one hip,
+   sw arm swing (below 0: arm goes with the leg of its own side), el elbow bend, out arms held away, lean, head, hy/hr/sh hips turning / dropping / shifting sideways (m), cy shoulders turning, cr shoulders rolling,
+   bob (m, highest at mid step), vt how much the hips rise and fall with the stride (0: glide), rate steps against the usual, hilt: left hand stays by the sword */
 const GAIT = {
-  _: {st: .42, kn: .75, kb: .06, sw: .3, el: .12, out: .02, lean: .04, head: 0, hy: .08, hr: .03, sh: .012, cy: .14, cr: .02, bob: .01, toe: .1, wd: .02, rate: 1},
-  samurai: {st: .33, kn: .42, kb: .16, sw: -.07, el: .2, out: .05, lean: .05, hy: .07, hr: .008, sh: .008, cy: -.07, cr: 0, bob: 0, toe: .16, wd: .05, rate: .92, hilt: 1},
-  ronin: {st: .4, kn: .5, kb: .16, sw: -.12, el: .1, out: .1, lean: .1, head: .1, hy: .12, hr: .03, sh: .03, cy: -.1, cr: .06, toe: .3, wd: .09, rate: .8, hilt: 1},
-  master: {st: .2, kn: .34, kb: .24, sw: .08, el: .4, lean: .2, head: -.14, hy: .04, hr: .02, sh: .02, cy: .05, bob: 0, toe: .2, wd: .06, rate: .78},
-  doctor: {st: .24, kn: .4, kb: .18, sw: .1, el: .65, lean: .15, head: -.05, hy: .05, hr: .02, sh: .015, cy: .06, toe: .14, wd: .03, rate: 1.02},
-  ninja: {st: .5, kn: .62, kb: .5, sw: .1, el: .7, out: .06, lean: .3, head: -.24, hy: .05, hr: 0, sh: 0, cy: .06, cr: 0, bob: 0, toe: 0, wd: .03, rate: 1.22, tip: .16},
-  shadow: {st: .3, kn: .3, kb: .42, sw: -.03, el: .3, out: .03, lean: .16, head: -.1, hy: .03, hr: 0, sh: 0, cy: -.03, cr: 0, bob: 0, toe: 0, wd: .0, rate: .8, tip: .2},
-  viking: {st: .5, kn: .7, kb: .1, sw: .36, el: .3, out: .2, lean: .07, hy: .1, hr: .05, sh: .04, cy: .22, cr: .09, bob: .022, toe: .24, wd: .11, rate: .86},
-  musketeer: {st: .46, kn: .62, kb: .02, sw: .22, el: .22, out: .08, lean: -.04, head: -.03, hy: .1, hr: .03, sh: .012, cy: .1, cr: .02, bob: .018, toe: .42, wd: .0, rate: 1, hilt: 1},
-  spaniard: {st: .37, kn: .45, kb: 0, sw: .12, el: .3, out: .06, lean: -.07, head: .02, hy: .05, hr: .012, sh: .008, cy: .05, cr: 0, bob: .006, toe: .3, wd: -.01, rate: .8, hilt: 1},
-  knight: {st: .32, kn: .55, kb: .12, sw: .2, el: .35, out: .24, lean: .08, hy: .12, hr: .05, sh: .045, cy: .16, cr: .07, bob: .012, toe: .2, wd: .1, rate: .74},
-  zulu: {st: .58, kn: 1.15, kb: .2, sw: .4, el: 1.0, out: .07, lean: .12, head: -.06, hy: .13, hr: .03, sh: .008, cy: .2, cr: .02, bob: .04, toe: .02, wd: .0, rate: 1.42, tip: .1},
-  mali: {st: .44, kn: .55, kb: .03, sw: .24, el: .04, out: .05, lean: -.03, head: -.02, hy: .09, hr: .035, sh: .016, cy: .1, cr: .02, bob: .008, toe: .12, wd: .01, rate: .82},
-  oni: {st: .5, kn: 1.0, kb: .3, sw: .34, el: .5, out: .34, lean: .2, head: -.14, hy: .16, hr: .08, sh: .07, cy: .26, cr: .14, bob: .03, toe: .36, wd: .2, rate: .66},
-  blueoni: {st: .36, kn: .6, kb: .36, sw: .42, el: .1, out: .22, lean: .32, head: -.24, hy: .1, hr: .06, sh: .06, cy: .2, cr: .1, bob: .015, toe: .3, wd: .16, rate: .8},
-  smith: {st: .36, kn: .55, kb: .1, sw: .26, el: .35, out: .17, lean: .08, hr: .03, sh: .025, cy: .13, cr: .05, toe: .22, wd: .07, rate: .92},
-  armourer: {st: .4, kn: .6, kb: .07, sw: .24, el: .25, out: .12, lean: .05, hr: .025, sh: .02, cy: .12, cr: .035, toe: .16, wd: .05, rate: .88},
-  butcher: {st: .34, kn: .6, kb: .1, sw: .34, el: .5, out: .16, lean: .0, hr: .05, sh: .035, cy: .2, cr: .06, bob: .014, toe: .32, wd: .08, rate: 1.05},
-  man1: {st: .3, kn: .5, kb: .12, sw: -.08, el: .3, out: .04, lean: .06, cy: -.06, toe: .12, wd: .03, rate: 1.05}, man2: {st: .38, kn: .6, kb: .08, sw: .2, el: .2, lean: .04, cy: .1, toe: .16, wd: .04, rate: .95},
-  lady1: {st: .17, kn: .3, kb: .1, sw: .03, el: 1.15, out: -.05, fold: 1, lean: .05, head: .05, hy: .06, hr: .02, sh: .006, cy: .03, cr: 0, bob: 0, toe: -.14, wd: -.03, rate: 1.18},
-  neon: {st: .4, kn: .62, kb: .05, sw: .16, el: .3, out: .04, lean: .05, head: .08, hy: .12, hr: .06, sh: .022, cy: .09, cr: .02, toe: .04, wd: -.01, rate: .9},
-  pink: {st: .47, kn: .66, kb: .03, sw: .32, el: .1, out: .06, lean: -.02, head: -.04, hy: .17, hr: .09, sh: .03, cy: .18, cr: .03, bob: .01, toe: .05, wd: -.045, rate: 1},
-  wine: {st: .41, kn: .58, kb: .02, sw: .22, el: .06, out: .04, lean: -.04, head: -.02, hy: .2, hr: .105, sh: .026, cy: .1, cr: 0, toe: .06, wd: -.06, rate: .86}
-}; for (const [k, b] of [["lady2", {st: .14, rate: 1.3, el: 1.05}], ["lady3", {st: .2, rate: 1.02, head: 0}], ["lady4", {st: .16, rate: 1.1, lean: .09}]]) GAIT[k] = {...GAIT.lady1, ...b};
+  _: {L: 1.25, du: .62, lift: .05, hs: .22, to: .45, ho: .55, kb: .12, wd: .06, ws: .1, sf: 0, ct: 0, sw: .3, el: .12, out: .02, lean: .04, head: 0, hy: .08, hr: .03, sh: .012, cy: .14, cr: .02, bob: .012, vt: .8, toe: .1, rate: 1},
+  samurai: {L: 1, du: .66, lift: .018, hs: .02, to: .2, ho: .72, kb: .2, wd: .085, ws: .12, sf: .05, sw: -.06, el: .2, out: .05, lean: .05, hy: .07, hr: .006, sh: .008, cy: -.06, cr: 0, bob: 0, toe: .06, vt: 0.15, rate: .92, hilt: 1},
+  ronin: {L: 1.3, du: .62, lift: .05, hs: .16, to: .42, kb: .2, wd: .12, ws: .15, sf: .09, ct: .04, sw: -.12, el: .02, out: .1, lean: .15, head: .1, hy: .12, hr: .03, sh: .03, cy: -.1, cr: .07, bob: .006, toe: .4, rate: .72, hilt: 1},
+  master: {L: .6, du: .71, lift: .022, hs: .02, to: .14, ho: .7, kb: .34, wd: .1, ws: .11, sw: .06, el: .45, lean: .22, head: -.16, hy: .04, hr: .015, sh: .022, cy: .05, bob: 0, toe: .2, vt: 0.3, rate: .74},
+  doctor: {L: .68, du: .66, lift: .045, hs: .12, to: .28, kb: .2, wd: .06, ws: .07, sw: .08, el: .95, out: -.02, lean: .14, head: .04, hy: .05, hr: .02, sh: .012, cy: .05, bob: .004, toe: .12, vt: 0.6, rate: 1.1},
+  ninja: {L: 1.22, du: .57, lift: .1, hs: -.22, to: .55, ho: .5, kb: .78, wd: .045, ws: .11, sf: .14, sw: .1, el: .7, out: .06, lean: .34, head: -.26, hy: .05, hr: 0, sh: 0, cy: .06, cr: 0, bob: 0, toe: 0, vt: 0.1, rate: 1.26},
+  shadow: {L: .82, du: .68, lift: .17, hs: -.34, to: .3, ho: .6, kb: .56, wd: .035, ws: .08, sf: .1, sw: -.03, el: .5, out: .1, lean: .16, head: -.1, hy: .03, hr: 0, sh: .02, cy: -.03, cr: 0, bob: 0, toe: 0, vt: 0.2, rate: .6},
+  viking: {L: 1.42, du: .62, lift: .07, hs: .3, to: .48, kb: .12, wd: .13, ws: .17, sw: .36, el: .2, out: .16, lean: .07, hy: .1, hr: .04, sh: .045, cy: .22, cr: .09, bob: .02, toe: .24, rate: .86, vt: 1},
+  musketeer: {L: 1.46, du: .6, lift: .06, hs: .38, to: .68, kb: .06, wd: .05, ws: .07, sf: .1, ct: .05, sw: .24, el: .14, out: .08, lean: -.04, head: -.03, hy: .1, hr: .03, sh: .012, cy: .1, cr: .02, bob: .022, toe: .42, rate: 1.1, hilt: 1, vt: 1},
+  spaniard: {L: 1.1, du: .66, lift: .035, hs: .32, to: .36, ho: .62, kb: .04, wd: .055, ws: .06, sf: .06, sw: .06, el: 0, out: .06, lean: -.1, head: .08, hy: .05, hr: .01, sh: .008, cy: .05, cr: 0, bob: .006, toe: .34, vt: 0.6, rate: .7, hilt: 1},
+  knight: {L: 1.02, du: .68, lift: .035, hs: .1, to: .2, ho: .62, kb: .2, wd: .14, ws: .16, sw: .2, el: .3, out: .2, lean: .09, hy: .12, hr: .05, sh: .055, cy: .16, cr: .07, bob: .01, toe: .2, vt: 0.7, rate: .72},
+  zulu: {L: 1.72, du: .52, lift: .15, hs: -.06, to: .7, ho: .45, kb: .42, wd: .045, ws: .12, sf: .08, sw: .4, el: 1, out: .07, lean: .12, head: -.06, hy: .13, hr: .03, sh: .008, cy: .2, cr: .02, bob: -.02, toe: .02, rate: 1.4},
+  mali: {L: 1.46, du: .63, lift: .035, hs: .22, to: .5, kb: .05, wd: .06, ws: .1, sw: .16, el: .02, out: .05, lean: -.03, head: -.02, hy: .09, hr: .035, sh: .016, cy: .1, cr: .02, bob: .008, toe: .12, vt: .85, rate: .74},
+  oni: {L: 1.34, du: .64, lift: .15, hs: .12, to: .34, kb: .44, wd: .2, ws: .24, sw: .34, el: .5, out: .34, lean: .2, head: -.14, hy: .16, hr: .07, sh: .08, cy: .26, cr: .14, bob: .02, toe: .36, rate: .62},
+  blueoni: {L: .96, du: .67, lift: .045, hs: .05, to: .25, kb: .62, wd: .15, ws: .19, sw: .42, el: .02, out: .2, lean: .42, head: -.34, hy: .1, hr: .05, sh: .06, cy: .2, cr: .1, bob: .01, toe: .3, vt: 0.6, rate: .84},
+  smith: {L: 1.02, du: .64, lift: .075, hs: .18, to: .38, kb: .16, wd: .12, ws: .15, sw: .32, el: .3, out: .17, lean: .17, hr: .03, sh: .035, cy: .15, cr: .06, toe: .14, rate: 1, head: -.02},
+  armourer: {L: 1.12, du: .64, lift: .04, hs: .24, to: .4, kb: .07, wd: .09, ws: .11, sw: .05, el: .42, out: .03, lean: -.03, head: .06, hr: .03, sh: .036, cy: .05, cr: .015, toe: .12, rate: .8},
+  butcher: {L: .98, du: .61, lift: .06, hs: .26, to: .5, kb: .1, wd: .1, ws: .14, sw: .4, el: .45, out: .14, lean: -.06, hr: .05, sh: .035, cy: .22, cr: .06, bob: .02, toe: .36, rate: 1.16},
+  man1: {L: .9, du: .64, lift: .035, hs: .08, to: .3, kb: .18, sw: -.08, el: .3, out: .04, lean: .06, cy: -.06, toe: .12, rate: 1.05}, man2: {L: 1.12, hs: .16, to: .4, sw: .2, el: .2, lean: .04, cy: .1, toe: .16, wd: .08, rate: .95},
+  lady1: {L: .6, du: .66, lift: .018, hs: .03, to: .2, ho: .66, kb: .14, wd: .035, ws: .05, sf: .03, sw: .03, el: 1.15, out: -.05, fold: 1, lean: .05, head: .05, hy: .06, hr: .02, sh: .006, cy: .03, cr: 0, bob: 0, toe: -.12, vt: 0.3, rate: 1.18},
+  neon: {L: 1.12, du: .62, lift: .035, hs: .14, to: .52, kb: .2, wd: .04, ws: .09, ct: .06, sw: .08, el: 0, out: .04, lean: .1, head: .1, hy: .08, hr: .03, sh: .015, cy: .07, cr: .02, bob: .006, toe: .04, vt: .9, rate: 1.02, ho: .5},
+  pink: {L: 1.42, du: .6, lift: .05, hs: .3, to: .72, kb: .06, wd: .025, ws: .1, sf: .06, ct: .09, sw: .32, el: .1, out: .06, lean: -.02, head: -.04, hy: .17, hr: .08, sh: .03, cy: .18, cr: .03, bob: .016, toe: .05, rate: 1.08, ho: .5, vt: 1},
+  wine: {L: 1.02, du: .66, lift: .035, hs: .1, to: .52, kb: .14, wd: .004, ws: .05, sf: .08, ct: .12, sw: .16, el: .02, out: .03, lean: -.05, head: -.02, hy: .2, hr: .1, sh: .026, cy: .08, cr: 0, bob: .004, toe: .06, vt: .9, rate: .84, ho: .52}
+}; for (const [k, b] of [["lady2", {L: .52, rate: 1.3, el: 1.05}], ["lady3", {L: .7, rate: 1.02, head: 0}], ["lady4", {L: .58, rate: 1.1, lean: .09}]]) GAIT[k] = {...GAIT.lady1, ...b};
 export const gait = k => GAIT[k]?.f ? GAIT[k] : (GAIT[k] = {...GAIT._, ...GAIT[k], f: 1});
+/* the sole of each body, seen from the side: how the foot rolls over heel and toe without slipping */
+const SOLE = {}, V = () => new T.Vector3(), Qn = () => new T.Quaternion(), UP = new T.Vector3(0, 1, 0), SIDE = new T.Vector3(1, 0, 0), up = x => Math.max(0, x), ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+function sole(b) {
+  if (SOLE[b]) return SOLE[b]; const B = C.bones[b], P = []; for (const q in C.geo[b]) { const g = C.geo[b][q].attributes, I = g.skinIndex, W = g.skinWeight; if (!I || !W) continue; const f = W.normalized || W.array instanceof Float32Array ? 1 : 1 / 255; for (let i = 0; i < I.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if (I.getComponent(i, j) === 12) w += W.getComponent(i, j) * f; if (w > .6) P.push([g.position.getX(i) - B[12][0], g.position.getY(i) - B[12][1], g.position.getZ(i) - B[12][2]]); } }
+  const lo = Math.min(...P.map(p => p[1])), S = P.filter(p => p[1] < lo + .025), mx = S.reduce((s, p) => s + p[0], 0) / S.length, mz = S.reduce((s, p) => s + p[2], 0) / S.length; let xz = 0, d = 0; for (const p of S) { xz += (p[0] - mx) * (p[2] - mz); d += (p[2] - mz) ** 2 - (p[0] - mx) ** 2; }
+  const yaw = .5 * Math.atan2(2 * xz, d), c = Math.cos(yaw), s = Math.sin(yaw), H = P.map(p => [p[0] * s + p[2] * c, p[1]]).filter(p => p[1] < lo + .09).sort((a, b) => a[0] - b[0] || a[1] - b[1]), h = [];
+  for (const p of H) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(p); }
+  const A = [0]; for (let i = 1; i < h.length; i++) A.push(A[i - 1] + Math.hypot(h[i][0] - h[i - 1][0], h[i][1] - h[i - 1][1])); const r = {yaw, roll: t => { const c = Math.cos(t), s = Math.sin(t); let m = 9, k = 0; h.forEach((p, i) => { const y = p[1] * c - p[0] * s; if (y < m) { m = y; k = i; } }); return [A[k] - (h[k][1] * s + h[k][0] * c), -m]; }}; r.z0 = r.roll(0)[0]; return SOLE[b] = r;
+}
+const v1 = V(), v2 = V(), v3 = V(), v4 = V(), q1 = Qn(), q2 = Qn(), q3 = Qn();
+/* set one leg so that the foot is where it should be: x, y, z of the ground point under the ankle, yaw turned out, t heel up (below 0: toes up) */
+function leg(a, q, x, y, z, yaw, t) {
+  const {K} = a, B = C.bones[a.k.b], o = q === "L" ? 10 : 13, e = q === "L" ? 1 : -1, S = sole(a.k.b), [rz, ry] = S.roll(t), w = e * yaw, H = K.hips; rz0 = rz - S.z0;
+  v1.set(x + Math.sin(w) * rz0, y + ry, z + Math.cos(w) * rz0); v2.set(B[o][0] - B[0][0], B[o][1] - B[0][1], B[o][2] - B[0][2]).applyQuaternion(H.quaternion).add(H.position); v1.sub(v2);
+  const tx = B[o + 1][0] - B[o][0], ty = B[o + 1][1] - B[o][1], tz = B[o + 1][2] - B[o][2], sx = B[o + 2][0] - B[o + 1][0], sy = B[o + 2][1] - B[o + 1][1], sz = B[o + 2][2] - B[o + 1][2], P = ty * sy + tz * sz, Q = tz * sy - ty * sz, W = (v1.lengthSq() - tx * tx - ty * ty - tz * tz - sx * sx - sy * sy - sz * sz) / 2 - tx * sx, M = Math.hypot(P, Q), k = Math.max(0, Math.atan2(Q, P) + Math.acos(Math.max(-1, Math.min(1, W / M))));
+  const c = Math.cos(k), s = Math.sin(k); v3.set(tx + sx, ty + sy * c - sz * s, tz + sy * s + sz * c); q1.setFromAxisAngle(UP, w * .8); v3.applyQuaternion(q1).normalize(); q2.setFromUnitVectors(v3, v4.copy(v1).normalize()).multiply(q1);
+  q3.copy(H.quaternion).invert().multiply(q2); K["thigh" + q].quaternion.copy(q3); K["shin" + q].rotation.set(k, 0, 0); q2.multiply(K["shin" + q].quaternion).invert(); q1.setFromAxisAngle(UP, w).multiply(q3.setFromAxisAngle(SIDE, t)).multiply(v4 && q0.setFromAxisAngle(UP, -e * S.yaw)); K["foot" + q].quaternion.copy(q2.multiply(q1)); return v1.length();
+} let rz0 = 0; const q0 = Qn();
+const reach = (b, o, k) => { const B = C.bones[b], d = (i, j) => B[o + i][j] - B[o + i - 1][j], c = Math.cos(k), s = Math.sin(k); return Math.hypot(d(1, 0) + d(2, 0), d(1, 1) + d(2, 1) * c - d(2, 2) * s, d(1, 2) + d(2, 1) * s + d(2, 2) * c); };
+/* one foot of a walk at ph: ground point, height, heel */
+function foot(g, u, amp) {   // u: -.5 to .5, 0 is the middle of the time on the ground
+  const d = g.du / 2, L = g.L * amp, rise = 2 * g.to / ((1 - g.ho) * g.du) * (1 - g.du); if (Math.abs(u) <= d) { const q = u / g.du + .5; return [-u * L, 0, (q < .16 ? -g.hs * (1 - ease(q / .16)) : q > g.ho ? g.to * ((q - g.ho) / (1 - g.ho)) ** 2 : 0) * amp, 0]; }
+  const w = (u > 0 ? u - d : u + 1 - d) / (1 - g.du), n = 1 - w, e = L * d, m = -L * (1 - g.du), h0 = (1 + 2 * w) * n * n, h1 = w * w * (3 - 2 * w), k = w * n * n, l = w * w * -n; return [-e * h0 + m * k + e * h1 + m * l, g.lift * amp * Math.sin(Math.PI * w ** .85) ** 2, (g.to * h0 + rise * k - g.hs * h1) * amp, Math.sin(Math.PI * w) ** 2];
+}
+/* an apron rests on the leg in front, so the robe does not come through it */
+function apron(a) {
+  if (a.k.apron == null) return; const {K} = a, m = a.ap ||= K.hips.children.findLast(o => o.isMesh); if (!m) return; const B = C.bones[a.k.b]; let t = 0; for (const [q, o] of [["L", 10], ["R", 13]]) { v1.set(B[o + 1][0] - B[o][0], B[o + 1][1] - B[o][1], B[o + 1][2] - B[o][2]).applyQuaternion(K["thigh" + q].quaternion); t = Math.max(t, Math.atan2(v1.z, -v1.y) - .24); }
+  t = Math.max(.12, Math.min(t, .6)); const y = .06, z = .15; m.rotation.x = -t; m.position.set(0, y - y * Math.cos(t) - z * Math.sin(t), z - z * Math.cos(t) + y * Math.sin(t));
+}
 /* one moment of a walk. ph runs 0 to 2 pi over two steps, amp 0 stands still */
 export function step(a, ph, amp = 1, idle = 0) {
   if (a.flow) { a.flow.p.value = ((ph / TAU) % 1 + 1) % 1; a.flow.a.value = Math.min(1, amp) * CLOTH.on; }
-  const {K} = a, g = gait(a.kind), s = Math.sin(ph) * amp, c = Math.cos(ph) * amp, up = x => Math.max(0, x), B = C.bones[a.k.b], b = g.kb * (.35 + .65 * amp), drop = -g.hr * c;
-  K.hips.rotation.set(0, -g.hy * s, drop); K.spine.rotation.set(g.lean * (.45 + .55 * amp), 0, -drop * .9 + g.cr * c * .5); K.chest.rotation.set(g.lean * .3, (g.hy - g.cy) * s * .9, g.cr * c * .5); K.head.rotation.set(g.head - g.lean * .35, g.cy * s * .8, -g.cr * c * .7);
-  let low = 9; for (const [q, e, r] of [["L", 1, 1], ["R", -1, -1]]) {
-    const t = -g.st * s * r - b * .62 - up(c * r) * g.kn * .22, k = b * 1.25 + .06 * amp + g.kn * up(c * r * .85 - s * r * .35), f = -t - k + (g.tip || 0) * amp * .9 + .34 * up(-s * r) * Math.min(1, g.st * 2.2) - .16 * up(s * r) * (g.tip ? 0 : 1);
-    K["thigh" + q].rotation.set(t, e * g.toe, e * g.wd - drop); K["shin" + q].rotation.x = k; K["foot" + q].rotation.x = Math.max(-.5, Math.min(.75, f));
-    const o = q === "L" ? 10 : 13, lt = B[o][1] - B[o + 1][1], ls = B[o + 1][1] - B[o + 2][1], y = -lt * Math.cos(t) - ls * Math.cos(t + k) - B[o + 2][1] * Math.max(.75, Math.cos(f + t + k)) - .1 * Math.max(0, Math.sin(f + t + k)); if (y < low) low = y;
+  const {K} = a, g = gait(a.kind), B = C.bones[a.k.b], b = a.k.b, still = 1 - Math.min(1, amp); a.stride = g.L * amp;
+  const body = (ph, amp) => { const s = Math.sin(ph) * amp, c = Math.cos(ph) * amp, st = 1 - Math.min(1, amp), dr = -g.hr * c - g.ct * st; K.hips.rotation.set(0, -g.hy * s, dr); K.hips.position.set(B[0][0] - g.sh * c + g.ct * .35 * st, B[0][1], B[0][2]); return dr; };
+  const feet = (ph, amp) => [["L", 1, Math.PI], ["R", -1, 0]].map(([q, e, o]) => { let u = ((ph - o) / TAU % 1 + 1.5) % 1 - .5; const f = foot(g, u, amp), st = 1 - Math.min(1, amp), x = g.wd + (g.ws - g.wd) * st; return [q, e * (x + up(.062 - x) * f[3]), f[1], f[0] - (g.zs || 0) * amp + e * g.sf * st * .5, g.toe, f[2]]; });
+  const S = sole(b), mid = reach(b, 10, g.kb), far = reach(b, 10, .1), hip = B[10][1] - B[0][1], ank = S.roll(0)[1];
+  // hips as low as the longest reach of the step asks for, found once per walk
+  const need = (ph, amp) => { body(ph, amp); let m = 9; for (const [q, x, y, z, t, r] of feet(ph, amp)) { const o = q === "L" ? 10 : 13, [rz, ry] = S.roll(r), e = q === "L" ? 1 : -1; v2.set(B[o][0] - B[0][0], B[o][1] - B[0][1], B[o][2] - B[0][2]).applyQuaternion(K.hips.quaternion).add(K.hips.position); const dx = x + e * Math.sin(t) * (rz - S.z0) - v2.x, dz = z + Math.cos(t) * (rz - S.z0) - v2.z; m = Math.min(m, y + ry + Math.sqrt(up(far * far - dx * dx - dz * dz)) - (v2.y - K.hips.position.y)); } return m; };
+  const top = ank + mid - hip;
+  if (g.lb !== b) {   // found once per walk: how far the feet sit behind, and a smooth rise and fall of the hips that every step can reach
+    g.lb = b; let best = -9, z = 0; const N = 32, all = () => { const d = []; for (let i = 0; i < N; i++) d.push(need(i / N * Math.PI, 1)); return d; }; for (let i = 0; i < 12; i++) { g.zs = i * .012; const m = Math.min(...all()); if (m > best) { best = m; z = g.zs; } } g.zs = z;
+    const d = all(), e = d.map((v, i) => Math.min(v, top - g.bob * Math.sin(i / N * Math.PI) ** 2)), sum = f => e.reduce((s, v, i) => s + v * f(i / N * TAU), 0) / N, h = [sum(() => 1), sum(Math.cos) * 2 * g.vt, sum(Math.sin) * 2 * g.vt], H = x => h[0] + h[1] * Math.cos(x) + h[2] * Math.sin(x); let o = -9; d.forEach((v, i) => o = Math.max(o, H(i / N * TAU) - Math.min(v, top + .004))); h[0] -= o; g.h = h; }
+  const H = g.h[0] + g.h[1] * Math.cos(2 * ph) + g.h[2] * Math.sin(2 * ph), y = Math.min(top + (H - top) * amp, need(ph, amp)), drop = body(ph, amp); K.hips.position.y = y;
+  for (const f of feet(ph, amp)) leg(a, ...f);
+  apron(a); const s = Math.sin(ph) * amp, c = Math.cos(ph) * amp;
+  K.spine.rotation.set(g.lean * (.45 + .55 * amp), 0, -drop * .9 + g.cr * c * .5); K.chest.rotation.set(g.lean * .3, (g.hy - g.cy) * s * .9, g.cr * c * .5 - g.ct * still * .5); K.head.rotation.set(g.head - g.lean * .35, g.cy * s * .8, -g.cr * c * .7 + g.ct * still * .3);
+  for (const [q, e, r] of [["L", 1, 1], ["R", -1, -1]]) {
     const hold = q === "L" && g.hilt && a.k.sword, sw = hold ? 0 : g.sw * s * r;
-    K["arm" + q].rotation.set(g.fold ? -.1 : hold ? .12 : sw + .05, g.fold ? -e * .5 : 0, e * (-.1 + g.out + (hold ? .16 : 0))); K["fore" + q].rotation.set(.55 - g.el - (hold ? .62 : 0) - .22 * up(-sw) * 2 - idle * .1, 0, g.fold ? -e * .55 : hold ? -.12 : 0);
+    K["arm" + q].rotation.set(g.fold ? -.1 : hold ? .12 : sw + .05, g.fold ? -e * .5 : 0, e * (-.1 + g.out + (hold ? .16 : 0))); K["fore" + q].rotation.set(.55 - g.el - (hold ? .62 : 0) - .22 * up(-sw) * 2 - idle * .1, 0, g.fold ? -e * .55 : hold ? -.12 : 0); K["hand" + q].rotation.set(0, 0, 0);
   }
-  K.hips.position.set(B[0][0] - g.sh * c, B[0][1] - (B[10][1] + low) + g.bob * amp * (.5 - Math.abs(c / (amp || 1))), B[0][2]); return a;
+  return a;
+}
+/* How each of them stands with the weapon out, or ready without one. r: 1 right foot in front. f/b feet ahead and behind (m), w ankle to middle (m), kb knees, tu hips turned, up back heel raised,
+   R grip in front of the chest bone (m: to his left, up, ahead; the right hand is at x below 0), aim where the blade points, two: left hand on the same grip, that far below the right (m), L left hand, else the left arm hangs with the shield: la */
+const GUARD = {
+  _: {r: 1, f: .2, b: -.24, w: .1, kb: .35, tu: 0, toe: .12, bt: .5, up: 0, lean: .06, cy: 0, head: 0, R: [-.12, -.12, .36], L: [.1, -.14, .34], aim: [0, .5, 1], la: [-.45, 0, .05]},
+  samurai: {f: .26, b: -.26, w: .09, kb: .3, toe: .02, bt: .1, up: .12, lean: .03, R: [-.02, -.24, .36], two: .17, aim: [.05, .72, 1]},
+  ronin: {f: .3, b: -.3, w: .14, kb: .42, toe: .2, bt: .6, tu: .3, cy: .1, lean: .1, R: [-.2, .1, .2], two: .16, aim: [-.12, 1, -.18]},
+  master: {f: .14, b: -.14, w: .09, kb: .22, bt: .25, lean: .04, R: [-.05, -.34, .3], two: .15, aim: [-.1, -.42, 1]},
+  ninja: {r: 0, f: .3, b: -.34, w: .13, kb: .75, bt: .7, tu: -.35, lean: .26, head: -.2, R: [-.2, -.02, .26], L: [.16, -.08, .38], aim: [.85, .25, .6]},
+  shadow: {f: .22, b: -.36, w: .12, kb: .62, bt: .8, tu: .3, lean: .14, head: -.1, R: [-.2, -.34, .1], L: [.06, .02, .36], aim: [-.25, -.35, -1]},
+  viking: {r: 0, f: .24, b: -.26, w: .16, kb: .32, tu: -.2, bt: .6, lean: .1, R: [-.28, .1, .22], aim: [.05, 1, .15]},
+  musketeer: {f: .34, b: -.3, w: .05, kb: .4, tu: .7, cy: .3, toe: 0, bt: 1.2, lean: 0, R: [-.1, -.02, .46], L: [.26, .2, -.14], aim: [.05, .12, 1]},
+  spaniard: {f: .15, b: -.15, w: .06, kb: .1, tu: .45, cy: .25, toe: .05, bt: 1, lean: -.03, R: [-.14, .1, .5], aim: [.06, .02, 1], la: [-.7, .05, -.35]},
+  knight: {r: 0, f: .22, b: -.24, w: .15, kb: .32, tu: -.25, bt: .6, lean: .08, R: [-.26, .12, .16], aim: [.12, 1, -.3]},
+  zulu: {r: 0, f: .3, b: -.32, w: .12, kb: .5, tu: -.3, bt: .5, up: .3, lean: .16, head: -.08, R: [-.26, -.16, .16], aim: [.12, .12, 1]},
+  mali: {r: 0, f: .2, b: -.22, w: .11, kb: .22, tu: -.15, bt: .5, lean: 0, R: [-.26, -.18, .3], aim: [.2, .85, .6]},
+  oni: {f: .24, b: -.24, w: .26, kb: .6, tu: .1, toe: .4, bt: .6, lean: .18, head: -.1, R: [-.34, .06, .2], aim: [-.2, 1, -.1], L: [.42, -.2, .28]},
+  blueoni: {f: .18, b: -.2, w: .24, kb: .8, toe: .4, bt: .6, lean: .36, head: -.3, R: [-.3, -.36, .28], aim: [-.4, -.25, .8], L: [.34, -.3, .3]},
+  smith: {r: 0, f: .08, b: -.1, w: .15, kb: .28, tu: 0, bt: .5, lean: .1, R: [-.14, -.12, .26], L: [.13, -.06, .36]},
+  armourer: {r: 0, f: .07, b: -.09, w: .13, kb: .18, tu: 0, lean: .02, R: [-.17, -.24, .3], L: [.17, -.24, .3]},
+  butcher: {r: 0, f: .07, b: -.09, w: .17, kb: .34, tu: 0, bt: .6, lean: .16, R: [-.24, -.02, .26], L: [.24, -.02, .28]},
+  doctor: {r: 0, f: .05, b: -.08, w: .08, kb: .24, tu: 0, lean: -.02, R: [-.12, -.2, .26], L: [.1, 0, .38]},
+  lady1: {r: 0, f: .04, b: -.12, w: .05, kb: .2, toe: -.05, bt: .1, lean: -.02, head: .04, R: [-.05, -.12, .24], L: [.08, -.02, .3]},
+  neon: {f: .22, b: -.28, w: .09, kb: .4, tu: .5, cy: .1, bt: .9, lean: .08, R: [-.27, -.24, .12], two: .15, aim: [-.4, -.28, -1]},
+  pink: {f: .3, b: -.26, w: .12, kb: .32, tu: .3, bt: .8, up: .2, lean: .02, R: [-.12, .2, .24], two: .16, aim: [.3, .45, -1]},
+  wine: {f: .2, b: -.16, w: .02, kb: .12, tu: .5, cy: .3, toe: .05, bt: .7, lean: -.04, R: [-.16, -.08, .44], aim: [.1, -.35, 1], L: [.2, -.34, -.08]}
+}; for (const k of [2, 3, 4]) GUARD["lady" + k] = GUARD.lady1;
+/* one arm to a grip or a wrist point g; aim: the weapon's direction, or null to keep the hand in line */
+const GRIP = new T.Vector3(0, -.085, .03), AXIS = new T.Vector3(0, Math.cos(1.4), Math.sin(1.4)), pa = V(), pb = V(), pc = V(), pd = V(), pe = V(), pf = V(), qc = Qn(), qh = Qn(), qi = Qn(), qj = Qn(), mt = new T.Matrix4(), mu = new T.Matrix4();
+function arm(a, q, g, aim) {
+  const {K} = a, B = C.bones[a.k.b], o = q === "L" ? 4 : 7, e = q === "L" ? 1 : -1, ua = new T.Vector3(...B[o + 1]).sub(pa.set(...B[o])), fa = new T.Vector3(...B[o + 2]).sub(pa.set(...B[o + 1])), l1 = ua.length(), l2 = fa.length();
+  qc.copy(K.hips.quaternion).multiply(K.spine.quaternion).multiply(K.chest.quaternion); const S = new T.Vector3(...B[2]).sub(pa.set(...B[1])).applyQuaternion(K.spine.quaternion).add(K.spine.position).applyQuaternion(K.hips.quaternion).add(K.hips.position).add(pa.set(...B[o]).sub(pb.set(...B[2])).applyQuaternion(qc)), W = g.clone(), f = pc.copy(fa).normalize(), u = pd; if (aim) aim = aim.clone().normalize();
+  for (let i = 0; i < (aim ? 6 : 1); i++) {
+    if (aim) { // turn the hand so the weapon points along aim, the hand as near the line of the forearm as it can
+      if (!i) f.copy(g).sub(S).normalize(); const y = pa.copy(f).addScaledVector(aim, -f.dot(aim)).normalize(), h = pb.copy(fa).normalize(); h.addScaledVector(AXIS, -h.dot(AXIS)).normalize(); mt.makeBasis(h, AXIS, pe.crossVectors(h, AXIS)); mu.makeBasis(y, aim, pf.crossVectors(y, aim)); qh.setFromRotationMatrix(mu.multiply(mt.transpose())); W.copy(GRIP).applyQuaternion(qh).negate().add(g); }
+    const d = pe.copy(W).sub(S); let D = d.length(); const m = (l1 + l2) * .985; if (D > m) { d.multiplyScalar(m / D); D = m; } d.divideScalar(D); const p = pf.set(e * .45, -1, -.25); p.addScaledVector(d, -p.dot(d)).normalize(); const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(up(l1 * l1 - x * x)); u.copy(d).multiplyScalar(x).addScaledVector(p, h); f.copy(d).multiplyScalar(D).sub(u).normalize(); u.normalize(); }
+  pa.copy(ua).applyQuaternion(qc).normalize(); qi.setFromUnitVectors(pa, u).multiply(qc); K["arm" + q].quaternion.copy(qc.invert().multiply(qi)); pa.copy(fa).applyQuaternion(qi).normalize(); qj.setFromUnitVectors(pa, f).multiply(qi); K["fore" + q].quaternion.copy(qi.invert().multiply(qj)); if (aim) K["hand" + q].quaternion.copy(qj.invert().multiply(qh)); else K["hand" + q].rotation.set(0, 0, 0);
+}
+/* weapon out; t is a slow clock for breathing (radians), 0 holds still */
+export function guard(a, t = 0) {
+  step(a, 0, 0); const {K} = a, g = {...GUARD._, ...GUARD[a.kind]}, b = a.k.b, B = C.bones[b], S = sole(b), br = Math.sin(t), rf = g.r ? "R" : "L", sg = q => q === "L" ? 1 : -1; a.stride = 0; a.wp.visible = !!a.k.weapon; a.sh.visible = true;
+  K.hips.rotation.set(0, g.tu, 0); const y = q => { const o = q === "L" ? 10 : 13, z = q === rf ? g.f : g.b, r = reach(b, 10, q === rf ? g.kb : g.kb * .7); v2.set(B[o][0] - B[0][0], B[o][1] - B[0][1], B[o][2] - B[0][2]).applyQuaternion(K.hips.quaternion); const x = sg(q) * g.w - v2.x, w = z - v2.z - B[0][2]; return S.roll(q === rf ? 0 : g.up)[1] + Math.sqrt(up(r * r - x * x - w * w)) - v2.y; };
+  K.hips.position.set(0, Math.min(y("L"), y("R")) - .003 * (1 - br), B[0][2]); for (const q of ["L", "R"]) leg(a, q, sg(q) * g.w, 0, q === rf ? g.f : g.b, q === rf ? g.toe : g.bt, q === rf ? 0 : g.up); apron(a);
+  K.spine.rotation.set(g.lean, -g.tu * .3 + g.cy * .5, 0); K.chest.rotation.set(g.lean * .3 + br * .008, -g.tu * .3 + g.cy * .5, 0); K.head.rotation.set(g.head - g.lean * .7, -g.tu * .4 - g.cy, 0);
+  const c = new T.Vector3(...B[2]).sub(pa.set(...B[1])).applyQuaternion(K.spine.quaternion).add(K.spine.position).applyQuaternion(K.hips.quaternion).add(K.hips.position), P = p => new T.Vector3(...p).multiplyScalar(B[10][1] / .95).add(c), aim = a.k.weapon ? new T.Vector3(...g.aim) : null, R = P(g.R); arm(a, "R", R, aim);
+  if (g.two && aim) arm(a, "L", R.clone().addScaledVector(aim.clone().normalize(), -g.two), aim); else if (a.k.shield) { K.armL.rotation.set(g.la[0], 0, g.la[1]); K.foreL.rotation.set(g.la[2], 0, 0); } else arm(a, "L", P(g.L), null); return a;
 }
