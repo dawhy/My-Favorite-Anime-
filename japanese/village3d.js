@@ -207,7 +207,7 @@ export async function start({root, set, words, onLost}) {
   const add = (o, ...p) => { if (p.length) put(o, ...p); scene.add(o); return o; };
 
   /* solid things for walking: rectangles and circles on the ground */
-  const rects = [], circles = [];
+  const rects = [], circles = [], camWalls = [];   // camWalls: roofs and counters the camera must not go under
   const wall = (x0, x1, z0, z1, h = 4) => { const r = {x0, x1, z0, z1, h}; rects.push(r); return r; };
   const post = (x, z, r) => circles.push({x, z, r});
 
@@ -240,7 +240,7 @@ export async function start({root, set, words, onLost}) {
     if (sign) { const s = label(sign, {w: Math.min(3.6, 1 + sign.length * .62), h: .8, bg: signBg || "#7a2418"}); add(s, fx + f * .8, h + .62, z, f * Math.PI / 2); const sb = new Build(); sb.box(.1, .96, Math.min(3.6, 1 + sign.length * .62) + .16, wood, fx + f * .72, h + .62, z); add(sb.mesh(M.std)); }
     if (noren) [...noren].forEach((c, i, a) => add(label(c, {w: .95, h: 1, bg: "#c8291c"}), fx + f * .02, h - .75, z - f * (i - (a.length - 1) / 2) * 1.02, f * Math.PI / 2));
     const g = new Build(); if (open) g.box(.04, h * .5, w * .8, 0xffe2a6, x + f * 1.13, h * .55, z); else for (const s of [-1, 1]) g.box(.04, .95, 1.2, 0xffe2a6, fx + f * .02, 1.75, z + s * w * .3); const gm = g.mesh(M.glow, false); gm.castShadow = false; add(gm); glowWin.push(gm);
-    wall(Math.min(x - d / 2, x + d / 2) - .1, Math.max(x - d / 2, x + d / 2) + .1, z - w / 2, z + w / 2, h + 1.5); return {x, fx, f};
+    wall(Math.min(x - d / 2, x + d / 2) - .1, Math.max(x - d / 2, x + d / 2) + .1, z - w / 2, z + w / 2, h + 1.5); camWalls.push({x0: side > 0 ? 4.1 : -12, x1: side > 0 ? 12 : -4.1, z0: z - w / 2 - .4, z1: z + w / 2 + .4, h: h + 1.6}); return {x, fx, f};
   }
   const stall = (x, z, w, c = 0xa8703c) => { const b = new Build(); b.box(1.1, .7, w, c, x, .35, z).box(1.25, .08, w + .15, 0xc48c50, x, .74, z); add(b.mesh(M.std)); wall(x - .62, x + .62, z - w / 2, z + w / 2, .7); };
   const rack = (b, x, z, n) => { for (let i = 0; i < n; i++) { const zz = z + (i - (n - 1) / 2) * .55; b.box(.05, 1.15, .07, [0x8c1f1a, 0x24242b, 0x2c3a5c][i % 3], x, 1.75, zz, 0, 0, .12).cyl(.03, .03, .3, 0x2a2438, x - .08, 2.45, zz, 0, 0, .12).cyl(.07, .07, .025, GOLD, x - .06, 2.32, zz, 0, 0, .12); } };
@@ -336,7 +336,7 @@ export async function start({root, set, words, onLost}) {
   /* ---------- people ---------- */
   const npc = {}, npcPost = {}, SPOT = {master: [1.4, 20.5], ninja: [-2.1, 15], viking: [2.7, 8.9], musketeer: [2.2, 3.6], spaniard: [-2.4, -1.6], knight: [2.2, -5.6], zulu: [2, -20.6], mali: [-2, -26.8], oni: [0, -28.4],
     smith: [-5.5, 18], doctor: [5.5, 18.5], armourer: [-5.4, 8], butcher: [5.5, -5], shadow: [0, 60], ronin: [0, 62], blueoni: [0, 64]}, KEEPERS = ["smith", "doctor", "armourer", "butcher"];
-  for (const k in SPOT) { const a = warrior(k); a.g.position.set(SPOT[k][0], 0, SPOT[k][1]); if (KEEPERS.includes(k)) a.g.rotation.y = SPOT[k][0] < 0 ? 1.57 : -1.57; if (SPOT[k][1] > 50) a.g.visible = false; scene.add(a.g); npc[k] = {k, a, r: 2.6}; npcPost[k] = {x: SPOT[k][0], z: SPOT[k][1], r: .5}; circles.push(npcPost[k]); }
+  for (const k in SPOT) { const a = warrior(k); a.g.position.set(SPOT[k][0], 0, SPOT[k][1]); if (KEEPERS.includes(k)) a.g.rotation.y = SPOT[k][0] < 0 ? 1.57 : -1.57; if (SPOT[k][1] > 50) a.g.visible = false; scene.add(a.g); npc[k] = {k, a, r: KEEPERS.includes(k) ? 3.1 : 2.6}; npcPost[k] = {x: SPOT[k][0], z: SPOT[k][1], r: .5}; circles.push(npcPost[k]); }
   const HERO = () => { const w = warrior(KIND[set.hero] ? set.hero : "samurai", set.outfit); w.armed = armed; return w; }; let armed = true;
   let me = HERO(); scene.add(me.g); const P = {x: 0, y: 0, z: 25, yaw: Math.PI, vx: 0, vz: 0}; let carry = null, target = null, duel = null, shake = 0;
   /* shop quests: up to four magic barriers across the town, and the wooden word boards at the end of the hunt */
@@ -406,21 +406,27 @@ export async function start({root, set, words, onLost}) {
     p.x = clamp(p.x, -11.6, 11.6); p.z = clamp(p.z, -35, 26.6);
   }
   const itemPos = i => { if (i.at) return i.at; const p = i.o.position; return [p.x, p.y, p.z]; };
-  function nearest() {
-    let best = null, bd = 9; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
-    const test = (e, x, z, r) => { const dx = x - P.x, dz = z - P.z, l = Math.hypot(dx, dz); if (l > r) return; const d = l - (dx * fx + dz * fz) / (l || 1) * .55; if (d < bd) { bd = d; best = e; } };
-    for (const k in npc) { const g = npc[k].a.g.position; if (npc[k].a.g.visible) test({npc: k}, g.x, g.z, npc[k].r); }
-    for (const k in items) { const i = items[k]; if (!i.o.visible || i === carry || i.off) continue; const p = itemPos(i); test({item: k}, p[0], p[2], i.r); }
+  /* a tap on a person or thing walks up to it and uses it */
+  function tapped(sx, sy) {
+    let best = null, bd = 1e9; const test = (e, p, h, w) => { const a = v3.set(p[0], p[1], p[2]).project(cam); if (a.z > 1) return; const x = (a.x + 1) / 2 * W, y0 = (1 - a.y) / 2 * H, b = v3.set(p[0], p[1] + h, p[2]).project(cam), y1 = (1 - b.y) / 2 * H, s = Math.max(26, (y0 - y1) * w), d = Math.hypot(p[0] - cam.position.x, p[2] - cam.position.z); if (Math.abs(sx - x) < s && sy < y0 + 14 && sy > y1 - 22 && d < 34) { const q = Math.abs(sx - x) / s + Math.abs(sy - (y0 + y1) / 2) / (y0 - y1 + 36) * 2 + d * .02 + (e.item ? .35 : 0); if (q < bd) { bd = q; best = e; } } };
+    for (const k in npc) if (npc[k].a.g.visible) test({npc: k}, api.pos(k), 1.95 * npc[k].a.big, .3); for (const k in items) { const i = items[k]; if (i.o.visible && i !== carry && !i.off) test({item: k}, itemPos(i), k === "horse" ? 2 : k === "gate" ? 2.6 : .7, k === "gate" ? .6 : .55); }
     return best;
   }
-  let near = null, frame = null, stopped = false, last = performance.now(), fps = 60, slowT = 0, age = 0, camD = 6; const ray = new T.Raycaster(), look = new T.Vector3(), mtx = new T.Matrix4(), qt = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), one = new T.Vector3();
+  function nearest(only) {
+    let best = null, bd = 9; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+    const test = (e, x, z, r) => { const dx = x - P.x, dz = z - P.z, l = Math.hypot(dx, dz); if (l > r) return; const d = l - (dx * fx + dz * fz) / (l || 1) * .55; if (d < bd) { bd = d; best = e; } };
+    for (const k in npc) { const g = npc[k].a.g.position; if (npc[k].a.g.visible && (!only || only.includes(k))) test({npc: k}, g.x, g.z, npc[k].r); }
+    if (!only) for (const k in items) { const i = items[k]; if (!i.o.visible || i === carry || i.off) continue; const p = itemPos(i); test({item: k}, p[0], p[2], i.r); }
+    return best;
+  }
+  let near = null, nearK = null, frame = null, stopped = false, last = performance.now(), fps = 60, slowT = 0, age = 0, camD = 6; const ray = new T.Raycaster(), look = new T.Vector3(), mtx = new T.Matrix4(), qt = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), one = new T.Vector3();
   const lerpA = (a, b, t) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; };
   const api = {
-    P, npc, KIND, items, ctl, burst, near: () => near, apply, loadPhys,
+    P, npc, KIND, items, ctl, burst, near: () => near, keeperNear: () => nearK, apply, loadPhys,
     onFrame: f => frame = f,
     pos: k => { if (npc[k]) { const g = npc[k].a.g.position; return [g.x, g.y, g.z]; } if (items[k]) return itemPos(items[k]); return {bridge: [0, .9, -14.1], shrine: [0, .5, -29.6], ramen: [4.05, .8, 7.2]}[k]; },
-    walkTo(sx, sy) { ray.setFromCamera(new T.Vector2(sx / W * 2 - 1, -(sy / H) * 2 + 1), cam); const p = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3()); if (p && Math.hypot(p.x - P.x, p.z - P.z) < 45) { target = {x: p.x, z: p.z, t: 0}; burst(p.x, .1, p.z, {n: 10, v: .8, up: .5, life: .5}); } },
-    clearTarget() { target = null; },
+    walkTo(sx, sy) { const e = tapped(sx, sy); if (e) { const p = api.pos(e.npc || e.item), r = (e.npc ? npc[e.npc].r : items[e.item].r) - .45; if (Math.hypot(p[0] - P.x, p[2] - P.z) <= r) { P.yaw = Math.atan2(p[0] - P.x, p[2] - P.z); api.onReach?.(e); return; } target = {x: p[0], z: p[2], t: 0, r, e}; burst(p[0], p[1] + 1, p[2], {n: 10, v: .8, up: .5, life: .5}); return; } ray.setFromCamera(new T.Vector2(sx / W * 2 - 1, -(sy / H) * 2 + 1), cam); const p = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3()); if (p && Math.hypot(p.x - P.x, p.z - P.z) < 45) { target = {x: p.x, z: p.z, t: 0}; burst(p.x, .1, p.z, {n: 10, v: .8, up: .5, life: .5}); } },
+    clearTarget() { target = null; }, screen(k) { const p = api.pos(k), a = new T.Vector3(p[0], p[1] + 1.2, p[2]).project(cam); return [(a.x + 1) / 2 * W, (1 - a.y) / 2 * H]; },
     barrier(i, z) { const b = bars[i]; b.w.off = z == null; b.g.visible = z != null; if (z != null) { b.g.position.z = z; b.w.z0 = z - .15; b.w.z1 = z + .15; } },
     boards(list, z) { for (const [k, o] of signs) { delete items[k]; scene.remove(o); o.traverse(x => { x.geometry?.dispose(); if (x.material?.map) { x.material.map.dispose(); x.material.dispose(); } }); } signs.length = 0;
       (list || []).forEach((t, i) => { const o = new T.Group(), b = new Build(), x = (i - (list.length - 1) / 2) * 1.75; b.cyl(.05, .06, 1.5, 0x4a3020, 0, .75, 0).box(1.6, .84, .08, 0x4a3020, 0, 1.75, 0).add(new T.CylinderGeometry(.5, .5, 1.75, 3), 0x7a2418, 0, 2.2, 0, 0, 0, 1.57, .28, 1, .28); o.add(b.mesh(M.std)); for (const s of [-1, 1]) { const l = label(t, {w: 1.45, h: .68, bg: "#e9d3a0", fg: "#201a1c"}); l.position.set(0, 1.75, s * .05); l.rotation.y = s < 0 ? Math.PI : 0; o.add(l); } o.position.set(x, 0, z); scene.add(o); items["w" + i] = {k: "w" + i, o, r: 1.6}; signs.push(["w" + i, o]); burst(x, 1.7, z, {n: 14}); }); },
@@ -455,7 +461,7 @@ export async function start({root, set, words, onLost}) {
     let ix = ctl.x, iy = ctl.y, mag = Math.min(1, Math.hypot(ix, iy)), dirYaw = null; if (paused) mag = 0;
     if (duel) { mag = 0; target = null; }
     if (mag > .08) { target = null; dirYaw = Math.atan2(ix, iy) + ctl.yaw; }
-    else if (target && !paused) { const dx = target.x - P.x, dz = target.z - P.z; target.t += dt; if (Math.hypot(dx, dz) < .25 || target.t > 12) target = null; else { dirYaw = Math.atan2(dx, dz); mag = 1; } } else mag = 0;
+    else if (target && !paused) { const dx = target.x - P.x, dz = target.z - P.z; target.t += dt; if (Math.hypot(dx, dz) < (target.r || .25) || target.t > 12) { const e = target.t <= 12 && target.e; target = null; if (e) { P.yaw = Math.atan2(dx, dz); api.onReach?.(e); } } else { dirYaw = Math.atan2(dx, dz); mag = 1; } } else mag = 0;
     const sp0 = 4.1 * set.speed / 100 * mag * (riding ? 1.9 : 1); if (dirYaw !== null) { P.yaw = lerpA(P.yaw, dirYaw, 1 - Math.exp(-dt * 14)); P.x += Math.sin(dirYaw) * sp0 * dt; P.z += Math.cos(dirYaw) * sp0 * dt; }
     if (duel) { const m = 1 - Math.exp(-dt * 7); duel.t += dt; P.x += (0 - P.x) * m; P.z += (duel.z + duel.gap - P.z) * m; P.yaw = lerpA(P.yaw, Math.PI, m); const g = duel.a.g; duel.x = (duel.x ?? duel.at[0]) * (1 - m); g.position.set(duel.x, 0, duel.z + duel.a.off); g.rotation.y = lerpA(g.rotation.y, 0, m); } else solve(P, riding ? .6 : .36); P.y = Math.abs(P.x) < 2.2 ? arch(P.z) : 0; me.speed = dirYaw !== null ? sp0 : 0; { const h = riding ? horse.tick(dt, me.speed) : 0; if (riding) { horse.g.position.set(P.x, P.y + h, P.z); horse.g.rotation.y = P.yaw; } me.g.position.set(P.x, P.y + (riding ? .8 + h : 0), P.z - (duel ? me.off : 0)); if (riding) me.speed = 0; } me.g.rotation.y = P.yaw; me.tick(dt); if (!riding) horse.tick(dt, 0);
     if (set.follow && mag > .1 && now - ctl.drag > 900) { const b = Math.abs(((P.yaw + Math.PI - ctl.yaw) % TAU + TAU + Math.PI) % TAU - Math.PI); if (b < 2.5) ctl.yaw = lerpA(ctl.yaw, P.yaw + Math.PI, 1 - Math.exp(-dt * 1.3)); }
@@ -466,7 +472,7 @@ export async function start({root, set, words, onLost}) {
     if (phys && set.physics && !paused) phys.step(Math.max(dt, .004));
     /* camera behind the player, pulled in when a wall is in the way */
     const cp = clamp(ctl.pitch, .05, 1.25), want = set.dist, hx = Math.sin(ctl.yaw) * Math.cos(cp), hz = Math.cos(ctl.yaw) * Math.cos(cp), hy = Math.sin(cp), ey = P.y + 1.4 * set.size / 100 + (riding ? .8 : 0); let d = want;
-    for (let s = .6; s < want; s += .25) { const x = P.x + hx * s, y = ey + hy * s, z = P.z + hz * s; if (rects.some(r => !r.off && x > r.x0 - .25 && x < r.x1 + .25 && z > r.z0 - .25 && z < r.z1 + .25 && y < r.h + .2)) { d = Math.max(.9, s - .3); break; } }
+    for (let s = .6; s < want; s += .25) { const x = P.x + hx * s, y = ey + hy * s, z = P.z + hz * s; if (rects.some(r => !r.off && x > r.x0 - .25 && x < r.x1 + .25 && z > r.z0 - .25 && z < r.z1 + .25 && y < r.h + .2) || camWalls.some(r => Math.abs(P.x) < 4 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && y < r.h)) { d = Math.max(.9, s - .3); break; } }
     camD += (d - camD) * (d < camD ? .35 : 1 - Math.exp(-dt * 3)); look.set(P.x, ey + .13 * camD, P.z); cam.position.set(P.x + hx * camD, Math.max(.25, ey + hy * camD), P.z + hz * camD); cam.lookAt(look);
     if (duel) { const e = 1 - Math.pow(1 - Math.min(1, duel.t / .7), 3), b = duel.a.big, D = (W < H ? 5.1 : 4.3) * (.75 + .25 * b), cz = duel.z + duel.gap / 2; v3.set(Math.sin(.95) * D, 1.75 * b, cz + Math.cos(.95) * D); cam.position.lerp(v3, e); look.lerp(new T.Vector3(0, 1.05 * b, cz), e); cam.lookAt(look); }
     if (shake > .003) { cam.position.x += rand(-shake, shake) * .5; cam.position.y += rand(-shake, shake) * .4; shake *= Math.exp(-dt * 9); }
@@ -478,7 +484,7 @@ export async function start({root, set, words, onLost}) {
     let any = false; for (let i = 0; i < NS; i++) { const o = S[i]; if (o.l <= 0) continue; any = true; o.l -= dt; if (o.l <= 0) { sp[i * 3 + 1] = -999; continue; } o.vy -= o.g * dt; o.vx *= 1 - dt * .8; o.vz *= 1 - dt * .8; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; sp[i * 3] = o.x; sp[i * 3 + 1] = o.y; sp[i * 3 + 2] = o.z; const f = Math.min(1, o.l / o.m * 1.6); sc[i * 3] = o.c[0] * f; sc[i * 3 + 1] = o.c[1] * f; sc[i * 3 + 2] = o.c[2] * f; } if (any || api.f % 30 === 0) { sg.attributes.position.needsUpdate = sg.attributes.color.needsUpdate = true; }
     for (const b of bars) if (b.g.visible) b.m.material.opacity = .26 + Math.sin(now / 300) * .08; for (const k in bangs) if (bangs[k].visible) { bangs[k].position.y = 2.75 + Math.sin(now / 250) * .08; bangs[k].lookAt(cam.position); }
     if (beacon.visible) { beacon.material.opacity = .22 + Math.sin(now / 260) * .1; if (npc[beacon.userData.k] || ["dog", "horse"].includes(beacon.userData.k)) { const p = api.pos(beacon.userData.k); beacon.position.x = p[0]; beacon.position.z = p[2]; } }
-    near = duel ? null : nearest(); marker.visible = !!near; if (near) { const p = api.pos(near.npc || near.item), h = near.npc ? 2.35 * npc[near.npc].a.big * set.size / 100 : {gate: 1.6, stone: 1.6, dog: 1.6, horse: 2.6, fire: 2.5, boat: 1.6, box: 1.3}[near.item] || (near.item?.[0] === "w" && near.item !== "water" ? 2.6 : .85); marker.position.set(p[0], p[1] + h + Math.sin(now / 180) * .08, p[2]); marker.rotation.y = now / 500; }
+    near = duel ? null : nearest(); nearK = duel ? null : nearest(KEEPERS)?.npc || null; marker.visible = !!near; if (near) { const p = api.pos(near.npc || near.item), h = near.npc ? 2.35 * npc[near.npc].a.big * set.size / 100 : {gate: 1.6, stone: 1.6, dog: 1.6, horse: 2.6, fire: 2.5, boat: 1.6, box: 1.3}[near.item] || (near.item?.[0] === "w" && near.item !== "water" ? 2.6 : .85); marker.position.set(p[0], p[1] + h + Math.sin(now / 180) * .08, p[2]); marker.rotation.y = now / 500; }
     frame?.(dt); R.render(scene, cam);
   }
   api.f = 0; ctl.yaw = 0; apply(); R.setAnimationLoop(tick);

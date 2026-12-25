@@ -1,5 +1,5 @@
 /* Kotoba Samurai: the game around the 3D world in village3d.js.
-   Missions, the eight ranks and their duels, shop quests with riddles, controls, settings, and the report of the player's settings that goes to Claude when they leave.
+   Missions, the eight ranks and their duels, shop quests with pop quizzes, controls, settings, and the report of the player's settings that goes to Claude when they leave.
    Mission text and spoken lines: data/village.json (recorded by scripts/build_voices.py). */
 (() => {
   const N = window.NIHONGO, $ = s => document.querySelector(s), esc = N.esc;
@@ -16,7 +16,7 @@
     ["look", "bright", "Brightness", "range", [50, 160, 5, "%"], 100],
     ["look", "petals", "Petals, leaves or snow", "range", [0, 100, 10, "%"], 30],
     ["look", "fog", "Distance haze", "pick", [["none", "None"], ["normal", "Normal"], ["thick", "Thick"]], "normal"],
-    ["look", "size", "Character size", "range", [70, 160, 5, "%"], 100],
+    ["look", "size", "Character size", "range", [60, 160, 5, "%"], 70],
     ["look", "hero", "You are a", "pick", [["samurai", "Samurai"], ["ninja", "Ninja"], ["viking", "Viking"], ["musketeer", "French musketeer"], ["spaniard", "Spanish swordsman"], ["knight", "English knight"], ["zulu", "Zulu warrior"], ["mali", "Mali warrior"]], "samurai"],
     ["look", "outfit", "Your colour", "pick", [["own", "Original"], ["red", "Red"], ["blue", "Blue"], ["green", "Green"], ["purple", "Purple"], ["black", "Black"], ["gold", "Gold"]], "own"],
     ["look", "shadows", "Shadows", "flag", 0, true],
@@ -29,10 +29,10 @@
     ["play", "shake", "Screen shakes on a hit", "flag", 0, true],
     ["play", "listen", "Times a shop owner says the word", "pick", [["2", "2"], ["3", "3"], ["5", "5"]], "2"],
     ["play", "foes", "Enemies on a shop quest", "pick", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], "3"],
-    ["play", "speed", "Walking speed", "range", [60, 200, 10, "%"], 100],
-    ["play", "dist", "Camera distance", "range", [3, 12, .5, " m"], 5.5],
-    ["play", "fov", "Camera width", "range", [40, 80, 5, "°"], 55],
-    ["play", "sens", "Camera turn speed", "range", [30, 250, 10, "%"], 100],
+    ["play", "speed", "Walking speed", "range", [60, 200, 10, "%"], 90],
+    ["play", "dist", "Camera distance", "range", [3, 12, .5, " m"], 10],
+    ["play", "fov", "Camera width", "range", [40, 80, 5, "°"], 60],
+    ["play", "sens", "Camera turn speed", "range", [30, 250, 10, "%"], 70],
     ["play", "follow", "Camera follows behind you", "flag", 0, true],
     ["play", "invert", "Flip up and down when looking", "flag", 0, false],
     ["play", "tap", "Tap the ground to walk there", "flag", 0, true],
@@ -51,6 +51,7 @@
   const base = Object.fromEntries(DEF.map(d => [d[1], d[5]])), set = load(KEY + ".set", {...base});
   for (const d of DEF) if (d[3] === "pick" && !d[4].some(o => o[0] === set[d[1]])) set[d[1]] = d[5];
   const note = load(KEY + ".note", {text: "", tags: []}), out = load(KEY + ".sent", {last: "", thread: "", pending: false, at: 0});
+  if (!out.last) for (const [k, v] of [["size", 100], ["speed", 100], ["dist", 5.5], ["fov", 55], ["sens", 100]]) if (set[k] === v) set[k] = base[k];   // the defaults moved to what the player asked for
   const TAGS = ["Characters look bad", "Still too cute", "Too dark", "Too bright", "Hard to walk", "Camera feels wrong", "Too easy", "Too hard", "Runs slowly", "I want more places", "I want more characters", "I want more fights", "I want more shop quests", "I want more missions", "I love it"];
   const save = load(KEY, {i: 0, found: {}, miss: {}, done: false, streak: 0, best: 0, know: {}, wins: {}, pass: {}, quest: null, quests: 0});
   const show = (d, v) => d[3] === "pick" ? d[4].find(o => o[0] === v)?.[1] : d[3] === "flag" ? (v ? "On" : "Off") : v + d[4][3];
@@ -148,7 +149,7 @@
 
   function place() {   // where everyone stands for the current mission (also used when a saved game is opened)
     const i = save.done ? 99 : save.i, at = l => DATA.missions.findIndex(m => m.line === l), M0 = i >= at("shrine") ? [2, -28.9] : i > at("bridge") ? [-1.9, -21.6] : i >= at("key") ? [-2.3, -6.6] : [1.4, 20.5]; G.moveNpc("master", ...M0);
-    for (const r of RANK) G.show(r.who, i >= at(r.who) || r.who === "viking"); G.arm(i > at("katana")); G.gate(i > at("gate"), !G.dueling() && i !== at("gate") + 1); G.light(i > at("fire")); G.lid(i > at("box")); G.ramen(i > at("order") && i < at("map")); KEEPERS.forEach(k => G.bang(k, save.quest ? save.quest.who === k && !!save.quest.later : i > 1));
+    for (const r of RANK) G.show(r.who, i >= at(r.who) || r.who === "viking"); G.arm(i > at("katana")); G.gate(i > at("gate"), !G.dueling() && i !== at("gate") + 1); G.light(i > at("fire")); G.lid(i > at("box")); G.ramen(i > at("order") && i < at("map")); KEEPERS.forEach(k => G.bang(k, save.quest ? save.quest.who === k && !!save.quest.later : true));
   }
   function mission() {
     if (save.done) return ask(); hint = 0; clock = 0; place(); const m = M(); say(m.line, {word: m.word && W(m.word).jp, showEn: m.type === "talk" || m.type === "duel"});
@@ -234,10 +235,10 @@
     }, won ? 2600 : 2200);
   }
   function close() { duel = null; ui.root.classList.remove("dueling"); ui.duel.hidden = true; G.duel(null); lastNear = ""; if (cur) card(cur); }
-  /* ---------- shop quests: hear a word (twice at most), find it in the town, solve the riddles of whoever is in the way ---------- */
+  /* ---------- shop quests: hear a word (twice at most), find it in the town, answer the pop quiz of whoever is in the way ---------- */
   let rid = null; const Q = () => save.quest && !save.quest.later ? save.quest : null, SITES = [23.6, 6.2, -7.6, -18.4, -27];
   const keepSave = () => store(KEY, save), wordId = id => N.items.get(id)?.kind === "vocab";
-  function knownIds() {   // riddles only use what has been learned: here, in the reviews, or found in the town
+  function knownIds() {   // the questions only use what has been learned: here, in the reviews, or found in the town
     const o = new Set(Object.keys(save.know).filter(id => save.know[id] > 0)); for (const [id, c] of Object.entries(N.cards())) if (c.reps > 0) o.add(id); for (const k in save.found) if (DATA.words[k]) o.add("v:" + cid(k));
     return [...o].filter(id => ["hira", "kata", "vocab", "kanji"].includes(N.items.get(id)?.kind) && !N.items.get(id).rev);
   }
@@ -253,7 +254,7 @@
     return N.D.vocab.filter(v => v.kana !== q.kana && v.kana.length < 10).map(v => [sim(v), v.kana]).sort((a, b) => b[0] - a[0]).map(x => x[1]).filter((k, i, a) => a.indexOf(k) === i).slice(0, 8);
   }
   function setUp() {   // puts the open quest into the town
-    const q = Q(); for (let i = 0; i < 4; i++) G.barrier(i, null); FOES.forEach(f => G.show(f, false)); KEEPERS.forEach(k => G.bang(k, save.quest ? save.quest.who === k && !!save.quest.later : save.done || save.i > 1)); if (!q) { G.boards(null); place(); return; }
+    const q = Q(); for (let i = 0; i < 4; i++) G.barrier(i, null); FOES.forEach(f => G.show(f, false)); KEEPERS.forEach(k => G.bang(k, save.quest ? save.quest.who === k && !!save.quest.later : true)); if (!q) { G.boards(null); place(); return; }
     const z0 = G.npc[q.who].a.g.position.z, n = q.ids.length, dir = Math.sign(z0 - q.z); place();
     q.at = q.ids.map((_, i) => { let z = z0 + (q.z - z0) * (i + 1) / (n + 1); if (z < -10.6 && z > -17.6) z = z > -14 ? -10.6 : -17.8; if (Math.abs(z + 9.2) < .8) z = -10.6; return z; });
     q.ids.forEach((_, i) => { if (i < q.won || q.got) return; G.barrier(i, q.at[i]); }); foe();
@@ -277,39 +278,28 @@
     if (lost && q.got) { const l = DATA.lines["ty_" + k], id = qid(q); save.quest = null; save.quests++; save.know[id] = Math.max(1, save.know[id] || 0); N.addCards([id]); const m = save.done ? null : M(), story = m?.type === "quest"; keepSave(); setUp(); G.beacon(null); cur = {...l, ids: ["v:ty_" + k], showEn: true}; card(cur); speak(cur.ids, k, l.jp); toast(`<b class="jp">${esc(q.jp)}</b> ${q.kana !== q.jp ? `<span>${esc(q.kana)}</span> ` : ""}<span>${esc(short(N.items.get(id).d.en))}</span>`, "good"); fx("good"); G.burst(G.P.x, 1.6, G.P.z, {n: 60}); if (story) return win(null, 3400); busy = true; return later(() => { busy = false; save.done ? ask() : mission(); }, 3400); }
     if (lost) { fx("tap"); return qcard(); }
     if (q) { q.later = null; keepSave(); setUp(); return speak(["v:on_" + k], k, DATA.lines["on_" + k].jp); }
-    box(`<div class="vd-head">${face(k)}<div><h3>${esc(w[1])}</h3><p>“Find a word for me.” You hear it ${set.listen} times and never see it written.</p></div></div><p>Follow the arrow to the word boards. ${set.foes === "1" ? "One enemy blocks" : `${set.foes} enemies block`} the way, and only a solved riddle gets you past. The riddles use words you have already learned.</p><div class="row"><button class="pri" data-k="${k}">Take the quest</button><button data-k="no">Not now</button></div>`);
+    box(`<div class="vd-head">${face(k)}<div><h3>${esc(w[1])}</h3><p>“Find a word for me.” You hear it ${set.listen} times and never see it written.</p></div></div><p>Follow the arrow to the word boards. ${!knownIds().length ? "No enemies yet: they only ask about words you have already learned." : `${set.foes === "1" ? "One enemy blocks" : `${set.foes} enemies block`} the way with a pop quiz. Each one asks a question about a word you have already learned.`}</p><div class="row"><button class="pri" data-k="${k}">Take the quest</button><button data-k="no">Not now</button></div>`);
   }
   async function takeQuest(k) { newQuest(k); setUp(); const q = Q(); await speak(["v:ask_" + k], k, DATA.lines["ask_" + k].jp); if (G && Q() === q && !q.heard) hear(); }
   function postpone() {
-    const q = Q(); if (!q) return; q.later = today(); keepSave(); endRiddle(); setUp(); G.beacon(null); G.boards(null); const l = DATA.lines["later_" + q.who], m = save.done ? null : M(); toast("Saved for another day. This quest starts again tomorrow, or talk to the shop owner to go on sooner."); speak(["v:later_" + q.who], q.who, l.jp);
+    const q = Q(); if (!q) return; q.later = today(); keepSave(); endQuiz(); setUp(); G.beacon(null); G.boards(null); const l = DATA.lines["later_" + q.who], m = save.done ? null : M(); toast("Saved for another day. This quest starts again tomorrow, or talk to the shop owner to go on sooner."); speak(["v:later_" + q.who], q.who, l.jp);
     if (m?.type === "quest") { save.i++; keepSave(); } later(() => { if (Q()) return; save.done ? ask() : mission(); }, 3600);
   }
-  /* a riddle: retried until it is right */
-  const KANA = [..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわん"];
-  function startRiddle() {
-    const q = Q(), id = q.ids[q.won], x = info(id), n = x.kind === "word" ? [...x.read].length : 0, kinds = x.kind !== "word" ? ["pick"] : ["riddle", ...(n > 1 && n < 8 ? ["spell", "gap"] : []), "pick"]; rid = {foe: FOES[q.won % 3], id, x, type: kinds[(q.won + save.quests) % kinds.length], tries: 0, lock: false}; G.pause(false); ui.root.classList.add("riddling"); G.beacon(null); G.face(rid.foe); speak(["v:stop_" + rid.foe], rid.foe, DATA.lines["stop_" + rid.foe].jp); drawRiddle();
+  /* a pop quiz: one plain question with four answers, asked again until it is right */
+  function startQuiz() {
+    const q = Q(), id = q.ids[q.won]; rid = {foe: FOES[q.won % 3], id, x: info(id), tries: 0, lock: false}; G.pause(false); ui.root.classList.add("quizzing"); G.beacon(null); G.face(rid.foe); speak(["v:stop_" + rid.foe], rid.foe, DATA.lines["stop_" + rid.foe].jp); drawQuiz();
   }
-  function drawRiddle() {
-    const d = rid, x = d.x, q = Q(), ks = [...x.read], hira = !/[ァ-ヶ]/.test(x.read), alt = hira ? KANA : KANA.map(c => window.KANA.toK(c)); let head, body, ask1; d.lock = false; d.opts = null;
-    const btns = (o, cls) => { d.opts = o; return `<div class="vd-o ${cls}">${o.map((t, i) => `<button data-r="${i}"><span class="jp">${esc(t.t)}</span></button>`).join("")}</div>`; };
-    if (d.type === "pick") { let k = question(d.id); for (let i = 0; i < 20 && k.play; i++) k = question(d.id); head = k.head; ask1 = k.sub; d.opts = k.opts; body = `<div class="vd-o ${k.kind} ${k.key}">${k.opts.map((o, i) => `<button data-r="${i}"><span class="${k.key === "mean" ? "" : "jp"}">${esc(o.t)}</span>${o.sub ? `<small class="jp">${esc(o.sub)}</small>` : ""}</button>`).join("")}</div>`; }
-    else if (d.type === "riddle") { const o = sample([x, ...others(x, "big", 3, [...Array(8).keys()].find(k => pool(k).includes(d.id)))], 4); ask1 = "What am I?"; head = `<p class="vd-rid">I have <b>${ks.length}</b> kana. I start with <b class="jp">${esc(ks[0])}</b> and end with <b class="jp">${esc(ks.at(-1))}</b>. ${x.cat ? `Look for me under “${esc(x.cat)}”.` : ""} In English I am “<b>${esc([...x.mean][0])}${"·".repeat(Math.max(0, x.mean.length - 1))}</b>”.</p>`; body = btns(o.map(v => ({t: v.big, ok: v.id === x.id})), "big"); }
-    else if (d.type === "gap") { const i = d.gi ??= Math.random() * ks.length | 0, o = sample([ks[i], ...sample(alt.filter(c => c !== ks[i]), 3)], 4); ask1 = "Which kana is missing?"; head = `<div class="vd-big jp word">${ks.map((c, j) => j === i ? `<u>？</u>` : esc(c)).join("")}</div><div class="vd-mean">${esc(x.pic || "")} ${esc(x.mean)}</div>`; body = btns(o.map(c => ({t: c, ok: c === ks[i]})), "big four"); }
-    else { ask1 = "Put the kana in order"; d.tiles = d.tiles || sample([...ks, ...sample(alt.filter(c => !ks.includes(c)), 2)], 99); d.put = []; head = `<div class="vd-mean">${esc(x.pic || "")} ${esc(x.mean)}</div><div class="vd-slots jp">${ks.map((_, i) => `<button data-s="${i}" aria-label="Letter ${i + 1}"></button>`).join("")}</div>`; body = `<div class="vd-tiles jp">${d.tiles.map((c, i) => `<button data-l="${i}">${esc(c)}</button>`).join("")}</div>`; }
-    ui.duel.hidden = false; ui.duel.innerHTML = `<div class="vd-top"><span>${esc(WHO[d.foe][1])}, riddle ${q.won + 1} of ${q.ids.length}: ${ask1}</span><button data-q="back">Step back</button></div><div class="vd-q">${head}${d.tries ? `<p class="vd-tip">${d.tries > 1 ? `Hint: <span class="jp">${esc(x.big)}</span> (${esc(x.read)}) means “${esc(x.mean)}”.` : "Not right yet. Try again."}</p>` : ""}</div>${body}`;
+  function drawQuiz() {
+    const d = rid, x = d.x, q = Q(); let k = question(d.id); for (let i = 0; i < 20 && k.play; i++) k = question(d.id); d.lock = false; d.opts = k.opts;   // no listening questions: the enemy is talking
+    ui.duel.hidden = false; ui.duel.innerHTML = `<div class="vd-top"><span>${esc(WHO[d.foe][1])}, question ${q.won + 1} of ${q.ids.length}: ${k.sub}</span><button data-q="back">Step back</button></div><div class="vd-q">${k.head}${d.tries ? `<p class="vd-tip">${d.tries > 1 ? `Hint: <span class="jp">${esc(x.big)}</span> (${esc(x.read)}) means “${esc(x.mean)}”.` : "Not right yet. Try again."}</p>` : ""}</div><div class="vd-o ${k.kind} ${k.key}">${k.opts.map((o, i) => `<button data-r="${i}"><span class="${k.key === "mean" ? "" : "jp"}">${esc(o.t)}</span>${o.sub ? `<small class="jp">${esc(o.sub)}</small>` : ""}</button>`).join("")}</div>`;
   }
   function judge(ok) {
     const d = rid; if (!d || d.lock) return; d.lock = true; fx(ok ? "good" : "bad"); const k = save.know, line = (ok ? "ok_" : "no_") + d.foe;
-    if (ok) { if (!d.tries) k[d.id] = Math.min(5, (k[d.id] || 0) + 1); const q = Q(); G.barrier(q.won, null); q.won++; keepSave(); speak([...d.x.rec, "v:" + line], d.foe, DATA.lines[line].jp); ui.duel.querySelectorAll("[data-r],[data-l],[data-s]").forEach(b => b.disabled = true); later(() => { if (rid !== d) return; const p = G.pos(d.foe); G.burst(p[0], 1.2, p[2], {n: 70, cols: [0x7a4dff, 0xffffff, 0x3a3f4a]}); endRiddle(); foe(); G.beacon([0, 0, q.z]); qcard(); toast(q.won < q.ids.length ? "The way is open. Keep going!" : "The way is clear. Find the word!", "good"); }, 1500); }
-    else { d.tries++; if (d.tries === 1 && k[d.id] > 1) k[d.id]--; keepSave(); speak(["v:" + line], d.foe, DATA.lines[line].jp); later(() => { if (rid === d) drawRiddle(); }, 1300); }
+    if (ok) { if (!d.tries) k[d.id] = Math.min(5, (k[d.id] || 0) + 1); const q = Q(); G.barrier(q.won, null); q.won++; keepSave(); speak([...d.x.rec, "v:" + line], d.foe, DATA.lines[line].jp); ui.duel.querySelectorAll("[data-r]").forEach(b => b.disabled = true); later(() => { if (rid !== d) return; const p = G.pos(d.foe); G.burst(p[0], 1.2, p[2], {n: 70, cols: [0x7a4dff, 0xffffff, 0x3a3f4a]}); endQuiz(); foe(); G.beacon([0, 0, q.z]); qcard(); toast(q.won < q.ids.length ? "The way is open. Keep going!" : "The way is clear. Find the word!", "good"); }, 1500); }
+    else { d.tries++; if (d.tries === 1 && k[d.id] > 1) k[d.id]--; keepSave(); speak(["v:" + line], d.foe, DATA.lines[line].jp); later(() => { if (rid === d) drawQuiz(); }, 1300); }
   }
-  function endRiddle() { if (!rid) return; rid = null; ui.root.classList.remove("riddling"); ui.duel.hidden = true; lastNear = ""; const q = Q(); if (q) { G.beacon(q.got ? q.who : [0, 0, q.z]); qcard(); } }
-  function riddleTap(b) {
-    const d = rid; if (!d || d.lock) return; if (b.dataset.r) { const i = +b.dataset.r, ok = d.opts[i].ok; b.classList.add(ok ? "yes" : "no"); return judge(ok); }
-    const S = [...ui.duel.querySelectorAll("[data-s]")], T = [...ui.duel.querySelectorAll("[data-l]")]; if (b.dataset.l) { if (d.put.length >= S.length) return; d.put.push(+b.dataset.l); fx("tap"); } else if (b.dataset.s) d.put.splice(+b.dataset.s, 1);
-    S.forEach((s, i) => { s.textContent = d.put[i] == null ? "" : d.tiles[d.put[i]]; }); T.forEach((t, i) => { t.disabled = d.put.includes(i); });
-    if (d.put.length === S.length) { const ok = d.put.map(i => d.tiles[i]).join("") === d.x.read; S.forEach(s => s.classList.add(ok ? "yes" : "no")); judge(ok); }
-  }
+  function endQuiz() { if (!rid) return; rid = null; ui.root.classList.remove("quizzing"); ui.duel.hidden = true; lastNear = ""; const q = Q(); if (q) { G.beacon(q.got ? q.who : [0, 0, q.z]); qcard(); } }
+  function quizTap(b) { const d = rid; if (!d || d.lock) return; const ok = d.opts[+b.dataset.r].ok; b.classList.add(ok ? "yes" : "no"); judge(ok); }
   function board(i) {
     const q = Q(); if (!q || q.got) return; const t = q.boards[i];
     if (t === q.kana) { q.got = true; keepSave(); const p = G.pos("w" + i); G.burst(p[0], 1.8, p[2], {n: 80}); fx("good"); toast(`<b class="jp">${esc(q.kana)}</b> That's the word!`, "good"); speak(["c:" + qid(q).slice(2)], null, q.kana); setUp(); return; }
@@ -332,10 +322,10 @@
     const o = ["ramen", "medicine", "stone"].sort(() => Math.random() - .5); ui.modal.hidden = false;
     ui.modal.innerHTML = `<div class="vl-box"><h3>Order in Japanese</h3><p>You want ramen. What do you say?</p>${o.map(k => `<button class="vl-opt jp" data-o="${k}">${esc(W(k).jp)}をください。${set.ro ? `<small>${esc(N.romaOf(W(k).kana))} o kudasai</small>` : ""}</button>`).join("")}</div>`;
   }
-  function act() {
-    if (!G || busy || sheet || duel || rid || !ui.modal.hidden) return; const n = G.near(), m = save.done ? null : M(), c = G.carrying(); if (!n) { if (G.riding()) { G.ride(false); lastNear = ""; } else if (G.kick()) fx("kick"); return; } if (n.npc && G.riding()) G.ride(false);
-    if (n.npc && KEEPERS.includes(n.npc)) { G.wave("me"); if (!save.done && save.i < 2) { fx("tap"); return toast("Do what the master asks first."); } G.drop(true); return keeper(n.npc); }
-    if (Q()) { if (FOES.includes(n.npc)) return startRiddle(); if (n.npc) { fx("tap"); return toast("Finish the shop quest first, or tap Later to postpone it."); } if (/^w\d$/.test(n.item)) return board(+n.item[1]); if (n.item === "gate") return toast("The gate is locked."); if (n.item === "horse") { G.ride(true); fx("neigh"); return; } fx("tap"); toast(nameOf(n.item)); return speak(["c:" + cid(n.item)], null, W(n.item).kana); }
+  function act(want) {
+    if (!G || busy || sheet || duel || rid || !ui.modal.hidden) return; const n = want || G.near(), m = save.done ? null : M(), c = G.carrying(); if (!n) { if (G.riding()) { G.ride(false); lastNear = ""; } else if (G.kick()) fx("kick"); return; } if (n.npc && G.riding()) G.ride(false);
+    if (n.npc && KEEPERS.includes(n.npc)) { G.wave("me"); G.drop(true); return keeper(n.npc); }
+    if (Q()) { if (FOES.includes(n.npc)) return startQuiz(); if (n.npc) { fx("tap"); return toast("Finish the shop quest first, or tap Later to postpone it."); } if (/^w\d$/.test(n.item)) return board(+n.item[1]); if (n.item === "gate") return toast("The gate is locked."); if (n.item === "horse") { G.ride(true); fx("neigh"); return; } fx("tap"); toast(nameOf(n.item)); return speak(["c:" + cid(n.item)], null, W(n.item).kana); }
     if (n.npc) {
       G.wave("me");
       if (m && n.npc === m.to) {
@@ -365,11 +355,11 @@
   let lastNear = "";
   function frame(dt) {
     played += dt; clock += dt; if (duel) { const d = duel; if (d.limit && !d.lock && !sheet) { d.left -= dt; const b = ui.duel.querySelector(".vd-time i"); if (b) b.style.transform = `scaleX(${Math.max(0, d.left / d.limit)})`; if (d.left <= 0) answer(-1); } } if (G.beaconPos() && !duel && !rid) { const p = G.beaconPos(), dx = p.x - G.P.x, dz = p.z - G.P.z, y = G.ctl.yaw, f = -(dx * Math.sin(y) + dz * Math.cos(y)), e = dx * Math.cos(y) - dz * Math.sin(y), l = Math.hypot(dx, dz); ui.arrow.hidden = l < 2.2; ui.arrow.firstChild.style.transform = `rotate(${Math.atan2(e, f)}rad)`; const t = Math.round(l) + " m"; if (ui.arrow.lastChild.textContent !== t) ui.arrow.lastChild.textContent = t; } else ui.arrow.hidden = true;
-    if (busy || duel || rid) { ui.act.hidden = true; ui.tag.hidden = true; lastNear = ""; return; }
+    if (busy || duel || rid) { ui.act.hidden = ui.talk.hidden = true; ui.tag.hidden = true; lastNear = ""; return; }
     const qz = Q(), m = save.done ? null : M(), z = qz ? null : save.done ? free : m.type === "zone" ? m.word : null;
     if (z && ZONE[z]) { const p = G.pos(z); if (Math.hypot(p[0] - G.P.x, p[2] - G.P.z) < ZONE[z]) { speak(["c:" + cid(z)], null, W(z).kana); return save.done ? freeHit(z) : win(z, z === "shrine" ? 0 : 1900); } }
     if (!qz && set.hints === "auto" && clock > 40 && !G.beaconOn()) { const t = save.done ? free : m.type === "bring" && G.carrying() === m.word ? m.to : m.word || m.to; G.beacon(t); }
-    const n = G.near(), id = (n ? (n.npc || n.item) + (G.carrying() || "") + set.names : "kick") + G.riding(); if (id === lastNear) return; lastNear = id;
+    const n = G.near(), id = (n ? (n.npc || n.item) + (G.carrying() || "") + set.names : "kick") + G.riding() + G.keeperNear(); if (id === lastNear) return; lastNear = id; const kp = n?.npc !== G.keeperNear() && G.keeperNear(); ui.talk.hidden = !kp; if (kp) ui.talk.textContent = `Talk to the ${WHO[kp][1].toLowerCase()}`;
     ui.act.hidden = false; ui.act.textContent = !n ? (G.riding() ? "Get off" : set.physics ? "Kick" : "…") : FOES.includes(n.npc) ? "Answer" : /^w\d$/.test(n.item || "") ? "Take" : n.npc ? (G.carrying() && !KEEPERS.includes(n.npc) ? "Give" : m?.type === "duel" && m.to === n.npc ? "Fight" : "Talk") : VERB[n.item] || "Take"; ui.act.classList.toggle("dim", !n && !G.riding());
     const k = /^w\d$/.test(n?.item || "") ? null : n?.item, on = k && set.names !== "never" && (set.names === "always" || save.found[k]); ui.tag.hidden = !k || set.names === "never"; if (k) ui.tag.innerHTML = on ? `<b class="jp">${esc(W(k).jp)}</b>${set.ro ? ` <i>${esc(N.romaOf(W(k).kana))}</i>` : ""}` : "?";
   }
@@ -419,21 +409,21 @@
     if (G || startAt) return; startAt = 1; btn && (btn.disabled = true, btn.textContent = "Opening the gate…"); audioOn(); window.TOONS?.voice?.unlock();
     const left = out.pending && changed() ? sendAndShow() : null;
     const root = document.createElement("div"); root.className = "vl-game"; root.setAttribute("role", "application"); root.setAttribute("aria-label", "Kotoba Samurai, a 3D game");
-    root.innerHTML = `<div class="vl-load">侍<span>Building the castle town…</span></div><div class="vl-stick" hidden><i></i></div><div class="vl-top"><div class="vl-card" aria-live="polite"></div><div class="vl-vs"></div><div class="vl-side"><button data-a="set" aria-label="Settings">⚙</button><button data-a="leave">Leave town</button></div></div><div class="vl-bar"></div><div class="vl-duel" hidden></div><div class="vl-arrow" hidden><i>⬆</i><b></b></div><div class="vl-toast" role="status"></div><div class="vl-tag" hidden></div><button class="vl-act" hidden></button><div class="vl-modal" hidden></div><div class="vl-sheet" hidden></div>`;
-    const q = s => root.querySelector(s); ui = {root, card: q(".vl-card"), bar: q(".vl-bar"), duel: q(".vl-duel"), vs: q(".vl-vs"), arrow: q(".vl-arrow"), toast: q(".vl-toast"), tag: q(".vl-tag"), act: q(".vl-act"), modal: q(".vl-modal"), sheet: q(".vl-sheet"), stick: q(".vl-stick"), knob: q(".vl-stick i")};
+    root.innerHTML = `<div class="vl-load">侍<span>Building the castle town…</span></div><div class="vl-stick" hidden><i></i></div><div class="vl-top"><div class="vl-card" aria-live="polite"></div><div class="vl-vs"></div><div class="vl-side"><button data-a="set" aria-label="Settings">⚙</button><button data-a="leave">Leave town</button></div></div><div class="vl-bar"></div><div class="vl-duel" hidden></div><div class="vl-arrow" hidden><i>⬆</i><b></b></div><div class="vl-toast" role="status"></div><div class="vl-tag" hidden></div><button class="vl-act" hidden></button><button class="vl-talk" hidden></button><div class="vl-modal" hidden></div><div class="vl-sheet" hidden></div>`;
+    const q = s => root.querySelector(s); ui = {root, card: q(".vl-card"), bar: q(".vl-bar"), duel: q(".vl-duel"), vs: q(".vl-vs"), arrow: q(".vl-arrow"), toast: q(".vl-toast"), tag: q(".vl-tag"), act: q(".vl-act"), talk: q(".vl-talk"), modal: q(".vl-modal"), sheet: q(".vl-sheet"), stick: q(".vl-stick"), knob: q(".vl-stick i")};
     root.style.setProperty("--vt", set.text / 100); root.dataset.side = set.side; document.body.append(root); document.documentElement.classList.add("vl-on"); root.oncontextmenu = e => e.preventDefault();
     try {
       const [m, d] = await Promise.all([import("./village3d.js"), DATA || fetch("data/village.json").then(r => r.json()), lessons()]); DATA = d; if (!root.isConnected) { startAt = 0; return; }
       G = await m.start({root, set, words: DATA.words, onLost: () => { if (ui) { toast("The graphics stopped. Leave the town and enter again.", "bad"); } }});
     } catch (e) { console.error(e); startAt = 0; root.remove(); document.documentElement.classList.remove("vl-on"); ui = null; lobby(); $("#vl-status").textContent = /webgl/i.test(e?.message || "") ? "This browser can't show 3D graphics. Try an up-to-date Chrome, Edge or Safari." : "The town couldn't load. Check your connection and try again."; return; }
-    q(".vl-load").remove(); startAt = 0; busy = false; free = null; sheet = null; lastNear = ""; played = 0; ui.off = controls(root); G.onFrame(frame); music(true);
+    q(".vl-load").remove(); startAt = 0; busy = false; free = null; sheet = null; lastNear = ""; played = 0; ui.off = controls(root); G.onReach = act; G.onFrame(frame); music(true);
     save.i = Math.min(save.i, DATA.missions.length - 1); place(); if (save.done) G.warp(0, -27, Math.PI); else if (save.i) { const m0 = M(), p = G.pos(m0.to); G.warp(0, p[2] + 2.6, Math.PI); }
     root.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; const a = b.dataset.a;
-      if (b === ui.act) return act(); if (a === "again") { hint = Math.max(hint, 0); return speak(cur.ids, cur.who, cur.jp); } if (a === "hint") return hintNow(); if (a === "qhear") return hear(); if (a === "later") return postpone(); if (a === "set") return sheet ? closeSheet() : openSheet("look"); if (a === "leave") return leave(true);
+      if (b === ui.act) return act(); if (b === ui.talk) return act({npc: G.keeperNear()}); if (a === "again") { hint = Math.max(hint, 0); return speak(cur.ids, cur.who, cur.jp); } if (a === "hint") return hintNow(); if (a === "qhear") return hear(); if (a === "later") return postpone(); if (a === "set") return sheet ? closeSheet() : openSheet("look"); if (a === "leave") return leave(true);
       const t = b.dataset.t; if (t === "x") return closeSheet(); if (t === "reset") { DEF.filter(d => d[0] === sheet).forEach(d => { if (set[d[1]] !== d[5]) { set[d[1]] = d[5]; changedOne(d[1]); } }); root.dataset.side = set.side; return openSheet(sheet); } if (t) return openSheet(t);
       const o = b.dataset.o; if (o) { ui.modal.hidden = true; if (o === "ramen") { G.ramen(true); say("served", {showEn: true}); return win("ramen", 3200); } return wrong(o); }
-      if (b.dataset.o2) return answer(+b.dataset.o2); const dq = b.dataset.q; if (dq === "ear") return speak(duel.cur.rec, null, duel.cur.say); if (dq === "ok") return lessonNext(); if (dq === "quit") return close(); if (dq === "back") return endRiddle(); if (b.dataset.r || b.dataset.l || b.dataset.s) return riddleTap(b);
+      if (b.dataset.o2) return answer(+b.dataset.o2); const dq = b.dataset.q; if (dq === "ear") return speak(duel.cur.rec, null, duel.cur.say); if (dq === "ok") return lessonNext(); if (dq === "quit") return close(); if (dq === "back") return endQuiz(); if (b.dataset.r) return quizTap(b);
       if (b.dataset.k) { ui.modal.hidden = true; if (b.dataset.k !== "no") takeQuest(b.dataset.k); return; }
       const dd = b.dataset.d; if (dd) { ui.modal.hidden = true; if (dd !== "no") fight(+b.dataset.n, dd === "test"); return; }
       const mm = b.dataset.m; if (mm === "free") { ui.modal.hidden = true; G.party(false); G.mood(null); ask(); } if (mm === "new") { ui.modal.hidden = true; restart(); G.party(false); G.mood(null); free = null; G.warp(0, 25, Math.PI); mission(); }
@@ -457,7 +447,7 @@
     $("#vl-body").innerHTML = `<div class="vl-hero"><div><p class="jp vl-big">言葉の侍</p><p>${save.done ? "Story finished. Keep training with every warrior." : started ? `Mission ${save.i + 1} of 29` : "29 missions, 8 ranks, 8 warriors to beat"}</p><button class="pri" id="vl-go">${started ? "Continue" : "Enter the town"}</button>${started ? ` <button id="vl-new">Start again</button>` : ""}</div></div>
       <div id="vl-status" class="vl-status" role="status">${out.pending && changed() ? "Settings from last time haven't reached Claude yet. They'll be sent when you enter." : ""}</div>
       ${save.quest ? `<p class="vl-status">Open shop quest from the ${esc(WHO[save.quest.who][1].toLowerCase())}${save.quest.later === N.today() ? ", saved for tomorrow" : ". It goes on when you enter"}.</p>` : ""}<h3>Your path</h3><ol class="vl-road">${RANK.map(r => { const all = pool(r.n).length, got = all ? learned(r.n) : 0, w = WHO[r.who]; return `<li class="${ok(r.n) ? "ok" : r === nowAt ? "now" : ""}"><span class="vl-crest jp">${w[0]}</span><div><b>${esc(r.stage)}</b><span>${esc(r.what)}. Guard: ${esc(w[1])}, ${esc(w[2])}</span><div class="vd-prog"><i style="width:${all ? got / all * 100 : 0}%"></i></div></div><small>${ok(r.n) ? "Passed<br>" : ""}${got} / ${all}</small></li>`; }).join("")}</ol>
-      <p class="small muted">Before a duel you learn a few new things, then each right answer is a sword stroke and each wrong one costs you a life. Anything you miss twice goes into your reviews. Shop owners also give quests: listen to a word, find it, and solve the riddles of the enemies on the way. Shop quests done: ${save.quests}.</p>
+      <p class="small muted">Before a duel you learn a few new things, then each right answer is a sword stroke and each wrong one costs you a life. Anything you miss twice goes into your reviews. Shop owners also give quests: listen to a word, find it, and answer the pop quizzes of the enemies on the way. Shop quests done: ${save.quests}.</p>
       <p class="small muted"><b>Phone:</b> slide your left thumb to walk and your right thumb to look, or tap the ground. <b>Computer:</b> arrow keys or WASD, drag to look, E to act, 1 to 4 to answer, H for a hint. ⚙ changes how the game looks and plays. When you tap Leave town, anything you changed is sent to Claude as a comment, so the game can be adjusted for you.</p>
       <p class="small muted">Voices: <span class="jp">VOICEVOX:玄野武宏</span>, <span class="jp">VOICEVOX:白上虎太郎</span>, <span class="jp">VOICEVOX:青山龍星</span> and <span class="jp">VOICEVOX:剣崎雌雄</span>. 3D by three.js, physics by Jolt.</p>`;
     $("#vl-go").onclick = e => enter(e.target); if ($("#vl-new")) $("#vl-new").onclick = e => { restart(); enter(e.target); };
@@ -484,10 +474,11 @@ html.vl-on,html.vl-on body{overflow:hidden}
 .vl-tag{position:absolute;right:20px;bottom:158px;background:#fffdf8;border:2px solid #201a1c;border-radius:10px;padding:3px 10px;font-size:1.1em;pointer-events:none}.vl-tag i{font-style:normal;font-size:.8em;color:#9a4d00}.vl-game[data-side=right] .vl-tag{right:auto;left:20px}
 .vl-toast{position:absolute;left:50%;top:36%;transform:translate(-50%,12px);opacity:0;transition:.2s;background:#201a1ce6;color:#fff;border-radius:14px;padding:10px 16px;font-size:1.05em;text-align:center;max-width:88vw;pointer-events:none}.vl-toast.on{opacity:1;transform:translate(-50%,0)}.vl-toast b.jp{font-size:1.5em}.vl-toast i{font-style:normal;color:#ffd98a}.vl-toast.good{background:#1d6a40ee}.vl-toast.bad{background:#7a2a20ee}
 .vl-stick{position:absolute;left:0;top:0;width:110px;height:110px;border-radius:50%;border:3px solid #fffc;background:#0003;pointer-events:none}.vl-stick i{position:absolute;left:29px;top:29px;width:46px;height:46px;border-radius:50%;background:#fffd}
-.vl-duel[hidden],.vl-stick[hidden],.vl-modal[hidden],.vl-sheet[hidden],.vl-act[hidden],.vl-tag[hidden]{display:none}
+.vl-duel[hidden],.vl-stick[hidden],.vl-modal[hidden],.vl-sheet[hidden],.vl-act[hidden],.vl-talk[hidden],.vl-tag[hidden]{display:none}
+.vl-talk{position:absolute;right:126px;bottom:76px;min-height:52px;max-width:132px;border-radius:26px!important;background:#f2c13a!important;font-size:15px;font-weight:800;line-height:1.15;padding:4px 14px}.vl-game[data-side=right] .vl-talk{right:auto;left:126px}
 .vl-modal{position:absolute;inset:0;display:grid;place-items:center;background:#0006;padding:16px}.vl-box{background:#fffdf8;border:2px solid #201a1c;border-radius:16px;padding:18px;width:min(420px,100%)}.vl-box .row{margin-top:10px}.vl-opt{display:block;width:100%;margin-top:8px;min-height:56px;font-size:1.15em;font-weight:700}.vl-opt small{display:block;font:500 13px system-ui;color:#9a4d00}.vl-box .pri{background:#c8291c;color:#fff}
-.vl-vs{display:none;flex:1;gap:8px}.riddling .vl-bar,.riddling .vl-card,.riddling [data-a=leave]{display:none}.vl-arrow{position:absolute;left:14px;bottom:52px;display:flex;align-items:center;gap:8px;background:#17131acc;color:#fff;border-radius:30px;padding:5px 14px 5px 6px;pointer-events:none;font-size:15px}.vl-arrow[hidden]{display:none}.vl-arrow i{font-style:normal;font-size:24px;line-height:38px;width:38px;text-align:center;border-radius:50%;background:#f2c13a;color:#201a1c}.vl-game[data-side=right] .vl-arrow{left:auto;right:14px}
-.vd-rid{font-size:1.15em;line-height:1.6;margin:4px 0}.vd-rid b{color:#ffd98a}.vd-big u{color:#ffd98a}.vd-o.four{grid-template-columns:repeat(4,1fr)}.vd-slots,.vd-tiles{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:10px}.vl-duel .vd-slots button,.vl-duel .vd-tiles button{width:50px;height:54px;padding:0;font-size:1.5em;font-weight:700}.vl-duel .vd-slots button{background:#fff2;color:#fff;border-color:#ffd98a}.vl-duel .vd-slots .yes{background:#1d6a40}.vl-duel .vd-slots .no{background:#8c1f1a}.vl-duel .vd-tiles button:disabled{opacity:.25}.vl-cb [data-a=qhear],.vl-cb [data-a=later]{width:62px;font-size:15px;font-weight:700}.vl-cb button:disabled{opacity:.45}
+.vl-vs{display:none;flex:1;gap:8px}.quizzing .vl-bar,.quizzing .vl-card,.quizzing [data-a=leave]{display:none}.vl-arrow{position:absolute;left:14px;bottom:52px;display:flex;align-items:center;gap:8px;background:#17131acc;color:#fff;border-radius:30px;padding:5px 14px 5px 6px;pointer-events:none;font-size:15px}.vl-arrow[hidden]{display:none}.vl-arrow i{font-style:normal;font-size:24px;line-height:38px;width:38px;text-align:center;border-radius:50%;background:#f2c13a;color:#201a1c}.vl-game[data-side=right] .vl-arrow{left:auto;right:14px}
+.vl-cb [data-a=qhear],.vl-cb [data-a=later]{width:62px;font-size:15px;font-weight:700}.vl-cb button:disabled{opacity:.45}
 .dueling .vl-vs{display:flex}.dueling .vl-card,.dueling .vl-bar,.dueling [data-a=leave]{display:none}.vd-f{flex:1;display:flex;gap:7px;align-items:center;background:#17131acc;color:#fff;border-radius:10px;padding:5px 7px;min-width:0;max-width:300px;font-size:14px}.vd-f>div{flex:1;min-width:0}.vd-f b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vd-f img{margin:0;width:38px;height:38px}.them{text-align:right;margin-left:auto}
 .vd-hp{display:flex;gap:2px;margin-top:4px}.vd-hp i{flex:1;height:10px;border-radius:2px;background:#fff3}.vd-hp .on{background:#4cc06a}.them .vd-hp{transform:scaleX(-1)}.them .vd-hp .on{background:#e0402c}
 .vl-duel{position:absolute;left:0;right:0;bottom:0;max-height:60%;overflow-y:auto;background:#17131af2;color:#fff;border-top:3px solid #c8291c;padding:8px 12px 14px;touch-action:pan-y}.vl-duel>*{max-width:640px;margin-left:auto;margin-right:auto}
