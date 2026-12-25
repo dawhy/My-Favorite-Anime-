@@ -1,0 +1,16 @@
+polyhaven-textures-asphalt-and-bitumen/asphalt_02
+polyhaven-textures-brick-and-block-2/concrete_pavement
+polyhaven-textures-brick-and-block-2/japanese_stone_wall
+polyhaven-textures-ceramic/grey_roof_tiles
+polyhaven-textures-concrete-3/red_plaster_weathered
+polyhaven-textures-concrete-3/white_plaster_02
+polyhaven-textures-ground-and-terrain-3/leaves_forest_ground
+polyhaven-textures-ground-and-terrain-5/withered_grass
+polyhaven-textures-ground-and-terrain/dirt_floor
+polyhaven-textures-stone-3/rock_face_03
+polyhaven-textures-textiles-and-leather/brown_leather
+polyhaven-textures-textiles-and-leather/cotton_jersey
+polyhaven-textures-textiles-and-leather/fabric_leather_01
+polyhaven-textures-wood-3/sakura_bark
+polyhaven-textures-wood-3/weathered_planks
+polyhaven-textures-wood-4/wood_table_001
