@@ -56,6 +56,7 @@ def eyemat(iris=(.055,.024,.010)):
     g=N('eyeF'); d=g.n('Attribute',attribute_name='er').outputs[2]; a=g.n('Attribute',attribute_name='rest').outputs[1]; ray=g.noise(1.,4,g.n('VectorMath',operation='SCALE',i_Scale=1.).outputs[0]) ; 
     fib=g.n('TexNoise',i_Scale=2600.,i_Detail=3.,i_Vector=a).outputs[0]; ic=g.mix(g.ramp(fib,.35,.7),iris,[min(1,x*3.2) for x in iris]); ic=g.mix(g.ramp(d,.20,.44,.0,.0),ic,ic); ic=g.mix(g.ramp(d,.38,.47),ic,(.006,.004,.003)); sc=g.mix(g.ramp(d,.6,1.1),(.62,.58,.55),(.50,.30,.26)); v=g.noise(420,6,a,.75,2.); sc=g.mix(g.math('MULTIPLY',g.ramp(v,.60,.68),g.ramp(d,.55,.95,0,.55)),sc,(.42,.08,.06)); c=g.mix(g.ramp(d,.455,.50),ic,sc); c=g.mix(g.ramp(d,.185,.205,1,0),c,(.001,.001,.001)); g.pbr(c,.35,Coat_Weight=1.,Coat_Roughness=.015,Coat_IOR=1.45,Subsurface_Weight=.1,Subsurface_Scale=.002); return g.m
 # ---------------------------------------------------------------- hair grown from the scalp
+HLF=([0,30,52,70,84,96,112,140,180],[29,28,21,4,-4,0,-14,-36,-43])
 HL=([0,30,52,70,84,96,112,140,180],[37,35,24,3,-4,0,-14,-36,-43])
 def scalpfn(P,c,line=HL,sd=1,soft=5):
     v=P-c; az=np.degrees(np.arctan2(abs(v[:,0]),-v[:,1])); el=np.degrees(np.arctan2(v[:,2],np.hypot(v[:,0],v[:,1]))); h=np.interp(az,*line)+2.2*noise3(P,120,sd); return np.clip((el-h)/soft+.5,0,1)
@@ -70,8 +71,8 @@ BLACK=[(.0035,.003,.0028),(.006,.0048,.004),(.0025,.002,.002)]
 def curves(name,P,rad,mat):
     rad=rad*(1.45 if name not in('lash','brow','beard') else 1.)
     return strands(name,P,rad,mat)
-def grow(H,L,dirfn,n=30000,G=700,K=22,grav=.5,stiff=.55,off=.002,clump=.55,frizz=.004,mat=None,rad=.00006,where=None,curl=0,cf=55,line=HL,sd=0,cp=1.3,name='hair',trees=(),tsd=0,lsd=.18,lay=0.):
-    r=np.random.default_rng(sd); P,I=H.P,H.I; T=P[I]; ar=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1); ce=T.mean(1); w=ar*(scalpfn(ce,H.c,line)>.5)*(H.ear[I].mean(1)<.3)
+def grow(H,L,dirfn,n=30000,G=700,K=22,grav=.5,stiff=.55,off=.002,clump=.55,frizz=.004,mat=None,rad=.00006,where=None,curl=0,cf=55,line=None,sd=0,cp=1.3,name='hair',trees=(),tsd=0,lsd=.18,lay=0.):
+    line=line or H.line; r=np.random.default_rng(sd); P,I=H.P,H.I; T=P[I]; ar=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1); ce=T.mean(1); w=ar*(scalpfn(ce,H.c,line)>.5)*(H.ear[I].mean(1)<.3)
     if where is not None: w=w*where(ce-H.c)
     def pick(m):
         f=r.choice(len(I),m,p=w/w.sum()); b=r.random((m,2)); b=np.where(b.sum(1,keepdims=True)>1,1-b,b); t=T[f]; n_=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); n_/=np.linalg.norm(n_,axis=1,keepdims=True); p=t[:,0]+(t[:,1]-t[:,0])*b[:,:1]+(t[:,2]-t[:,0])*b[:,1:]; n_*=np.sign((n_*(p-H.c)).sum(1,keepdims=True)); return p,n_
@@ -90,9 +91,9 @@ def grow(H,L,dirfn,n=30000,G=700,K=22,grav=.5,stiff=.55,off=.002,clump=.55,frizz
     S_=S_+r.normal(size=(n,1,3))*frizz*t**1.4+np.stack([noise3((C*300+j*7),1,j)[:,None]*np.sin(t[...,0]*9+j) for j in range(3)],-1)*frizz*.35*t
     cut=r.uniform(.78,1.,(n,1,1)); S_=np.stack([np.array([np.interp(cut[i,0,0]*t[0,:,0],t[0,:,0],S_[i,:,a]) for i in range(n)]) for a in range(3)],-1) if n<9000 else S_
     return curves(name,S_,rad,mat)
-def swept(H,tie,n=36000,off=.004,puff=.006,mat=None,rad=.00006,line=HL,where=None,sd=0,name='sweep',loose=.0015,K=20,G=420,wave=.0):
+def swept(H,tie,n=36000,off=.004,puff=.006,mat=None,rad=.00006,line=None,where=None,sd=0,name='sweep',loose=.0015,K=20,G=420,wave=.0):
     """hair combed over the head and gathered at one point"""
-    r=np.random.default_rng(sd); P,I=H.P,H.I; T=P[I]; ar=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1); ce=T.mean(1); w=ar*(scalpfn(ce,H.c,line)>.5)*(H.ear[I].mean(1)<.3)
+    line=line or H.line; r=np.random.default_rng(sd); P,I=H.P,H.I; T=P[I]; ar=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1); ce=T.mean(1); w=ar*(scalpfn(ce,H.c,line)>.5)*(H.ear[I].mean(1)<.3)
     if where is not None: w=w*where(ce-H.c)
     f=r.choice(len(I),n,p=w/w.sum()); b=r.random((n,2)); b=np.where(b.sum(1,keepdims=True)>1,1-b,b); t=T[f]; R=t[:,0]+(t[:,1]-t[:,0])*b[:,:1]+(t[:,2]-t[:,0])*b[:,1:]
     u=R-H.c; r0=np.linalg.norm(u,axis=1,keepdims=True); u/=r0; q=(tie-H.c); q/=np.linalg.norm(q); om=np.arccos(np.clip(u@q,-.995,.999))[:,None,None]; s=np.linspace(0,1,K)[None,:,None]; U=(np.sin((1-s)*om)*u[:,None]+np.sin(s*om)*q)/np.sin(om); U/=np.linalg.norm(U,axis=2,keepdims=True)
@@ -131,8 +132,8 @@ def lashes(H,d,mat,L=.008,n=150):
             pts=np.array(pts); 
             for _ in range(4): pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4
             t=np.linspace(0,len(pts)-1.001,nn)+r.random(nn)*.1; i=np.clip(t.astype(int),0,len(pts)-2); f=(t-i)[:,None]; p=pts[i]*(1-f)+pts[i+1]*f; a=np.linspace(-1,1,nn)[:,None]*1.; dr=np.c_[a*.55+s*.15,np.full(nn,-1.),np.full(nn,.25*up)]; dr/=np.linalg.norm(dr,axis=1,keepdims=True); q=np.linspace(0,1,7)[None,:,None]; ln=LL*r.uniform(.7,1.1,(nn,1,1)); O=p[:,None]+dr[:,None]*ln*q+np.array([0,0,1.])*up*ln*.55*q**2+r.normal(size=(nn,1,3))*.0005*q; curves('lash',O,.00006,mat)
-def head(d,sm,fem=False,iris=(.05,.022,.01),line=HL,cap=.88,capwhere=None,ink=None,chest=None):
-    H=Head(); H.fem=fem; p=d['parts']; Q=p['head']['Q']; n=len(Q); cy=(d['lm']['l-eye'][1]+d['lm']['head'][1])/2; ez=(p['eyel']['Q'][:,2].max()+p['eyel']['Q'][:,2].min())/2
+def head(d,sm,fem=False,iris=(.05,.022,.01),line=None,cap=.88,capwhere=None,ink=None,chest=None):
+    line=line or (HLF if fem else HL); H=Head(); H.fem=fem; H.line=line; p=d['parts']; Q=p['head']['Q']; n=len(Q); cy=(d['lm']['l-eye'][1]+d['lm']['head'][1])/2; ez=(p['eyel']['Q'][:,2].max()+p['eyel']['Q'][:,2].min())/2
     for k_ in 'lr': e_=p['eye'+k_]['Q']; d['lm'][k_+'-eye']=((e_.max(0)+e_.min(0))/2).tolist()
     bp,bf=d['body']; hz=bp[bp[:,2]>ez-.02]; H.c=np.array([0,(hz[:,1].min()+hz[:,1].max())/2,ez+.012]); print('eye',ez,'top',hz[:,2].max(),'y',hz[:,1].min(),hz[:,1].max()); H.top=hz[:,2].max(); H.back=hz[:,1].max(); H.front=hz[:,1].min(); H.ez=ez
     fl={k:np.r_[mask(k),np.zeros(max(0,n-NV))][:n] for k in MASK}; ve=Q-H.c; fl['ear']=fl['ear']*(np.degrees(np.arctan2(ve[:,2],np.hypot(ve[:,0],ve[:,1])))<7)*(ve[:,2]>-.085); sc=scalpfn(Q,H.c,line)*cap*(fl['ear']<.3); 

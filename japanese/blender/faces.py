@@ -2,7 +2,7 @@ def B2(n,w): return [('eyes/l-eye-'+n,w),('eyes/r-eye-'+n,w)]
 def C2(n,w): return [('cheek/l-cheek-'+n,w),('cheek/r-cheek-'+n,w)]
 N,M,H,CH,FO,NK='nose/nose-','mouth/mouth-','head/head-','chin/chin-','forehead/forehead-','neck/neck-'
 slim=[(N+'width1-decr',.5),(N+'width2-decr',.5),(N+'width3-decr',.6),(N+'nostrils-width-decr',.5),(N+'point-width-decr',.4)]
-wom=slim+[(H+'oval',.55),(CH+'width-decr',.45),(CH+'triangle',.25),(M+'upperlip-volume-incr',.22),(M+'lowerlip-volume-incr',.22),(M+'scale-horiz-decr',.12),(N+'scale-vert-decr',.25)]+B2('height2-incr',.45)+B2('scale-incr',.35)+C2('bones-incr',.35)
+wom=slim[:3]+[(H+'oval',.35),(CH+'width-decr',.35),(CH+'prominent-incr',.2),(M+'upperlip-volume-incr',.3),(M+'lowerlip-volume-incr',.35),(M+'scale-horiz-incr',.12),(N+'greek-incr',.15),('eyebrows/eyebrows-trans-down',.45),(FO+'scale-vert-decr',.35)]+C2('bones-incr',.45)+C2('volume-decr',.25)+B2('height2-decr',.12)+B2('scale-incr',.12)+B2('corner2-up',.25)
 FACE={
 'samurai':slim[:3]+[(H+'rectangular',.35),(CH+'bones-incr',.45),(CH+'prominent-incr',.3),(N+'greek-incr',.25),('eyebrows/eyebrows-trans-down',.35)]+C2('bones-incr',.45)+C2('volume-decr',.45)+B2('height2-decr',.1),
 'master':[(H+'age-incr',.6),(H+'fat-decr',.5),(N+'hump-incr',.45),(N+'scale-vert-incr',.3),(M+'laugh-lines-in',.6),(CH+'prominent-incr',.4)]+C2('volume-decr',.6)+B2('bag-incr',.5)+C2('bones-incr',.5),

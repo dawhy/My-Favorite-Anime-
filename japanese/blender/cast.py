@@ -2,19 +2,20 @@ import kimono as K
 from kimono import *
 from scipy.spatial import cKDTree
 from PIL import Image
-CAST={'samurai':dict(b=('asian','male','young','average','average'),skin='young_asian_male',hair='ponytail01',g='hak'),
+CAST={'manb':dict(b=('african','male','young','average','average'),skin='middleage_african_male',hair='short01',g='robe'),'mali':dict(b=('african','male','young','average','average'),skin='young_african_male',g='robe'),'samurai':dict(b=('asian','male','young','average','average'),skin='young_asian_male',hair='ponytail01',g='hak'),
  'master':dict(b=('asian','male','old','average','average'),skin='old_asian_male',hair='ponytail01',g='hak'),
  'man':dict(b=('asian','male','young','average','average'),skin='middleage_asian_male',hair='short02',g='robe'),
- 'lady':dict(b=('asian','female','young','average','average'),skin='young_asian_female',hair='bob02',g='robe'),
+ 'lady':dict(b=('asian','female','young','average','average'),skin='young_asian_female',hair='ponytail01',g='robe'),
  'neon':dict(b=('asian','female','young','average','average'),skin='young_asian_female',hair='long01',c=['male_casualsuit05','shoes02'],hood=1),
  'citym':dict(b=('asian','male','young','average','average'),skin='young_asian_male',hair='short04',c=['male_elegantsuit01','shoes03']),
  'cityj':dict(b=('caucasian','male','young','average','average'),skin='young_caucasian_male',hair='short02',c=['male_casualsuit05','shoes01']),
  'cityf':dict(b=('asian','female','young','average','average'),skin='young_asian_female',hair='bob01',c=['female_elegantsuit01','shoes03'])}
 from faces import FACE
 def go(name):
-    c=dict(CAST[name.split('_')[0]]); HQ='-hq' in sys.argv; c['b']=c['b']+((FACE.get(name,()),) if HQ else ()); full=name; name=name.split('_')[0]; t0=time.time(); parts={}; g=c.get('g')
+    c=dict(CAST[name.split('_')[0]]); HQ='-hq' in sys.argv; c['b']=c['b']+((FACE.get({'lady':'lady_1','neon':'neon'}.get(name,name) if not HQ else name,()),) if (HQ or name in('lady','neon')) else ()); full=name; name=name.split('_')[0]; t0=time.time(); parts={}; g=c.get('g')
     if g=='hak': K.SLV=1.75 if name=='samurai' else 1.15
-    if g=='robe': K.FLARE=.10 if 'lady'!=name else .02; K.PLEAT=.006; K.SLV=.8 if name=='man' else 1.35; K.LEN=.1
+    if g=='robe': K.FLARE=.10 if 'lady'!=name else .02; K.PLEAT=.006; K.SLV=.8 if name in('man','manb') else 1.25; K.LEN=.1
+    if name=='mali': K.FLARE=.42; K.PLEAT=.03; K.SLV=1.9; K.WS=1.35
     if g: v,P,body,ob,out,j=build(c['b'])
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True); v=base(*c['b']); P=bl(v); ob={}; jn=lambda n:bl(joint(v,n)); j=dict(neck=jn('neck'),sh=jn('l-shoulder'),el=jn('l-elbow'),ha=jn('l-hand'),pel=jn('pelvis'),kn=jn('l-knee'),an=jn('l-ankle'))
@@ -53,7 +54,9 @@ def go(name):
     def prox(kind,n,mat,tris,W,pn):
         q,u,quad=fit(kind+'/'+n,v); q=bl(q); add(pn,q,quad.tolist(),u,W,mat,tris)
     prox('eyebrows','eyebrow001' if c['b'][1]=='male' else 'eyebrow006','brow',200,only('head'),'brow'); prox('eyelashes',sorted(os.listdir('x_HumanGenWeb/data/proxies/eyelashes'))[0].split('.')[0],'lash',200,only('head'),'lash')
-    if not HQ: prox('hair',c['hair'],'hair:'+c['hair'],3200,lambda p:np.where((p[:,2]<j['neck'][2]-.02)[:,None],wts(p)*.6+eye*.4,eye),'hair')
+    if not HQ and c.get('hair'): prox('hair',c['hair'],'hair:'+c['hair'],3200,lambda p:np.where((p[:,2]<j['neck'][2]-.02)[:,None],wts(p)*.6+eye*.4,eye),'hair')
+    if name=='lady' and not HQ:   # the tail is wound into a bun in the game
+        h=parts['hair']; hc=bl(joint(v,'head')); t=h['i'].reshape(-1,3); m_=h['p'][t].mean(1); k_=~((m_[:,1]>hc[1]+.095)|((m_[:,2]<hc[2]-.035)&(m_[:,1]>hc[1]+.0))); h['i']=t[k_].ravel()
     if c.get('hood') and not HQ:   # tuck the hair that would come through the hood
         h=parts['hair']; cy=bl(joint(v,'head'))[1]; t=h['i'].reshape(-1,3); m_=h['p'][t].mean(1); k_=(m_[:,1]<cy-.035)|((m_[:,2]>j['neck'][2]+.05)&(m_[:,1]<cy+.03)); k_&=~((m_[:,1]>cy+.0)&(m_[:,2]<j['neck'][2]+.05)); h['i']=t[k_].ravel()
     for q_ in c.get('c',[]): prox('clothes',q_,'cl:'+q_,4200 if 'shoe' not in q_ else 900,wts,q_)
@@ -118,7 +121,8 @@ def go(name):
                 for k in range(nz):
                     for i in range(nx): a=side*o+k*(nx+1)+i; q=(a,a+1,a+nx+2,a+nx+1); fa.append(q if not side else q[::-1])
             add(n,m,fa,np.array([[x[0]*2,x[2]*2] for x in m]),hip,mat)
-        if g=='hak': slab_('ita',np.array([0,yb+.014,zb+hs+.02]),.24,.13,.014,'lower',0,-.12,1.25); slab_('kn1',np.array([0,beltR[2,0,1]-.012,zb+.03]),.11,.035,.03,'belt'); slab_('kn2',np.array([0.0,beltR[2,0,1]-.02,zb+.03]),.028,.075,.03,'belt')
+        if name=='mali': pass
+        elif g=='hak': slab_('ita',np.array([0,yb+.014,zb+hs+.02]),.24,.13,.014,'lower',0,-.12,1.25); slab_('kn1',np.array([0,beltR[2,0,1]-.012,zb+.03]),.11,.035,.03,'belt'); slab_('kn2',np.array([0.0,beltR[2,0,1]-.02,zb+.03]),.028,.075,.03,'belt')
         elif name=='lady': slab_('kn1',np.array([0,yb+.05,zb+.11]),.26,.2,.09,'belt'); 
         else: slab_('kn1',np.array([0,yb+.02,zb+.04]),.1,.07,.035,'belt',.3)
         allm+=[(out[k][0],out[k][1]) for k in out]

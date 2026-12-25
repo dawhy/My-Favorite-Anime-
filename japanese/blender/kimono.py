@@ -48,7 +48,7 @@ def build(who=('asian','male','young','average','average')):
         rows=[];sg=44;n=34; A0=sh*[s,1,1]; A=A0+(el*[s,1,1]-A0)*.16+np.array([0,0,.004]); E_=el*[s,1,1]; H=ha*[s,1,1]; L1=np.linalg.norm(E_-A);L2=np.linalg.norm(H-E_); tot=L1+L2*.86
         for k in range(n):
             q=k/(n-1)*tot; B_=lambda t:(1-t)**2*A+2*t*(1-t)*(E_*1.0+(E_-(A+H)/2)*.35)+t*t*H; tt=q/(L1+L2); c=B_(tt); ax=B_(tt+.01)-B_(tt-.01); ax/=np.linalg.norm(ax); bk=np.array([0,1.0,0]); bk-=ax*(bk@ax); bk/=np.linalg.norm(bk); sd=np.cross(ax,bk)
-            u_=min(1,q/.13); w=(.064+.022*u_)*WS; drop=.068+.024*u_+(.05*u_+.14*np.clip(q/tot,0,1)**1.2)*SLV
+            u_=min(1,q/.13); w=(.060+.025*u_)*WS; drop=.064+.028*u_+(.05*u_+.14*np.clip(q/tot,0,1)**1.2)*SLV
             for i in range(sg):
                 t=i/sg*2*np.pi; ct,st=np.cos(t),np.sin(t); b=(ct*w if ct<0 else ct*drop)   # cloth hangs behind the arm
                 rows.append(c+bk*b+sd*st*w)

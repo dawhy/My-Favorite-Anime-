@@ -19,7 +19,7 @@ def bokeh(cam,look,seed,cols,n=26,dist=(5,11),w=(.12,.5),pw=(3,14),spread=.55):
     for i in range(n):
         q=r.uniform(*dist); p=np.array(cam)+f*q+rt*r.uniform(-spread,spread)*q*.62+up*r.uniform(-spread,spread)*q*.7; a=r.uniform(*w); b_=a*r.choice([.12,.3,1,2.6]); o=box(p,(a,.02,b_),lamp(cols[r.integers(len(cols))],r.uniform(*pw))); o.rotation_euler=(0,0,math.atan2(rt[1],rt[0]))
 def view(H,a,dist=1.5): look=H.c+np.array([0,0,-.045]); return look+np.array([np.sin(a)*dist,-np.cos(a)*dist,.05]),look
-def drape(H,L,where,mat,n,sd,trees,front=1.,out=.35,G=220,name='long',curl=.004,cf=16,line=HL,off=.006):
+def drape(H,L,where,mat,n,sd,trees,front=1.,out=.35,G=220,name='long',curl=.004,cf=16,line=None,off=.006):
     def f(v,n_,t,r): s=np.sign(v[:,:1]+1e-6); low=(v[:,2:]<-.02); return np.where(low,np.array([0,-.08*front,-1.]),nrm(np.c_[s[:,0]*out*2.2,np.where(v[:,1]<0,-.12*front,.2),np.full(len(v),-1.)]))
     grow(H,L,f,n,G=G,K=34,grav=.5,stiff=.62,off=off,clump=.62,frizz=.004,mat=mat,sd=sd,tsd=.10,lsd=.18,where=where,trees=trees,curl=curl,cf=cf,line=line,name=name)
 def neon(d):
@@ -34,8 +34,9 @@ def neon(d):
                     A0,A1=np.array(d['lm'][j0]),np.array(d['lm'][j1]); u=A1-A0; t=np.clip(((Q-A0)@u)/(u@u),0,1); o=Q-(A0+t[:,None]*u); dd=np.linalg.norm(o,axis=1); k_=(dd<.09)&(t>.06)&(t<.97)&(ax>0); P2[k_]+=(nrm(o)*(.016+.010*np.sin(t*26))[:,None])[k_]
             p['Q']=P2; jm2=suitmat(X+'proxies/clothes/'+k+'.webp'); hi=[f for f in p['F'] if Q[f][:,2].mean()>pz-.035]; o=quads('jacket',P2,p['F'],p['uv'],[jm,leather((.012,.012,.016),.4)],2); mi=np.array([0 if Q[f][:,2].mean()>pz-.02 else 1 for f in p['F']]); o.data.polygons.foreach_set('material_index',mi.astype('i')); jk=o
         elif k.startswith('shoes'): piece(d,k,leather(),1)
+    hq=d['parts']['hood']['Q']; hc=hq.mean(0); t_=np.clip((hq[:,2]-(H.c[2]-.10))/.08,0,1)[:,None]; hq2=H.c+(hq-H.c)*np.array([.84,.86,.86]); d['parts']['hood']['Q']=hq*(1-t_)+hq2*t_
     hd=piece(d,'hood',iri('iri2',amount=.8),1); trees=[BVHTree.FromPolygons([tuple(x) for x in a],b.tolist()) for a,b in (ev(jk),)]
-    drape(H,.40,lambda v:((v[:,1]<.03)&(abs(v[:,0])>.004))*1.,m,42000,2,trees,front=1.0,out=.42); pt_=np.array([0,-.0,.12])
+    drape(H,.40,lambda v:((v[:,1]<.03)&(abs(v[:,0])>.004))*1.,m,42000,2,trees,front=1.25,out=.13); pt_=np.array([0,-.0,.12])
     lm=d['lm']; nz=lm['neck']; ck=np.array([0,nz[1]-.004,nz[2]+.035]); ring(ck,.0545,.0068,leather((.006,.006,.008),.3),(.22,0,0)).scale=(1,1.08,1.6); ring(ck+[0,-.066,-.014],.0085,.0017,metal((.75,.55,.2),.2),(1.4,0,0))
     c=nz[0:1]; g=metal((.80,.58,.22),.2); s=np.linspace(-1,1,60)
     for x in s: p=np.array([x*.062,nz[1]-.052-.035*(1-x*x)**.5,nz[2]-.055*(1-abs(x)**1.8)+.005]); h=H.tree.find_nearest(Vector(p)); bpy.ops.mesh.primitive_uv_sphere_add(radius=.0021,segments=10,ring_count=6,location=p); bpy.context.object.data.materials.append(g)
