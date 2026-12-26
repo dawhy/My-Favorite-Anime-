@@ -637,7 +637,7 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
     beacon(k) { const p = k && (Array.isArray(k) ? k : api.pos(k)); beacon.visible = !!p; if (p) beacon.position.set(p[0], 4.4 + (place === 2 ? ground(p[0], p[2]) : 0), p[2]); beacon.userData.k = k; }, beaconOn: () => beacon.visible,
     kick: () => phys && set.physics ? phys.kick(P.x, P.z) : 0,
     warp(x, z, yaw) { P.x = x; P.z = z; if (yaw != null) { P.yaw = yaw; ctl.yaw = yaw + Math.PI; } },
-    stats: () => ({fps: Math.round(fps), quality: autoQ ? autoQ + " (lowered automatically)" : set.quality, physics: physState, calls: R.info.render.calls, tris: R.info.render.triangles}),
+    hero: () => me, spawn: k => { const a = realWarrior(k, null); scene.add(a.g); return a; }, stats: () => ({fps: Math.round(fps), quality: autoQ ? autoQ + " (lowered automatically)" : set.quality, physics: physState, calls: R.info.render.calls, tris: R.info.render.triangles}),
     pause(on) { paused = on; last = performance.now(); },
     stop() { stopped = true; ro.disconnect(); R.setAnimationLoop(null); scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose(); }); o.skeleton?.dispose(); }); if (real) { lens.free(); epic.free(); street?.free(); temple?.free(); Object.values(airs).forEach(t => t.dispose()); for (const t of [...Object.values(real.cast.C.tex), ...Object.values(real.real.A.tex), ...Object.values(sprigs), real.real.U.tD.value, real.real.U.tN.value]) t?.dispose(); real.real.U.uWet.value = 0; } R.dispose(); R.forceContextLoss?.(); canvas.remove(); }
   };
