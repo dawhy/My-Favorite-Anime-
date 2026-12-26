@@ -61,6 +61,15 @@ export const STYLE = {
   neon: {light: ["rise", "tsuki", "dou"], heavy: ["men", "whirl"], art: ["rise", "whirl", "tobi"], foil: ["guard2", "slip", "leap"], end: "flick"},
   oni: {light: ["sweep"], heavy: ["slam", "sweep"], art: ["sweep", "sweep", "slam"], foil: ["guard1"], end: "cheer"}
 };
+/* long weapons reach further, so the same cuts are made from a longer way off */
+for (const k of ["men", "dou", "rise", "whirl", "tsuki", "sweep"]) { const m = JSON.parse(JSON.stringify(MOVES[k])); for (const [, s] of m.k) if (s.off > .4) s.off -= .3; MOVES["long_" + k] = m; }
+/* the abbot hardly moves his feet */
+for (const [k, h] of [["still_men", "men"], ["still_dou", "dou"]]) { const m = JSON.parse(JSON.stringify(MOVES["long_" + h])); m.d *= 1.15; for (const [, s] of m.k) { if (s.f) s.f *= .6; if (s.b) s.b *= .6; if (s.kb) s.kb *= .6; } MOVES[k] = m; }
+Object.assign(STYLE, {
+  monk: {light: ["long_tsuki", "long_dou"], heavy: ["long_men", "long_whirl"], art: ["long_tsuki", "long_dou", "long_whirl"], foil: ["guard2", "slip"], end: "cheer"},
+  tomoe: {light: ["long_dou", "long_rise"], heavy: ["long_whirl", "long_men"], art: ["long_rise", "long_dou", "long_whirl"], foil: ["guard2", "leap"], end: "flick"},
+  abbot: {light: ["still_dou"], heavy: ["still_men", "long_sweep"], art: ["still_dou", "still_men", "long_sweep"], foil: ["slip", "guard2"], end: "cheer"}
+});
 const pick = a => a[Math.random() * a.length | 0], of = k => STYLE[k] || STYLE.samurai;
 /* the plan of one exchange: beats {t, who (0 the one who wins it, 1 the other), move}, blows {t, who, kind, move}
    power 0: the answer came late, so the other one strikes first and is turned away. 1: the first cut is parried. 2: fast, both cuts land. 3: the special */
