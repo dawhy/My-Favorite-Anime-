@@ -169,6 +169,21 @@ const faceOf = (kind, b) => { const F = FACES[kind]; if (!F) return C.geo[b]; re
     for (let i = 0; i < P.count; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)], o = bend(...p); A.set(o, i * 3); nn.set(N.getX(i), N.getY(i), N.getZ(i)).normalize(); u.set(Math.abs(nn.y) > .8 ? 1 : 0, Math.abs(nn.y) > .8 ? 0 : 1, 0); t1.crossVectors(u, nn).normalize(); t2.crossVectors(nn, t1); const e = [t1, t2].map(t => { const w = bend(p[0] + t.x * h, p[1] + t.y * h, p[2] + t.z * h); return new T.Vector3(w[0] - o[0], w[1] - o[1], w[2] - o[2]); }); nn.crossVectors(e[0], e[1]).normalize(); M_.set([nn.x, nn.y, nn.z], i * 3); }
     n.setAttribute("p0", P); n.setAttribute("position", new T.BufferAttribute(A, 3)); n.setAttribute("normal", new T.BufferAttribute(M_, 3)); n.userData.keep = true; out[q] = n; }
   return out; })(); };
+/* A person is about 30 pieces, and each used to be drawn a second time for the shadow. Here they are joined into one
+   shape that is only ever drawn into the shadow; things that can be put away (weapon, shield) keep their own. */
+const DUSK = {}, dim = new T.MeshBasicMaterial({side: T.DoubleSide});
+function oneShadow(g, sk, id, bones, kind) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), L = [];
+  g.traverse(o => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh || o.customDepthMaterial) return; for (let p = o; p && p !== g; p = p.parent) if (!p.visible) return; if (o.isSkinnedMesh) L.push([o, -1]); else if (bones.includes(o.parent)) L.push([o, bones.indexOf(o.parent)]); });
+  const geo = DUSK[kind] ||= (() => { let n = 0, m = 0; for (const [o] of L) { n += o.geometry.attributes.position.count; m += o.geometry.index?.count ?? o.geometry.attributes.position.count; }
+    const P = new Float32Array(n * 3), S = new Uint8Array(n * 4), W = new Float32Array(n * 4), I = new Uint32Array(m), v = new T.Vector3(), M4 = new T.Matrix4(); let a = 0, b = 0;
+    for (const [o, bone] of L) { const {position: p, skinIndex: si, skinWeight: sw} = o.geometry.attributes, ix = o.geometry.index; if (bone >= 0) M4.multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (bone >= 0) { v.applyMatrix4(M4); S[(a + i) * 4] = bone; W[(a + i) * 4] = 1; } else for (let k = 0; k < 4; k++) { S[(a + i) * 4 + k] = si.getComponent(i, k); W[(a + i) * 4 + k] = sw.getComponent(i, k); } P.set([v.x, v.y, v.z], (a + i) * 3); }
+      const c = ix?.count ?? p.count; for (let i = 0; i < c; i++) I[b + i] = a + (ix ? ix.getX(i) : i); a += p.count; b += c; }
+    const q = new T.BufferGeometry(); q.setAttribute("position", new T.BufferAttribute(P, 3)); q.setAttribute("skinIndex", new T.BufferAttribute(S, 4)); q.setAttribute("skinWeight", new T.BufferAttribute(W, 4)); q.setIndex(new T.BufferAttribute(I, 1)); q.userData.keep = true; q.userData.all = m; q.setDrawRange(0, -1); return q; })();
+  for (const [o] of L) o.castShadow = false;
+  const s = new T.SkinnedMesh(geo, dim); s.bind(sk, id); s.frustumCulled = false; s.castShadow = true; s.receiveShadow = false; s.userData.dusk = true; s.onBeforeShadow = () => geo.setDrawRange(0, Infinity); s.onAfterShadow = () => geo.setDrawRange(0, -1); g.add(s); return s;
+}
 export function actor(kind, std, color) {
   let w = WHO[kind]; const B = C.bones[w.b], bones = B.map((p, i) => { const b = new T.Bone(); b.name = BN[i]; const q = PAR[i] < 0 ? [0, 0, 0] : B[PAR[i]]; b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); return b; }); bones.forEach((b, i) => PAR[i] >= 0 && bones[PAR[i]].add(b)); const g = new T.Group(); g.add(bones[0]); g.updateMatrixWorld(true); const sk = new T.Skeleton(bones), id = new T.Matrix4();
   if (/^(samurai|master|lady|wine|pink)$/.test(w.b) && !C.geo[w.b].head.userData.nape) { const g = C.geo[w.b].head, p = g.attributes.position, c = g.attributes.color; g.userData.nape = true; for (let i = 0; i < p.count; i++) if (p.getZ(i) < B[3][2] && c.getX(i) < .62) c.setXYZ(i, .62, .62, .62); c.needsUpdate = true; }   // shade baked under a ponytail nobody wears
@@ -247,7 +262,8 @@ export function actor(kind, std, color) {
   if (w.hd) K.head.scale.set(...w.hd);
   /* arms hang closer to the body than in the fitting pose */
   const J = {la: K.armR, ra: K.armL, ll: K.thighR, rl: K.thighL}; J.la.elbow = K.foreR; J.ra.elbow = K.foreL; J.ll.knee = K.shinR; J.rl.knee = K.shinL;
-  const hands = []; g.traverse(o => { if (o.isSkinnedMesh && o.geometry.morphAttributes.position) hands.push(o); }); return {hands, belt, g, K, body: K.spine, head: K.head, L: J, wp, sh, flow, k: w, kind, big: w.big || 1};
+  const dusk = oneShadow(g, sk, id, bones, kind);
+  const hands = []; g.traverse(o => { if (o.isSkinnedMesh && o.geometry.morphAttributes.position) hands.push(o); }); return {dusk, hands, belt, g, K, body: K.spine, head: K.head, L: J, wp, sh, flow, k: w, kind, big: w.big || 1};
 }
 /* How each of them walks. The feet are planned first and the legs are solved to reach them, so a foot on the ground stays where it is.
    After step() has run, a.stride is the ground covered in one full round of ph (2 pi, two steps), in metres before the actor's own scale:

@@ -276,6 +276,9 @@ function leafCards(list) {
 }
 /* the game picks its own quality: a device that was slow in the last week starts where it ran well */
 function slowOnce() { try { const [q, t] = (localStorage["nihongo.village.auto"] || "").split("|"); return ["medium", "low"].includes(q) && Date.now() - t < 6048e5 ? q : null; } catch { return null; } }
+/* the steps down for a device that can't keep up: first a slightly softer picture, then simpler light. Kept for a week */
+const STEPS = [["high", 1], ["high", .8], ["medium", 1], ["medium", .8], ["low", 1]];
+function sharpOnce() { try { const [q, t, r] = (localStorage["nihongo.village.auto"] || "").split("|"); return Date.now() - t < 6048e5 && +r === .8 && q !== "low" ? .8 : 1; } catch { return 1; } }
 /* one curled petal for the Realistic look */
 function petalGeo(r) { const s = new T.Shape(); s.moveTo(0, -r * 1.2); s.bezierCurveTo(r * 1.1, -r * .5, r * .9, r * .9, r * .2, r); s.lineTo(0, r * .78); s.lineTo(-r * .2, r); s.bezierCurveTo(-r * .9, r * .9, -r * 1.1, -r * .5, 0, -r * 1.2); const g = new T.ShapeGeometry(s, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) ** 2 + p.getY(i) ** 2 * .5) / r * .5); return g; }
 /* ================================================================== */
@@ -393,6 +396,10 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
     for (const z of [-20, -27.5]) for (const s of [-1, 1]) { st.cyl(.22, .3, .25, 0x9aa0a6, s * 2.7, .12, z).cyl(.11, .13, .8, 0x9aa0a6, s * 2.7, .6, z).box(.5, .12, .5, 0x9aa0a6, s * 2.7, 1.03, z).cone(.44, .32, 0x868c93, s * 2.7, 1.62, z, 0, .78, 0, 4); b.box(.3, .34, .3, 0xffe2a6, s * 2.7, 1.28, z); post(s * 2.7, z, .3); } lamps.push([0, 1.7, -27]);
     add(b.mesh(M.lamp)); add(p.mesh(M.std)); add(st.mesh(M.std)); }
   if (town) strings.push(...town.lamps);   // the new shops' lanterns step aside for the camera too
+  /* everything in town that never moves is drawn together: same picture, far fewer orders to the graphics chip */
+  if (real) { const mine = new Set([...strings.flatMap(q => q.m), ...glowWin]), sets = {}; for (const o of scene.children) { if (o.type !== "Mesh" || !o.visible || mine.has(o) || o.children.length || o.material.transparent || o.material.isShaderMaterial || o.position.lengthSq() || o.rotation.x || o.rotation.y || !o.geometry.index) continue; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, far = b.max.z < -10; (sets[[o.material.id, o.castShadow, o.receiveShadow, far, o.customDepthMaterial ? o.id : 0, Object.keys(o.geometry.attributes).sort()]] ||= []).push(o); }
+    for (const L of Object.values(sets)) if (L.length > 1) { const q = T.mergeGeometries(L.map(o => o.geometry)); if (!q) continue; const m = new T.Mesh(q, L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; for (const o of L) { scene.remove(o); o.geometry.dispose(); } scene.add(m); }
+    for (const q of town.lamps) q.m[1].castShadow = false; }
   const plights = lamps.map(p => { const l = new T.PointLight(0xffa24a, 0, 13, 1.5); add(l, ...p); return l; });
 
   /* ---------- sky, light, weather ---------- */
@@ -461,7 +468,7 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
   /* a hit you can feel: white flash, a short freeze, and a pop when it's over */
   let hold = 0, flash = null, pop = null, line = null, ribs = null; const white = new T.MeshBasicMaterial({color: 0xffffff}), calm = matchMedia("(prefers-reduced-motion: reduce)");
   function unflash() { if (flash) for (const [m, mat] of flash.list) m.material = mat; flash = null; }
-  function flashOn(a, ms) { unflash(); const list = []; a.g.traverse(m => { if (m.isMesh && !m.material.transparent) { list.push([m, m.material]); m.material = white; } }); flash = {list, t: performance.now() + ms, n: 0}; }
+  function flashOn(a, ms) { unflash(); const list = []; a.g.traverse(m => { if (m.isMesh && !m.userData.dusk && !m.material.transparent) { list.push([m, m.material]); m.material = white; } }); flash = {list, t: performance.now() + ms, n: 0}; }
   const NPET = 90, bits = new T.InstancedMesh(real ? petalGeo(.075) : new T.PlaneGeometry(.17, .12), new T.MeshBasicMaterial({side: T.DoubleSide}), NPET), BP = []; bits.count = 0; bits.frustumCulled = false; scene.add(bits);   // petals and paper scraps
   function petals(x, y, z, big) { BP.length = 0; const c = new T.Color(); for (let i = 0; i < NPET; i++) { const a = rand(0, TAU), u = rand(-.35, 1), q = rand(1.6, 4.6) * big, r = Math.sqrt(1 - u * u); BP.push({x: x + rand(-.25, .25) * big, y: y + rand(-.6, .6) * big, z: z + rand(-.2, .2) * big, vx: Math.cos(a) * r * q, vy: u * q + 1, vz: Math.sin(a) * r * q, r: rand(0, TAU), w: rand(5, 13), s: rand(.7, 1.5), l: rand(1.3, 2.1)}); bits.setColorAt(i, c.set([0xf27aa0, 0xffa9c4, 0xe8557f, 0xfff4e2, 0xc8291c][i % 5])); } bits.count = NPET; bits.instanceColor.needsUpdate = true; }
   function petalTick(dt) { let any = false; BP.forEach((o, i) => { o.l -= dt; const k = Math.exp(-dt * 2.6); o.vx *= k; o.vz *= k; o.vy = o.vy * k - 2.6 * dt; o.x += (o.vx + Math.sin(o.r) * .4) * dt; o.y = Math.max(.03, o.y + o.vy * dt); o.z += o.vz * dt; o.r += o.w * dt * (o.y > .04 ? 1 : 0); any ||= o.l > 0; mtx.compose(v3.set(o.x, o.y, o.z), qt.setFromEuler(eu.set(o.y > .04 ? o.r : 1.57, o.r * .6, i)), one.setScalar(o.s * clamp(o.l * 3, .001, 1))); bits.setMatrixAt(i, mtx); }); bits.instanceMatrix.needsUpdate = true; if (!any) { BP.length = 0; bits.count = 0; } }
@@ -536,7 +543,7 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
   }
 
   /* ---------- settings ---------- */
-  let mood = null, wet = false, party = 0, time, W = 1, H = 1, autoQ = slowOnce(), seen = "anime"; const style = () => real ? "real" : set.style === "real" ? seen : seen = set.style;   // Realistic is chosen but still loading: keep the look that is on screen
+  let mood = null, wet = false, party = 0, time, W = 1, H = 1, autoQ = slowOnce(), sharp = sharpOnce(), seen = "anime"; const style = () => real ? "real" : set.style === "real" ? seen : seen = set.style;   // Realistic is chosen but still loading: keep the look that is on screen
   const lens = real ? new real.post.Camera2(R) : null, airs = {}; if (lens) Object.assign(lens.look, real.post.LOOKS.street);
   function air(k) { return airs[k] ||= (() => { const e = new T.Scene(), q = LIT[k].env, m = new T.Mesh(new T.SphereGeometry(5), new T.MeshBasicMaterial({color: q[1], side: T.BackSide})), g = new T.PMREMGenerator(R); e.background = new T.Color(q[0]); m.position.y = -5.5; e.add(m); const t = g.fromScene(e, .05).texture; g.dispose(); m.geometry.dispose(); return t; })(); }
   function applyReal(s, q) {   // light, colours and crowd of the Realistic look
@@ -562,7 +569,7 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
   }
   let raise = .2, liftTo = 0;   // how far the picture moves up in a duel, so the question box doesn't cover the fighters
   const liftNow = () => liftTo || (W < H ? .2 : .17);
-  function resize() { W = root.clientWidth || 1; H = root.clientHeight || 1; const q = autoQ || set.quality, d = devicePixelRatio || 1; R.setPixelRatio(style() === "pixel" ? 170 / Math.min(W, H) : q === "low" ? Math.min(d, 1) : q === "high" ? Math.min(d, 2) : Math.min(d, 1.5)); R.setSize(W, H, false); cam.aspect = W / H; cam.fov = Math.min(95, set.fov * (W < H ? 1.22 : 1)); if (duel) cam.setViewOffset(W, H, W < H ? 0 : 0, H * raise, W, H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+  function resize() { W = root.clientWidth || 1; H = root.clientHeight || 1; const q = autoQ || set.quality, d = devicePixelRatio || 1; R.setPixelRatio(style() === "pixel" ? 170 / Math.min(W, H) : q === "low" ? Math.min(d, 1) : (q === "high" ? Math.min(d, 2) : Math.min(d, 1.5)) * sharp); R.setSize(W, H, false); cam.aspect = W / H; cam.fov = Math.min(95, set.fov * (W < H ? 1.22 : 1)); if (duel) cam.setViewOffset(W, H, W < H ? 0 : 0, H * raise, W, H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
   /* where the duel camera stands: far enough back, and turned, so that both fighters fit in the picture even when one is knocked back */
   function duelView() {
     const b = duel.a.big, s = set.size / 100, cz = duel.z + duel.gap / 2, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) * .94, near = [duel.z + duel.gap + .62 + .6 * s * me.big, .0], far = [duel.z - .62 - .6 * s * b, 0]; let D = (W < H ? 5.1 : 4.3) * (.75 + .25 * b), x, z, a0, a1;
@@ -590,7 +597,7 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
     if (!only) for (const k in items) { const i = items[k]; if (!i.o.visible || i === carry || i.off) continue; const p = itemPos(i); test({item: k}, p[0], p[2], i.r); }
     return best;
   }
-  let near = null, nearK = null, frame = null, stopped = false, last = performance.now(), fps = 60, slowT = 0, age = 0, camD = 6; const ray = new T.Raycaster(), look = new T.Vector3(), mtx = new T.Matrix4(), qt = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), one = new T.Vector3(), size2 = new T.Vector2();
+  let near = null, nearK = null, frame = null, stopped = false, last = performance.now(), fps = 60, slowT = 0, steady = false, first = null, cnt = {n: 0, t: 0}, age = 0, camD = 6; const ray = new T.Raycaster(), look = new T.Vector3(), mtx = new T.Matrix4(), qt = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), one = new T.Vector3(), size2 = new T.Vector2();
   const lerpA = (a, b, t) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; };
   const api = {
     real: !!real, beaconKey: () => beacon.visible ? beacon.userData.k : null, P, npc, KIND, items, ctl, burst, near: () => near, keeperNear: () => nearK, apply, loadPhys,
@@ -624,7 +631,7 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
     film(T, done, go) { cine = {t: 0, T, done, go, a: [-7, 23, P.z - 6]}; }, filmAt(t) { if (cine) { cine.t = t; cine.hold = true; } }, skip(now) { if (cine) { cine.t = Math.max(cine.t, cine.T - .6); if (now) { cine = null; resize(); } } }, flame: () => flame.visible, wet: () => wet,
     ramen(on) { bowl.visible = on; }, rain(on) { if (mind) mind.wet = on; else wet = on; apply(); }, mood(m) { if (mind) mind.mood = m; else mood = m; apply(); },
     /* through the gate and back. The first time it builds the street, so loadNight() has to be done */
-    place: () => place, go(n) { if (place === n) return; api.drop(true); api.ride(false); target = null; api.beacon(null); const from = place; if (n === 1 && !street) buildStreet(); if (n === 2 && !temple) buildTemple(); if (n) mind ||= {wet, mood}; if (n === 1) { wet = true; mood = "night"; place = 1; items.home = {k: "home", o: street.g, at: [-4.7, 1.2, STREET + 1.6], r: 2.1}; api.warp(-3.4, STREET + 1.6, Math.PI * .8); } else if (n) { wet = false; mood = "day"; place = 2; items.home = {k: "home", o: temple.g, at: [0, 1.2, HILL + 5.2], r: 2.2}; api.warp(0, HILL + 2, Math.PI); } else { ({wet, mood} = mind); mind = null; place = 0; delete items.home; api.warp(from === 2 ? -3.6 : 3.6, 24.2, from === 2 ? Math.PI * .6 : -Math.PI * .6); } P.y = ground(P.x, P.z); items.street.off = items.temple.off = !!n; if (items.bell) items.bell.off = n !== 2; ctl.pitch = .32; camD = 4; apply(); },
+    place: () => place, go(n) { if (place === n) return; api.drop(true); api.ride(false); target = null; api.beacon(null); const from = place; if (n === 1 && !street) buildStreet(); if (n === 2 && !temple) buildTemple(); if (n) mind ||= {wet, mood}; if (n === 1) { wet = true; mood = "night"; place = 1; items.home = {k: "home", o: street.g, at: [-4.7, 1.2, STREET + 1.6], r: 2.1}; api.warp(-3.4, STREET + 1.6, Math.PI * .8); } else if (n) { wet = false; mood = "day"; place = 2; items.home = {k: "home", o: temple.g, at: [0, 1.2, HILL + 5.2], r: 2.2}; api.warp(0, HILL + 2, Math.PI); } else { ({wet, mood} = mind); mind = null; place = 0; delete items.home; api.warp(from === 2 ? -3.6 : 3.6, 24.2, from === 2 ? Math.PI * .6 : -Math.PI * .6); } age = Math.min(age, 1); slowT = cnt.n = cnt.t = 0; P.y = ground(P.x, P.z); items.street.off = items.temple.off = !!n; if (items.bell) items.bell.off = n !== 2; ctl.pitch = .32; camD = 4; apply(); },
     ringBell() { temple?.ring(); },
     words(list) { street?.ticker(list); }, party(on) { party = on ? 1 : 0; },
     beacon(k) { const p = k && (Array.isArray(k) ? k : api.pos(k)); beacon.visible = !!p; if (p) beacon.position.set(p[0], 4.4 + (place === 2 ? ground(p[0], p[2]) : 0), p[2]); beacon.userData.k = k; }, beaconOn: () => beacon.visible,
@@ -647,7 +654,9 @@ export async function start({root, set, words, onLost, ctl: ctl0}) {
   function tick() {
     R.info.reset(); const now = performance.now(), raw = Math.min(.25, (now - last) / 1000), dt = Math.min(.05, raw); last = now; if (stopped || document.hidden) return; age += dt; if (raw > 0) fps += (1 / raw - fps) * .04;
     /* step down by itself if the phone can't keep up */
-    if (age > 5 && !paused) { slowT = fps < 24 ? slowT + raw : 0; if (slowT > 4 && (autoQ || set.quality) !== "low") { autoQ = (autoQ || set.quality) === "high" ? "medium" : "low"; try { localStorage["nihongo.village.auto"] = autoQ + "|" + Date.now(); } catch {} slowT = 0; age = 0; apply(); } }
+    if (age > 5 && !paused && !steady) { cnt.n++; cnt.t += raw; if (cnt.t > 2.5) { const f = cnt.n / cnt.t; cnt.n = cnt.t = 0; const now = STEPS.findIndex(([q, r]) => q === (autoQ || set.quality) && r === sharp), at = now < 0 ? 0 : now; slowT = f < 45 ? slowT + 1 : 0;
+      const go = i => { [autoQ, sharp] = STEPS[i]; try { localStorage["nihongo.village.auto"] = autoQ + "|" + Date.now() + "|" + sharp; } catch {} slowT = 0; age = 3; apply(); resize(); };
+      if (slowT > 1) { first ||= {at, f}; if (at < STEPS.length - 1) go(at + 1); else { steady = true; if (first.at < at && first.f >= 25 && f < first.f * 1.2) go(first.at); } } } }   // nothing helped: the screen itself is limited (saving power), so the good picture comes back
     if (slow && (slow.t += raw) > 1.5) slow = null; for (const o of shy) o.visible = !duel && set.physics; const fd = duel && now < hold ? 0 : slow ? dt * (slow.t < 1 ? .22 : .22 + (slow.t - 1) * 1.5) : dt; if (flash && flash.n++ && now > flash.t) unflash();   // only the fighters and the sparks freeze, never the buttons or the clock
     if (line && !duel) line = null; spark.material.size = real && duel ? .12 : .34; if (line) { const l = line; l.t += fd; while (l.beats.length && l.beats[0].t <= l.t) { const b = l.beats.shift(), a = b.who ? l.B : l.A; if (b.skip) continue; if (real) a.play(b.move); else a.do(b.move, .55); if (real && real.fight.MOVES[b.move].hit) l.on?.("swing", b); } while (l.blows.length && l.blows[0].t <= l.t) blow(l, l.blows.shift()); if (l.t > l.dur && !l.beats.length && !l.blows.length) { line = null; l.on?.("done"); } }
     if (pop && !pop.done && fd) { pop.t += dt; const e = Math.min(1, pop.t / .13), g = pop.a.g; g.scale.setScalar(pop.size * (1 + .3 * e * e)); if (e >= 1) { pop.done = true; unflash(); g.visible = false; const b = pop.a.big, p = g.position; petals(p.x, 1.05 * b, p.z, b); burst(p.x, 1.05 * b, p.z, {n: 30, v: 4 * b, up: 1, g: 5, life: .35, cols: [0xffffff, 0xffc3d8]}); if (set.shake && !calm.matches) shake = .2; api.onPop?.(); } }

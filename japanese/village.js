@@ -31,7 +31,7 @@
     ["play", "listen", "Times a shop owner says the word", "pick", [["2", "2"], ["3", "3"], ["5", "5"]], "2"],
     ["play", "foes", "Enemies on a shop quest", "pick", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], "3"],
     ["play", "speed", "Walking speed", "range", [60, 200, 10, "%"], 90],
-    ["play", "dist", "Camera distance", "range", [3, 16, .5, " m"], 7],
+    ["play", "dist", "Camera distance", "range", [3, 16, .5, " m"], 9],
     ["play", "fov", "Camera width", "range", [40, 80, 5, "°"], 60],
     ["play", "sens", "Camera turn speed", "range", [30, 250, 10, "%"], 70],
     ["play", "follow", "Camera follows behind you", "flag", 0, true],
