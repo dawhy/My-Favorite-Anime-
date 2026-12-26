@@ -35,6 +35,7 @@
     ["play", "fov", "Camera width", "range", [40, 80, 5, "°"], 60],
     ["play", "sens", "Camera turn speed", "range", [30, 250, 10, "%"], 70],
     ["play", "follow", "Camera follows behind you", "flag", 0, true],
+    ["play", "talkcam", "Camera moves close when you talk", "flag", 0, true],
     ["play", "invert", "Flip up and down when looking", "flag", 0, false],
     ["play", "tap", "Tap the ground to walk there", "flag", 0, true],
     ["play", "side", "Walking thumb", "pick", [["left", "Left"], ["right", "Right"]], "left"],
@@ -398,6 +399,7 @@
   }
   function act(want) {
     if (!G || busy || sheet || duel || rid || !ui.modal.hidden) return; const n = want || G.near(), m = save.done ? null : M(), c = G.carrying(); if (!n) { if (G.riding()) { G.ride(false); lastNear = ""; } else if (G.kick()) fx("kick"); return; } if (n.npc && G.riding()) G.ride(false);
+    if (n.npc && !(Q() && FOES.includes(n.npc))) { G.closeUp?.(n.npc, () => !ui.modal.hidden); ui.modal.classList.toggle("low", !!G.closing?.()); }
     if (n.npc && KEEPERS.includes(n.npc)) { G.wave("me"); G.drop(true); return keeper(n.npc); }
     if ((n.item === "street" || n.item === "temple") && Q()) { fx("tap"); return toast("Finish the shop quest first, or tap Later to postpone it."); } if (n.item === "street" || n.item === "home" || n.item === "temple") return travel({street: 1, temple: 2, home: 0}[n.item]); if (n.item === "bell") { G.wave("me"); G.ringBell(); gong(); toast(`<b class="jp">鐘</b> <span>かね</span> ${set.ro ? "<i>kane</i> " : ""}<span>temple bell</span>`); return speak([], null, "かね"); } if (NIGHT[n.npc]) return nightOffer(n.npc);
     if (Q()) { if (FOES.includes(n.npc)) return startQuiz(); if (n.npc) { fx("tap"); return toast("Finish the shop quest first, or tap Later to postpone it."); } if (/^w\d$/.test(n.item)) return board(+n.item[1]); if (n.item === "gate") return toast("The gate is locked."); if (n.item === "horse") { G.ride(true); fx("neigh"); return; } fx("tap"); toast(nameOf(n.item)); return speak(["c:" + cid(n.item)], null, W(n.item).kana); }
@@ -408,7 +410,7 @@
         if (m.type === "bring" && c) { if (c === m.word) { G.give(n.npc); const t = "thanks_" + n.npc[0]; speak(["v:" + t], n.npc, DATA.lines[t].jp); return win(c, 2300); } return wrong(c); }
       }
       const rk = RANK.findIndex(r => r.who === n.npc); if (rk >= 0 && (save.done || save.pass[rk])) return offer(rk);
-      fx("tap"); return speak(cur.ids, cur.who, cur.jp);
+      fx("tap"); return speak(cur.ids, n.npc, cur.jp);
     }
     const k = n.item, it = G.items[k];
     if (k === "gate") { if (m && m.line !== "gate") { fx("bad"); return toast("The gate is locked."); } fx("door"); fx("boom"); G.gate(true); speak(["c:" + cid("gate")], null, W("gate").kana); return win("gate", 2600); }
@@ -450,6 +452,7 @@
   }
   function frame(dt) {
     if (booted && !swapping && !duel && !rid && !busy && ui.modal.hidden && (set.style === "real" && V3.realReady()) !== G.real) { setTimeout(swap); return; }   // never in the middle of a fight
+    if (ui.modal.hidden && !G.closing?.()) ui.modal.classList.remove("low");
     snd?.tick(dt, {...G.gait(), x: G.P.x, z: G.P.z, ride: G.riding(), night: set.time === "night", wet: G.wet(), winter: set.season === "winter", on: set.fx > 0, flame: G.flame()}); played += dt; clock += dt; if (duel) { const d = duel; if (d.limit && !d.lock && !sheet) { d.left -= dt; const b = ui.duel.querySelector(".vd-time i"); if (b) b.style.transform = `scaleX(${Math.max(0, d.left / d.limit)})`; if (d.left <= 0) answer(-1); } if (d.block && !sheet) { d.block.left -= dt; const b = ui.duel.querySelector(".vd-time i"); if (b) b.style.transform = `scaleX(${Math.max(0, d.block.left / d.block.max)})`; if (d.block.left <= 0) parry(false); } } if (G.beaconPos() && !duel && !rid) { const p = G.beaconPos(), dx = p.x - G.P.x, dz = p.z - G.P.z, y = G.ctl.yaw, f = -(dx * Math.sin(y) + dz * Math.cos(y)), e = dx * Math.cos(y) - dz * Math.sin(y), l = Math.hypot(dx, dz); ui.arrow.hidden = l < 2.2; ui.arrow.firstChild.style.transform = `rotate(${Math.atan2(e, f)}rad)`; const t = Math.round(l) + " m"; if (ui.arrow.lastChild.textContent !== t) ui.arrow.lastChild.textContent = t; } else ui.arrow.hidden = true;
     if (busy || duel || rid) { ui.act.hidden = ui.talk.hidden = true; ui.tag.hidden = true; lastNear = ""; return; }
     const nt = G.place?.(), qz = Q(), m = save.done || nt ? null : M(), z = qz || nt ? null : save.done ? free : m.type === "zone" ? m.word : null;
@@ -582,7 +585,7 @@ html.vl-on,html.vl-on body{overflow:hidden}
 .vl-stick{position:absolute;left:0;top:0;width:110px;height:110px;border-radius:50%;border:3px solid #fffc;background:#0003;pointer-events:none}.vl-stick i{position:absolute;left:29px;top:29px;width:46px;height:46px;border-radius:50%;background:#fffd}
 .vl-duel[hidden],.vl-stick[hidden],.vl-modal[hidden],.vl-sheet[hidden],.vl-act[hidden],.vl-talk[hidden],.vl-tag[hidden]{display:none}
 .vl-talk{position:absolute;right:126px;bottom:76px;min-height:52px;max-width:132px;border-radius:26px!important;background:#f2c13a!important;font-size:15px;font-weight:800;line-height:1.15;padding:4px 14px}.vl-game[data-side=right] .vl-talk{right:auto;left:126px}
-.vl-modal{position:absolute;inset:0;display:grid;place-items:center;background:#0006;padding:16px}.vl-box{background:#fffdf8;border:2px solid #201a1c;border-radius:16px;padding:18px;width:min(420px,100%)}.vl-box .row{margin-top:10px}.vl-opt{display:block;width:100%;margin-top:8px;min-height:56px;font-size:1.15em;font-weight:700}.vl-opt small{display:block;font:500 13px system-ui;color:#9a4d00}.vl-box .pri{background:#c8291c;color:#fff}
+.vl-modal{position:absolute;inset:0;display:grid;place-items:center;background:#0006;padding:16px}.vl-modal.low{place-items:end center;background:linear-gradient(#0000 35%,#0009);padding-bottom:max(16px,env(safe-area-inset-bottom))}.vl-box{background:#fffdf8;border:2px solid #201a1c;border-radius:16px;padding:18px;width:min(420px,100%)}.vl-box .row{margin-top:10px}.vl-opt{display:block;width:100%;margin-top:8px;min-height:56px;font-size:1.15em;font-weight:700}.vl-opt small{display:block;font:500 13px system-ui;color:#9a4d00}.vl-box .pri{background:#c8291c;color:#fff}
 .vl-vs{display:none;flex:1;gap:8px}.quizzing .vl-bar,.quizzing .vl-card,.quizzing [data-a=leave]{display:none}.vl-arrow{position:absolute;left:14px;bottom:52px;display:flex;align-items:center;gap:8px;background:#17131acc;color:#fff;border-radius:30px;padding:5px 14px 5px 6px;pointer-events:none;font-size:15px}.vl-arrow[hidden]{display:none}.vl-arrow i{font-style:normal;font-size:24px;line-height:38px;width:38px;text-align:center;border-radius:50%;background:#f2c13a;color:#201a1c}.vl-game[data-side=right] .vl-arrow{left:auto;right:14px}
 .vl-cb [data-a=qhear],.vl-cb [data-a=later]{width:62px;font-size:15px;font-weight:700}.vl-cb button:disabled{opacity:.45}
 .dueling .vl-vs{display:flex}.dueling .vl-card,.dueling .vl-bar,.dueling [data-a=leave]{display:none}.vd-f{flex:1;display:flex;gap:7px;align-items:center;background:#17131acc;color:#fff;border-radius:10px;padding:5px 7px;min-width:0;max-width:300px;font-size:14px}.vd-f>div{flex:1;min-width:0}.vd-f b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vd-f img{margin:0;width:38px;height:38px}.them{text-align:right;margin-left:auto}
@@ -623,7 +626,7 @@ html.vl-on,html.vl-on body{overflow:hidden}
 @keyframes vl-pop{0%{transform:scale(.86)}60%{transform:scale(1.070)}}@keyframes vl-ring{0%{opacity:.9;transform:scale(1)}70%,to{opacity:0;transform:scale(1.340)}}@keyframes vl-yes{40%{transform:scale(1.060)}}@keyframes vl-no{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @media(hover:hover){.vl-game button:not(:disabled,.vl-down):hover,.vl-hero button:not(.vl-down):hover{filter:brightness(1.070)}}
 @media(prefers-reduced-motion:reduce){.vl-game button,.vl-game button::after{animation:none!important}.vl-act.pop::after{opacity:.9}}
-@media(max-height:480px){.vl-sheet{height:78%}.vl-duel{max-height:82%;left:42%;padding-top:2px}.vd-q{padding:0 0 8px}.vd-big{font-size:2.200em}.vl-duel .vd-ear{width:56px;height:56px}.vl-duel .vd-o button{min-height:46px;padding:2px 8px}.vl-act{width:80px;height:80px;bottom:46px;font-size:14px}.vl-act b{font-size:30px}.vl-talk{right:112px;bottom:58px}.vl-game[data-side=right] .vl-talk{left:112px}.vl-tag{bottom:140px}}`;
+@media(max-height:480px){.vl-modal.low{place-items:end}.vl-modal.low .vl-box{width:min(420px,52%)}.vl-sheet{height:78%}.vl-duel{max-height:82%;left:42%;padding-top:2px}.vd-q{padding:0 0 8px}.vd-big{font-size:2.200em}.vl-duel .vd-ear{width:56px;height:56px}.vl-duel .vd-o button{min-height:46px;padding:2px 8px}.vl-act{width:80px;height:80px;bottom:46px;font-size:14px}.vl-act b{font-size:30px}.vl-talk{right:112px;bottom:58px}.vl-game[data-side=right] .vl-talk{left:112px}.vl-tag{bottom:140px}}`;
   document.head.append(css);
   window.VILLAGE = {show: lobby, hide: () => leave(false), _: {get G() { return G; }, save, set, act, report, get busy() { return busy; }, get free() { return free; }, get duel() { return duel; }, get rid() { return rid; }, answer, fight, travel, nightFight}};
 })();
