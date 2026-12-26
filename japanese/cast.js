@@ -477,11 +477,39 @@ export function guard(a, t = 0, now = null) {
 }
 
 /* walking or standing with the weapon in the hand, for those who have no sword in the belt; call it after step(). k: 0 empty hands .. 1 */
-const CARRY = {monk: {R: [-.27, -.12, .24], aim: [.02, 1, .08], sw: .03}, tomoe: {R: [-.25, -.12, .22], aim: [.02, 1, .1], sw: .02}, abbot: {R: [-.26, -.08, .26], aim: [.02, 1, .06], sw: .02}, _: {R: [-.27, -.36, .16], aim: [-.06, -.3, 1], S: [.25, -.2, .3], sw: .06}, viking: {R: [-.29, -.3, .2], aim: [-.1, .25, 1]}, zulu: {R: [-.27, -.14, .24], aim: [.02, 1, .1], sw: .04}, oni: {R: [-.3, -.06, .26], aim: [-.12, .8, -.62], sw: .02}, blueoni: {R: [-.3, -.4, .2], aim: [-.3, -.35, .8], sw: .1}, musketeer: {R: [-.27, -.38, .14], aim: [-.1, -.42, 1]}, spaniard: {R: [-.26, -.36, .16], aim: [-.08, -.4, 1], S: [.27, -.2, .24]}, knight: {R: [-.28, -.12, .24], aim: [-.06, 1, -.35], sw: .03}, mali: {R: [-.27, -.32, .2], aim: [-.05, .1, 1]}};
+const CARRY = {monk: {R: [-.27, -.12, .24], aim: [.02, 1, .08], sw: .03}, tomoe: {R: [-.25, -.12, .22], aim: [.02, 1, .1], sw: .02}, abbot: {R: [-.26, -.08, .26], aim: [.02, 1, .06], sw: .02}, _: {R: [-.27, -.36, .16], aim: [-.06, -.3, 1], S: [.25, -.2, .3], sw: .06}, viking: {R: [-.25, -.14, .24], aim: [-.16, .8, -.58], sw: .03}, zulu: {R: [-.27, -.14, .24], aim: [.02, 1, .1], sw: .04}, oni: {R: [-.3, -.06, .26], aim: [-.12, .8, -.62], sw: .02}, blueoni: {R: [-.3, -.4, .2], aim: [-.3, -.35, .8], sw: .1}, musketeer: {R: [-.27, -.38, .14], aim: [-.1, -.42, 1]}, spaniard: {R: [-.26, -.36, .16], aim: [-.08, -.4, 1], S: [.27, -.2, .24]}, knight: {R: [-.28, -.12, .24], aim: [-.06, 1, -.35], sw: .03}, mali: {R: [-.27, -.36, .16], aim: [-.08, -.42, 1]}};
 export const carries = a => !!a.k.weapon && a.k.sword == null;
 export function carry(a, ph = 0, amp = 0) {
   if (!carries(a)) { a.wp.visible = a.sh.visible = false; if (a.belt) a.belt.visible = true; grip(a, 0, 0); return a; }
   const {K} = a, g = {...CARRY._, ...CARRY[a.kind]}, B = C.bones[a.k.b], s = Math.sin(ph) * amp, up1 = B[10][1] / .95; a.wp.visible = true; a.sh.visible = !!a.k.shield;
   const c = new T.Vector3(...B[2]).sub(pa.set(...B[1])).applyQuaternion(K.spine.quaternion).add(K.spine.position).applyQuaternion(K.hips.quaternion).add(K.hips.position), P = (p, z) => new T.Vector3(p[0], p[1], p[2] + z).multiplyScalar(up1).add(c);
   arm(a, "R", P(g.R, -g.sw * s), new T.Vector3(...g.aim)); if (a.k.shield) arm(a, "L", P(g.S, g.sw * .5 * s), new T.Vector3(.0, 1, .04)); grip(a, 1, a.k.shield ? 1 : 0); return a;
+}
+
+/* Carrying things. Each is held the way people hold it: a bucket hangs from one hand, a scroll by its two rollers, a letter lies on both palms.
+   k: size in the hand, p: where its origin goes, from the chest bone (m: to his left, up, ahead), r: how it is turned,
+   hands: [side, point on the thing (m), the direction of the handle inside the fist, or null for an open hand whose wrist goes to that point, palm: 1 turned up, 0 facing inwards] */
+const HOLD = {
+  water: {k: .72, p: [-.34, -.8, .03], r: [0, 1.571, 0], one: 1, hands: [["R", [0, .445, 0], [-1, 0, 0]]], ride: [-.52, -.62, .2]},
+  meat: {k: .66, p: [0, -.3, .35], r: [0, 0, 0], hands: [["L", [.222, .132, 0], [-1, 0, 0]], ["R", [-.222, .132, 0], [1, 0, 0]]]},
+  map: {k: .66, p: [0, -.12, .37], r: [-1.1, 0, 0], hands: [["L", [.211, .04, .04], [0, 0, -1]], ["R", [-.211, .04, .04], [0, 0, -1]]]},
+  key: {k: .5, p: [-.15, -.2, .34], r: [.2, .5, 0], one: 1, hands: [["R", [0, .075, 0], [0, 1, 0]]]},
+  letter: {k: .62, p: [0, -.13, .4], r: [-.12, 0, 0], hands: [["L", [.105, -.012, -.1], null, 1], ["R", [-.105, -.012, -.1], null, 1]]},
+  money: {k: .52, p: [-.02, -.15, .38], r: [-.1, 0, 0], hands: [["L", [.075, -.008, -.1], null, 1], ["R", [-.06, -.008, -.1], null, 1]]},
+  medicine: {k: .62, p: [0, -.25, .37], r: [0, 0, 0], hands: [["L", [.122, .1, -.085], null, 0], ["R", [-.122, .1, -.085], null, 0]]},
+  brolly: {k: 1.25, p: [.12, .7, .27], r: [-.06, 0, -.06], one: 1, hands: [["L", [0, -.74, 0], [0, 1, 0]]]}
+};
+const HAND = new T.Vector3(0, -Math.sin(TILT), Math.cos(TILT)), hq0 = Qn(), hq1 = Qn(), hq2 = Qn(), he = new T.Euler();
+/* call it last, when the body has its pose; w: 0 arms as they were .. 1 on the thing */
+export function hold(a, kind, o, w = 1, sway = 0, ride = false) {
+  const h = HOLD[kind] || HOLD.money, {K} = a, B = C.bones[a.k.b], was = {}, up1 = B[10][1] / .95; hq0.copy(K.hips.quaternion).multiply(K.spine.quaternion).multiply(K.chest.quaternion);
+  const c = new T.Vector3(...B[2]).sub(pa.set(...B[1])).applyQuaternion(K.spine.quaternion).add(K.spine.position).applyQuaternion(K.hips.quaternion).add(K.hips.position), q = hq1.setFromEuler(he.set(h.r[0] + (h.one ? sway * .5 : 0), h.r[1], h.r[2])).clone(), p = new T.Vector3(...(ride && h.ride || h.p)).multiplyScalar(up1).add(c); if (h.one) p.z += sway * .1;
+  for (const [s, at, aim, palm] of h.hands) {
+    const n = ["arm" + s, "fore" + s, "hand" + s], e = s === "L" ? 1 : -1; if (w < 1) for (const k of n) was[k] = K[k].quaternion.clone();
+    arm(a, s, new T.Vector3(...at).applyQuaternion(q).add(p), aim ? new T.Vector3(...aim).applyQuaternion(q) : null);
+    if (palm) { const o4 = s === "L" ? 5 : 8, f = new T.Vector3(...B[o4 + 1]).sub(pa.set(...B[o4])).normalize(); K[n[1]].quaternion.multiply(hq2.setFromAxisAngle(f, -e * .75)); K[n[2]].quaternion.multiply(hq2.setFromAxisAngle(HAND, -e * .75)); }
+    if (w < 1) for (const k of n) K[k].quaternion.copy(was[k].slerp(K[k].quaternion, w));
+  }
+  if (h.one && o && w === 1) { const [s, at] = h.hands[0], H = K["hand" + s]; H.updateWorldMatrix(true, false); a.g.worldToLocal(H.localToWorld(pa.copy(holdAt(a.k.b, s === "L" ? 1 : -1)))); p.copy(pa).sub(pb.set(...at).applyQuaternion(q)); }   // a handle is always in the fist, however long the arm
+  const f = s => h.hands.some(x => x[0] === s && x[2]) ? w : 0; grip(a, f("R"), f("L")); if (o) { o.position.copy(p); o.quaternion.copy(q); o.scale.setScalar(h.k); }
 }
